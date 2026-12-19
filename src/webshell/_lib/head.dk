@@ -21,7 +21,7 @@ module "Encabezado común de los sitios V12:webshell"
     #include "dbr.vars.dkl"
 
     // Debe coincidir con "version" de pack.manifest (lo revisa herramientas/sync-webcomponents.sh --check)
-    @WEBSHELL_VERSION = "1.3.4"
+    @WEBSHELL_VERSION = "1.3.5"
     @WEBSHELL_THEMES = "|libro-mayor|claro|oscuro|jade|ninguno|"
 
     ref @webshell_head_info = @null
@@ -110,14 +110,15 @@ module "Encabezado común de los sitios V12:webshell"
         return tema
     }
 
-    // Atributos para <html>: data-et-theme, salvo con ninguno, y data-et-tab-exit (1.3.4): edit-table 2.0.0-beta.9
-    // sale de la rejilla con el teclado (parada de Tab, Mayús+Tab y Tab en los bordes, Esc suelta el foco)
+    // Atributos para <html>: data-et-theme, salvo con ninguno.
+    // data-et-tab-exit NO se pone aquí (1.3.5): cambiaría el teclado de todas las rejillas de V12
+    // (política 6.4 de v12-mantenimiento.md). Cada vista que lo quiera lo pone en su contenedor
+    // (data-et-tab-exit="true") o en su tabla (tab-exit="true").
     html_attrs::
     {
-        a = ' data-et-tab-exit="true"'
         tema = theme()
-        if tema == "" { return a }
-        return ' data-et-theme="' + tema + '"' + a
+        if tema == "" { return "" }
+        return ' data-et-theme="' + tema + '"'
     }
 
     // Contenido común de <head>: CSS, JS y colores del cliente
