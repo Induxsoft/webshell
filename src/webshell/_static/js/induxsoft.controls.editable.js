@@ -909,7 +909,7 @@ class EditTable extends HTMLElement
     _dataArrayBackup = null;
     _sorTable=true;
     // F1: versión y funciones disponibles (R6). La lista se llena en las fases siguientes.
-    static version = "2.0.0-beta.8";   // row-buttons (barra de agregar y quitar renglón), empty-search en Lookup, show-option-text y Enter en Select; captura declarativa (name, Lookup, formula, rutas, rowchange); integración F1+F2+F3+F4+F5+F6 (+F8, F9, F10, F11 pegar, F12 eventos DOM y row-drag)
+    static version = "2.0.0-beta.9";   // salir con el teclado (tab-exit: Esc, parada de Tab, Mayús+Tab y salida en los bordes); row-buttons (barra de agregar y quitar renglón), empty-search en Lookup, show-option-text y Enter en Select; captura declarativa (name, Lookup, formula, rutas, rowchange); integración F1+F2+F3+F4+F5+F6 (+F8, F9, F10, F11 pegar, F12 eventos DOM y row-drag)
     static features = [];
 
     constructor()
@@ -1292,6 +1292,7 @@ class EditTable extends HTMLElement
             this._impIniciar();   // Impresión: sin scroll ni recorte (regla en el CSSOM, no cambia el texto de los <style>)
             this._dcIniciar();   // DC: formulario (name, data-form-format, reset, disabled) y fila vacía para capturar
             this._rbIniciar();   // RB: botones visibles de agregar y quitar renglón (row-buttons)
+            this._teIniciar();   // TE: Esc suelta el foco; tab-exit (parada de Tab y salida en los bordes)
         }
         this._f1Inicializada = true;
         // F1 (C11): si lo sacaron del documento antes de inicializarse, no deja nada activo.
@@ -2245,6 +2246,7 @@ class EditTable extends HTMLElement
                 if (this._f4Tecla(e)) return;   // F4: Ctrl+C copia (§4.2), Espacio marca la fila (§4.1)
                 if (this._f8Tecla?.(e, selector)) return;   // F8a: F3 de la búsqueda, Ctrl+F a la barra, Tab/Enter de la secuencia de captura
                 if (this._f8Tecleo?.(e, selector, _current)) return;   // F8a: tecleo rápido (lector de códigos) sin perder caracteres
+                if (this._teTecla?.(e, selector)) return;   // TE: Esc suelta el foco; con tab-exit, Tab sale en los bordes
                 // F1 (C2): Ctrl o Meta con una letra no empieza la edición. Ctrl/Meta + C, V, X y A
                 // conservan su comportamiento nativo (no se cancelan); AltGr (Ctrl+Alt) sigue escribiendo.
                 const f1Atajo = (e.ctrlKey || e.metaKey) && !e.altKey && !(e.getModifierState && e.getModifierState('AltGraph'))
@@ -3257,6 +3259,7 @@ class EditTable extends HTMLElement
 
         input.focus();
         this.EdiTable.SetInputEventHandler(input,this._getCurren()); 
+        this._tePrepararEditor?.(input);   // TE: con tab-exit, Tab sale en los bordes y Mayús+Tab va a la izquierda
         this._f8PrepararEditor?.(input);   // F8a: Tab/Enter del editor con secuencia de captura
                                 
     }
@@ -9834,6 +9837,8 @@ class EditTable extends HTMLElement
         tr = (tr.isConnected ? tr : this._f6FilaDeGrupo(tr._f6Grupo.pathKey)) ?? tr;
         const g = tr._f6Grupo;
         const ctrl = (e.ctrlKey || e.metaKey);
+        if (e.key === 'Escape' && !ctrl && !e.altKey && this._teActivo?.()) { e.preventDefault(); e.stopPropagation(); this._teSalir(e.shiftKey ? -1 : 1); return; }   // TE
+        if (e.key === 'Tab' && e.ctrlKey && !e.altKey && !e.metaKey && this._teActivo?.()) { e.preventDefault(); e.stopPropagation(); this._teSalir(e.shiftKey ? -1 : 1); return; }   // TE
         let hecho = true;
         switch (e.key)
         {
@@ -11023,6 +11028,7 @@ class EditTable extends HTMLElement
         if (k >= 0) destino = seq[k + dir];
         else { const c = this._f8Clave(td); destino = (dir > 0 ? seq.find(x => this._f8Clave(x) > c) : [...seq].reverse().find(x => this._f8Clave(x) < c)); }
         if (destino) { this.CellFocus(destino); return true; }
+        if (this._teActivo?.() && !this._f8FilaVecina(tr, dir)) { this._teSalir(dir); return true; }   // TE: borde de la secuencia
         return this._f8OtraFila(td, dir, (dir > 0 ? 'primera' : 'ultima'));
     }
     _f8OtraFila(td, dir, cual)
@@ -13249,6 +13255,213 @@ ${T} > thead > tr > th > span:first-child{ display:inline-block; max-width:100%;
         return true;
     }
     // ===== RB: fin
+
+    // ===== TE (beta.9): salir de la rejilla con el teclado =====
+    // Sin atributo no cambia nada (ni Esc: dos Esc seguidos cerrarían un modal o una pantalla que se cierra con Esc).
+    // Con tab-exit="true" en la tabla, o data-et-tab-exit="true" en un ancestro (p. ej. <html>), como en las hojas de cálculo:
+    // - Esc en una celda, fuera de edición, suelta el foco al siguiente control de la página; Mayús+Esc, al anterior.
+    //   El Esc sigue sin llegar a la página: el primer Esc no cierra la pantalla, pero el segundo ya lo atiende el control
+    //   al que salió. Con un editor abierto, Esc lo cancela como siempre; con el menú de columnas abierto, lo cierra.
+    // - la tabla es una parada de Tab (tabindex="0" en el host si no trae uno): al llegar con Tab entra a la celda actual,
+    //   o a la primera;
+    // - Mayús+Tab va a la izquierda (antes iba a la derecha, igual que Tab);
+    // - Tab en la última celda del último renglón sale al siguiente control (antes bajaba y agregaba un renglón vacío) y
+    //   Mayús+Tab en la primera celda del primer renglón, al anterior. Con secuencia de captura (tab-order, tab-skip), en
+    //   su última y su primera celda. Los renglones se siguen agregando con flecha abajo en el último;
+    // - Ctrl+Tab y Ctrl+Mayús+Tab salen al siguiente y al anterior desde cualquier celda, donde el navegador entrega esas
+    //   teclas a la página (WebView2 sí; Chrome y Firefox las usan para cambiar de pestaña). En un memo, Ctrl+Tab sigue
+    //   confirmando y avanzando de celda.
+    // Al salir se confirma la edición abierta; si no se puede (validación), el foco se queda en la celda.
+    // tab-exit se lee al inicializar (y data-et-tab-exit, en cada tecla); la propiedad TabExit lo cambia después.
+    static { this.features.push('tabexit'); }
+    _teHostTab = false;    // el tabindex del host lo puso TE
+    _teForzado = null;     // TabExit asignado por código (true/false); null: lo dicen los atributos
+    _teOyendo = false;     // los listeners del host ya se registraron (solo si alguna vez estuvo activo)
+    get TabExit() { return this._teActivo(); }
+    set TabExit(v) { this._teForzado = (v == null ? null : (v === true || String(v).trim().toLowerCase() === 'true')); if (this._f1Inicializada) this._teAplicar(); }
+    _tePulsando = false;   // hay un pointerdown en curso dentro de la tabla (el foco del clic lo atiende la celda)
+    /** true con tab-exit="true" en la tabla o, sin él, data-et-tab-exit="true" en el ancestro más cercano que lo trae. */
+    _teActivo()
+    {
+        if (this._teForzado != null) return this._teForzado;
+        let v = this.getAttribute('tab-exit');
+        if (v == null) v = this.parentElement?.closest?.('[data-et-tab-exit]')?.getAttribute('data-et-tab-exit');
+        return v != null && String(v).trim().toLowerCase() === 'true';
+    }
+    _teIniciar()
+    {
+        try { this._teAplicar(); }
+        catch (e) { console.error('EditTable TE: error al inicializar', e); }
+    }
+    // Parada de Tab: solo con tab-exit y si el host no trae su propio tabindex. Sin tab-exit no registra nada.
+    _teAplicar()
+    {
+        const on = this._teActivo();
+        if (on && !this._teOyendo)
+        {
+            this._teOyendo = true;
+            const add = (t, fn, cap) => HTMLElement.prototype.addEventListener.call(this, t, fn, cap);
+            add('pointerdown', () => { this._tePulsando = true; setTimeout(() => { this._tePulsando = false; }, 0); }, true);
+            add('focus', (e) => this._teFocoHost(e), false);
+            EditTable._teOirTab(this.ownerDocument);
+            // Mayús+Tab desde el primer botón de renglones (row-buttons) dejaría el foco en el host: sale de una vez.
+            this._shadow?.addEventListener('keydown', (e) => {
+                if (e.key !== 'Tab' || !e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || !this._teActivo()) return;
+                const bs = [this._rbAgregarBtn, this._rbQuitarBtn].filter(x => x && !x.disabled && x.getClientRects().length);
+                if (!bs.length || e.target !== bs[0]) return;
+                e.preventDefault(); e.stopPropagation();
+                this._teSalir(-1);
+            }, true);
+        }
+        if (on && !this.hasAttribute('tabindex')) { this.setAttribute('tabindex', '0'); this._teHostTab = true; }
+        else if (!on && this._teHostTab) { this.removeAttribute('tabindex'); this._teHostTab = false; }
+    }
+    // Un focus() desde código no entra a la celda (queda como antes: NavTo decide); solo el que llega con Tab.
+    static _teDocs = new WeakSet();
+    static _teTab = false;
+    static _teOirTab(doc)
+    {
+        if (!doc || EditTable._teDocs.has(doc)) return;
+        EditTable._teDocs.add(doc);
+        doc.addEventListener('keydown', (e) => {
+            if (e.key !== 'Tab') return;
+            EditTable._teTab = true;
+            setTimeout(() => { EditTable._teTab = false; }, 0);
+        }, true);
+    }
+    // El host recibió el foco (Tab o Mayús+Tab desde fuera, sin una celda enfocada adentro): entra a la celda.
+    _teFocoHost(e)
+    {
+        if (e.target !== this || !this._shadow || this._shadow.activeElement) return;
+        if (!this._teActivo()) return;
+        if (this._tePulsando || !EditTable._teTab) return;
+        const r = e.relatedTarget;
+        if (r === this || (r && this._shadow.contains(r))) { this._teSalir(-1); return; }   // desde adentro, hacia atrás
+        const sel = this.EdiTable.GetSelector();
+        if (sel && sel.isConnected) { try { sel.focus({ preventScroll: false }); } catch (x) { } return; }
+        if (this.TRCount() > 0) { try { this.NavToHome(); } catch (x) { } }
+    }
+    // ¿La celda es el borde de la tabla en esa dirección? (última celda del último renglón, o primera del primero)
+    _teBorde(td, dir)
+    {
+        const tr = td?.closest('tr');
+        if (!tr) return false;
+        const n = tr.querySelectorAll('td:not(.hidde-col):not(.et-sel-col)').length;
+        const i = this._getVisibleColumnIndex(td);
+        if (dir > 0 ? (i !== n - 1) : (i !== 0)) return false;
+        return !this._f8FilaVecina(tr, dir);
+    }
+    // Teclado del selector (enganche): Esc siempre; Tab, Mayús+Tab y Ctrl+Tab con tab-exit.
+    _teTecla(e, selector)
+    {
+        const k = e.key;
+        if (k === 'Escape')
+        {
+            if (e.ctrlKey || e.altKey || e.metaKey || !this._teActivo()) return false;
+            if (this._f3MenuAbierto?.()) return false;
+            e.preventDefault(); e.stopPropagation();
+            this._teSalir(e.shiftKey ? -1 : 1);
+            return true;
+        }
+        if (k !== 'Tab' || e.altKey || e.metaKey || !this._teActivo()) return false;
+        const dir = (e.shiftKey ? -1 : 1);
+        if (e.ctrlKey) { e.preventDefault(); e.stopPropagation(); this._teSalir(dir); return true; }
+        if (this._f8CapturaActiva?.()) return false;   // la secuencia de captura (_f8Tab) sale en sus bordes
+        const td = selector.closest('td');
+        if (!td) return false;
+        e.preventDefault(); e.stopPropagation();
+        if (this._teBorde(td, dir)) this._teSalir(dir);
+        else if (dir > 0) this.NavRight(td);
+        else this.NavLeft(td);
+        return true;
+    }
+    // Editor de la celda (enganche de StartEdit, antes que los manejadores de hoy): solo con tab-exit.
+    _tePrepararEditor(input)
+    {
+        if (!input || !this._teActivo()) return;
+        input.addEventListener('keydown', (e) => {
+            if (e.key !== 'Tab' || e.altKey || e.metaKey) return;
+            if (input.tagName === 'TEXTAREA') return;   // memo: Tab y Ctrl+Tab como siempre
+            const td = input.closest('td');
+            if (!td) return;
+            const dir = (e.shiftKey ? -1 : 1);
+            if (e.ctrlKey) { e.preventDefault(); e.stopImmediatePropagation(); this._teSalir(dir); return; }
+            if (this._f8CapturaActiva?.()) return;
+            if (this._teBorde(td, dir)) { e.preventDefault(); e.stopImmediatePropagation(); this._teSalir(dir); return; }
+            if (dir < 0) { e.preventDefault(); e.stopImmediatePropagation(); this.NavLeft(td); }
+            // Tab hacia adelante dentro de la tabla: el manejador de hoy (NavRight)
+        }, true);
+    }
+    /**
+     * Saca el foco de la tabla hacia el siguiente control enfocable de la página (dir 1) o el anterior (dir -1).
+     * Confirma antes la edición abierta; si no se puede confirmar, no sale y devuelve false.
+     */
+    FocusOut = (dir = 1) => this._teSalir(dir < 0 ? -1 : 1);
+    _teSalir(dir)
+    {
+        const inp = this.EdiTable.GetInput();
+        if (inp)
+        {
+            const td = inp.closest('td');
+            if (td) this.CellFocus(td);
+            if (this.EdiTable.GetInput()) return false;
+        }
+        // hacia atrás, los botones de renglones (row-buttons) están antes de la tabla
+        if (dir < 0 && this._rbBarra?.isConnected && !this._rbBarra.hidden)
+        {
+            const bs = [this._rbAgregarBtn, this._rbQuitarBtn].filter(b => b && !b.disabled && b.getClientRects().length);
+            const act = this._shadow?.activeElement;
+            if (bs.length && !bs.includes(act)) { try { bs[bs.length - 1].focus(); return true; } catch (x) { } }
+        }
+        const destino = this._teVecino(dir);
+        if (destino) { try { destino.focus(); } catch (x) { } }
+        const act = this._shadow?.activeElement;
+        if (act) { try { act.blur(); } catch (x) { } }   // no hay a dónde ir (o no aceptó el foco): suelta el foco
+        return true;
+    }
+    // El control enfocable con Tab más cercano, antes o después de la tabla, en el orden del documento.
+    // Recorre las raíces shadow abiertas; de las cerradas solo cuenta el host si tiene tabindex.
+    _teVecino(dir)
+    {
+        const lista = [];
+        let marca = -1;
+        const visible = (el) => {
+            if (!el.getClientRects().length) return false;
+            const cs = getComputedStyle(el);
+            return cs.visibility !== 'hidden' && cs.visibility !== 'collapse';
+        };
+        const recorrer = (raiz) => {
+            const w = document.createTreeWalker(raiz, NodeFilter.SHOW_ELEMENT);
+            let n = w.nextNode();
+            while (n)
+            {
+                if (n === this) { marca = lista.length; n = this._teSaltar(w); continue; }
+                let saltar = false;
+                if (n.inert || n.tagName === 'TEMPLATE') saltar = true;
+                else
+                {
+                    if (n.tabIndex >= 0 && !n.matches(':disabled') && visible(n)) lista.push(n);
+                    if (n.shadowRoot) recorrer(n.shadowRoot);
+                }
+                n = (saltar ? this._teSaltar(w) : w.nextNode());
+            }
+        };
+        // dentro de un <dialog> modal, lo de fuera es inerte: se busca solo en el diálogo
+        let modal = null;
+        try { modal = this.closest('dialog'); if (modal && !modal.matches(':modal')) modal = null; } catch (x) { modal = null; }
+        recorrer(modal ?? document);
+        if (marca < 0) { lista.length = 0; const r = this.getRootNode(); if (r && r !== document) recorrer(r); }
+        if (marca < 0) return null;
+        return (dir > 0 ? lista[marca] : lista[marca - 1]) ?? null;
+    }
+    // Siguiente nodo del TreeWalker sin entrar a los hijos del actual.
+    _teSaltar(w)
+    {
+        let n = w.nextSibling();
+        while (!n) { if (!w.parentNode()) return null; n = w.nextSibling(); }
+        return n;
+    }
+    // ===== TE: fin
 }
 
 customElements.define('edit-table', EditTable);
