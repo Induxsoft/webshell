@@ -909,7 +909,7 @@ class EditTable extends HTMLElement
     _dataArrayBackup = null;
     _sorTable=true;
     // F1: versión y funciones disponibles (R6). La lista se llena en las fases siguientes.
-    static version = "2.0.0-beta.8";   // row-buttons (barra de agregar y quitar renglón), empty-search en Lookup, show-option-text y Enter en Select; captura declarativa (name, Lookup, formula, rutas, rowchange); integración F1+F2+F3+F4+F5+F6 (+F8, F9, F10, F11 pegar, F12 eventos DOM y row-drag)
+    static version = "2.0.0-beta.4";   // integración F1+F2+F3+F4+F5+F6 (+F8, F9, F10)
     static features = [];
 
     constructor()
@@ -918,8 +918,6 @@ class EditTable extends HTMLElement
         // F1 (C11): si el documento ya cargó, ese DOMContentLoaded nunca llegaría; no se registra.
         if (!EditTable._f1DocumentoCargado())
             document.addEventListener('DOMContentLoaded', () => this.attributes = this.getAttributeNames());
-        // DC: form-associated (ElementInternals). Sin atributo name no envía nada al formulario.
-        try { this._dcInternals = (typeof this.attachInternals === 'function' ? this.attachInternals() : null); } catch (e) { this._dcInternals = null; }
     }
 
     // F1 (C8): atributos observados. Los de §2-§9 de la spec se observan desde ya; en F1 solo
@@ -1031,8 +1029,7 @@ class EditTable extends HTMLElement
     _f1Inicializar()
     {
         {
-            // DC: shadow-mode="open" (depurar/probar); por omisión, cerrado como siempre.
-            this._shadow = this.attachShadow({ mode: (String(this.getAttribute('shadow-mode') ?? '').trim().toLowerCase() === 'open' ? 'open' : 'closed') });
+            this._shadow = this.attachShadow({ mode: 'closed' });
             this._initOtherValues();
             
             this._shadow.innerHTML = `
@@ -1252,7 +1249,6 @@ class EditTable extends HTMLElement
             this._f8Iniciar();   // F8a: search-bar, enter-mode, skip-readonly y row-rules
             this._f9Iniciar();   // F9: cell-cursor y text-select
             this._f10Iniciar();   // F10: cell-overflow, group-panel-mode, rowopen y datachange
-            this._f12Iniciar();   // F12: row-drag="external" (rowdragstart)
 
             // Si no se ha proporcionado el atributo data para el dataArray se genera a partir del contenido de la tabla
             if (this.DataArray.length < 1) this.UpdateData();
@@ -1290,8 +1286,6 @@ class EditTable extends HTMLElement
             this._f5Iniciar?.();   // F5: virtual-rows (después de UpdateData y de la vista de tarjetas)
             this._f8bIniciar();   // F8b: variables --et-* en el CSSOM y theme/palette/striped/density
             this._impIniciar();   // Impresión: sin scroll ni recorte (regla en el CSSOM, no cambia el texto de los <style>)
-            this._dcIniciar();   // DC: formulario (name, data-form-format, reset, disabled) y fila vacía para capturar
-            this._rbIniciar();   // RB: botones visibles de agregar y quitar renglón (row-buttons)
         }
         this._f1Inicializada = true;
         // F1 (C11): si lo sacaron del documento antes de inicializarse, no deja nada activo.
@@ -1389,7 +1383,6 @@ class EditTable extends HTMLElement
         }
 
         this._processAtributesColumn(thead);
-        this._dcColumnas(thead);   // DC: columnas Lookup y formula (sin ellas no hace nada)
 
         if (this.DataArray && this.DataArray.length > 0 && thead.hasChildNodes() && !tbody.hasChildNodes())
         {
@@ -1416,7 +1409,7 @@ class EditTable extends HTMLElement
         tr.appendChild(td);
 
         let coldf = this.GetColumnDefOfTd(td);
-        let value = (this._isBadgesCol(column) ? '' : (EditTable._dcLeer(data, column.field) ?? ''));   // DC: field con ruta (a.b)
+        let value = (this._isBadgesCol(column) ? '' : (data[column.field] ?? ''));
 
         let valideEncode = true;
 
@@ -2137,8 +2130,7 @@ class EditTable extends HTMLElement
                 LayoutChanged:"layoutchanged",                      // F3 (§9)
                 LayoutRejected:"layoutrejected",                    // F3 (§9)
                 SelectionChanged:"selectionchanged",   // F4 (§4.1)
-                BeforeCopy:"beforecopy",               // F4 (§4.2)
-                BeforePaste:"beforepaste"              // F11: pasteText (cancelable)
+                BeforeCopy:"beforecopy"                // F4 (§4.2)
             },
             SelectorId:"__table_selector",
             InputId:"__table_input",
@@ -2418,11 +2410,8 @@ class EditTable extends HTMLElement
                         e.stopPropagation();
                         break
                     case "Enter":
-                        // Enter confirma como en las columnas de texto (Vika: «Enter no confirma el Select»; solo Tab o un
-                        // clic lo hacían). Con la lista nativa abierta, Enter lo atiende la lista y no llega aquí.
-                        if (!e.altKey && !e.metaKey && !e.shiftKey)
+                        if (e.ctrlKey)
                         {
-                            e.preventDefault();
                             _current.NavRight(input.closest('td'));
                             e.stopPropagation();
                         }
@@ -2706,7 +2695,7 @@ class EditTable extends HTMLElement
                 this.SetTdValue(tds[i], html, false);
             }
             else if (col.field!=undefined)
-                this.SetTdValue(tds[i], (EditTable._dcLeer(data, col.field) ?? ''), true);   // DC: ruta
+                this.SetTdValue(tds[i], (data[col.field] ?? ''), true);
                 //tds[i].innerHTML = (this.DataArray[row][this.Columns[i].field] ?? '');
         }
 
@@ -2769,8 +2758,8 @@ class EditTable extends HTMLElement
     setIsDirtyByValue=(row,field,value)=>{
         if (!this._dataArrayBackup) return;
 
-        this.setIsDirty(row, EditTable._dcLeer(this.DataArray[row], field)!=value);   // DC: ruta
-        this.setIsDirty(row, EditTable._dcLeer(this._dataArrayBackup[row], field)!=value);
+        this.setIsDirty(row, this.DataArray[row][field]!=value);
+        this.setIsDirty(row, this._dataArrayBackup[row][field]!=value);
     }
     /**
      * 
@@ -2791,8 +2780,7 @@ class EditTable extends HTMLElement
         {
             this.setIsDirtyByValue(row, field, value);
 
-            const dcAntes = EditTable._dcLeer(this.DataArray[row], field);   // DC: rowchange solo si cambió
-            EditTable._dcPoner(this.DataArray[row], field, value);   // DC: field con ruta crea el objeto si falta
+            this.DataArray[row][field]=value;
 
             var eventArgs={
                 sender:this._getCurren(),
@@ -2803,7 +2791,6 @@ class EditTable extends HTMLElement
             
             if (this._getCurren().Events[this.EdiTable.Const.Events.FieldUpdated]!=undefined && !stopfire)
                 this._getCurren().Events[this.EdiTable.Const.Events.FieldUpdated](eventArgs);
-            this._dcTrasActualizar(row, field, dcAntes, value, stopfire);   // DC: columnas formula, valor del formulario y rowchange
         }
         this._f6AlActualizar(row, field, stopfire);   // F6: subtotales y filas nuevas en su grupo
         this._f8TrasActualizar?.(row, field, stopfire);   // F8a: reglas de la fila, caché de la búsqueda, errores y resaltado
@@ -3155,13 +3142,6 @@ class EditTable extends HTMLElement
 
         if (clear)
             text="";
-        // SO: con show-option-text la celda muestra el texto; el editor se abre con la llave guardada.
-        if (!clear && f1ConValorActual && columnDef.type == this.EdiTable.Const.Columns.Types.Select && columnDef.keyfield == undefined && String(columnDef['show-option-text'] ?? '').trim().toLowerCase() === 'true')
-        {
-            const fila = this.DataArray[this.RowIndexOfTd(td)];
-            const k = (fila ? EditTable._dcCampoCI(fila, columnDef.field) : undefined);
-            if (k != null && typeof k !== 'object') text = String(k);
-        }
         
         selector.style.display = 'none';
 
@@ -3712,7 +3692,6 @@ class EditTable extends HTMLElement
     SetTdValue=(td, value, valideEncode=false, coldef=null)=>
     {
         if(!coldef) coldef = this.GetColumnDefOfTd(td);
-        value = this._soTexto(coldef, value);   // SO: show-option-text (Select sin keyfield muestra el texto de options)
         if (this._f8bMarcas) this._f8bTd(td, value, coldef);   // F8b: et-num / et-neg (solo con tema)
         value = this._f2Presentar(coldef, value);   // F2: máscara, decimal del locale y date-display (solo visual)
 
@@ -3741,19 +3720,6 @@ class EditTable extends HTMLElement
             td.appendChild(cellContent);
         }
         //td.innerHTML = value;
-    }
-    // SO (opcional, por columna): un Select sin keyfield guarda la llave en field y la celda mostraba la llave (el número de
-    // un estado). Con show-option-text="true" la celda muestra el texto de options; el dato y el envío siguen siendo la
-    // llave. Sin el atributo, igual que siempre. El selector y el editor de la celda no pasan por aquí.
-    _soTexto(coldef, value)
-    {
-        if (!coldef || coldef.keyfield != undefined || String(coldef['show-option-text'] ?? '').trim().toLowerCase() !== 'true') return value;
-        if (String(coldef.type ?? '').toLowerCase() !== 'select' || value == null || typeof value === 'object') return value;
-        let o = coldef.options;
-        if (typeof o === 'string') { try { o = JSON.parse(o); } catch (e) { return value; } }
-        if (!o || typeof o !== 'object') return value;
-        const k = String(value);
-        return Object.hasOwn(o, k) ? String(o[k]) : value;
     }
     _setRowSizes(cellContent,coldef)
     {
@@ -3845,7 +3811,6 @@ class EditTable extends HTMLElement
     }
     _printRows=()=>
     {
-        this._dcCalcularTodo();   // DC: columnas formula con DataArray asignado desde fuera
         if (this._f5DebeVirtualizar?.()) return this._f5PrintRows();   // F5: con virtual-rows solo se dibuja lo visible
         const thead = this._table.querySelector('thead');
         const tbody = this._table.querySelector('tbody');
@@ -4168,8 +4133,8 @@ class EditTable extends HTMLElement
 
             const f1Comparar = (a,b) =>
             {
-                let valA = (EditTable._dcLeer(a, field)??'');
-                let valB = (EditTable._dcLeer(b, field)??'');
+                let valA = (a[field]??'');
+                let valB = (b[field]??'');
 
                 let numb = (typeof valA === 'number' && typeof valB === 'number');
 
@@ -4204,8 +4169,8 @@ class EditTable extends HTMLElement
                     if ((a[treeOptions.childs]??[]).length > 0) { sortData(a[treeOptions.childs]); }
                     if ((b[treeOptions.childs]??[]).length > 0) { sortData(b[treeOptions.childs]); }
 
-                    let valA = (EditTable._dcLeer(a, field)??'');
-                    let valB = (EditTable._dcLeer(b, field)??'');
+                    let valA = (a[field]??'');
+                    let valB = (b[field]??'');
 
                     let numb = (typeof valA === 'number' && typeof valB === 'number');
 
@@ -4234,7 +4199,7 @@ class EditTable extends HTMLElement
     showInputKey=(td, searchText='', autoselect=true)=>
     {
         let coldef = this.GetColumnDefOfTd(td);
-        if (coldef && coldef.inputkey) coldef.inputkey.searchText(searchText, autoselect, td);   // DC: td para las columnas Lookup
+        if (coldef && coldef.inputkey) coldef.inputkey.searchText(searchText, autoselect);
     }
     replaceSymbols={
         "'":"&apos;",
@@ -5003,7 +4968,7 @@ class EditTable extends HTMLElement
     _applyRelative=(td, coldef, data)=>
     {
         const on = !!(coldef && (coldef.format ?? '') == 'relative' && coldef.field);
-        const txt = on ? this._formatRelative(EditTable._dcLeer(data, coldef.field)) : null;
+        const txt = on ? this._formatRelative(data?.[coldef.field]) : null;
 
         if (txt === null || txt === '')
         {
@@ -5018,7 +4983,7 @@ class EditTable extends HTMLElement
 
         td.classList.add('et-rel');
         td.setAttribute('data-rel', txt);
-        if (!td.hasAttribute('title') || td._etRelTitle) { td.title = String(EditTable._dcLeer(data, coldef.field)); td._etRelTitle = true; }
+        if (!td.hasAttribute('title') || td._etRelTitle) { td.title = String(data[coldef.field]); td._etRelTitle = true; }
         if (coldef.textalign) td.style.textAlign = coldef.textalign;
     }
 
@@ -5834,7 +5799,7 @@ class EditTable extends HTMLElement
     _f4Valor(col, data, raw)
     {
         if (!data) return undefined;
-        let v = (col.field != undefined ? EditTable._dcLeer(data, col.field) : undefined);
+        let v = (col.field != undefined ? data[col.field] : undefined);
         if (String(col.type ?? '').toLowerCase() === 'select' && col.options && typeof col.options == 'object')
         {
             if (col.keyfield != undefined) { if (raw) v = data[col.keyfield]; }
@@ -5999,38 +5964,14 @@ class EditTable extends HTMLElement
     }
     // ===== F4: fin
 
-    // F12 (beta.6): eventos DOM estándar que addEventListener deja pasar al host sin native-events="true".
-    // Ninguno está en EdiTable.Const.Events (esos siguen yendo al manejo propio). Quedan fuera, a propósito, el clic
-    // y el teclado (click, dblclick, auxclick, keydown, keyup, keypress) y la captura (input, beforeinput, change):
-    // hay consumidores que ya los registran y hoy se ignoran (InduxsoftOffice registra click y keyup; el banco fija
-    // click y keydown ignorados en eventos/nativos-ignorados): siguen pidiendo native-events="true", sin aviso.
-    static _f12DomPasan = new Set(['focus', 'blur', 'focusin', 'focusout',
-        'dragstart', 'drag', 'dragend', 'dragenter', 'dragover', 'dragleave', 'drop',
-        'pointerdown', 'pointerup', 'pointermove', 'pointerover', 'pointerout', 'pointerenter', 'pointerleave',
-        'pointercancel', 'gotpointercapture', 'lostpointercapture',
-        'mousedown', 'mouseup', 'mousemove', 'mouseover', 'mouseout', 'mouseenter', 'mouseleave',
-        'touchstart', 'touchend', 'touchmove', 'touchcancel',
-        'wheel', 'copy', 'cut', 'paste', 'contextmenu']);
-    static _f12DomReservados = new Set(['click', 'dblclick', 'auxclick', 'keydown', 'keyup', 'keypress', 'input', 'beforeinput', 'change']);
-    static _f12Avisados = new Set();
-
     addEventListener(type, listener) {
-        // F10: rowopen y datachange son eventos DOM (CustomEvent) del host: siempre se registran. F12: rowdragstart también.
-        if (typeof type == "string" && (type.toLowerCase() == 'rowopen' || type.toLowerCase() == 'datachange' || type.toLowerCase() == 'rowdragstart' || type.toLowerCase() == 'rowchange')) return super.addEventListener(...arguments);
+        // F10: rowopen y datachange son eventos DOM (CustomEvent) del host: siempre se registran.
+        if (typeof type == "string" && (type.toLowerCase() == 'rowopen' || type.toLowerCase() == 'datachange')) return super.addEventListener(...arguments);
         const known = Object.values(this.EdiTable.Const.Events);
         if (typeof type == "string" && !known.includes(type.toLowerCase()))
         {
             // Antes se ignoraban en silencio; ahora pueden habilitarse con native-events="true".
-            // F12: los DOM estándar de _f12DomPasan pasan siempre (no chocan con Const.Events).
-            const t = type.toLowerCase();
-            if (this.NativeEvents || EditTable._f12DomPasan.has(t)) return super.addEventListener(...arguments);
-            if (!EditTable._f12DomReservados.has(t) && !EditTable._f12Avisados.has(t))
-            {
-                // Aviso único por nombre. Va a console.debug (nivel «Verbose» de DevTools) y no a console.warn para que
-                // las páginas que hoy registran nombres desconocidos no vean mensajes nuevos (regla de oro del banco).
-                EditTable._f12Avisados.add(t);
-                console.debug('[edit-table] evento no reconocido: ' + type + '; usa native-events="true"');
-            }
+            if (this.NativeEvents) super.addEventListener(...arguments);
             return;
         }
         if (typeof type != "string" || typeof listener != "function") return;
@@ -6122,9 +6063,6 @@ class EditTable extends HTMLElement
                 break;
             case this.EdiTable.Const.Events.SelectionChanged:   // F4 (R4)
                 this._getCurren().Events[this.EdiTable.Const.Events.SelectionChanged] = listener
-                break;
-            case this.EdiTable.Const.Events.BeforePaste:   // F11
-                this._getCurren().Events[this.EdiTable.Const.Events.BeforePaste] = listener
                 break;
             case this.EdiTable.Const.Events.BeforeCopy:   // F4 (R4)
                 this._getCurren().Events[this.EdiTable.Const.Events.BeforeCopy] = listener
@@ -8482,7 +8420,7 @@ class EditTable extends HTMLElement
         }
         const mask = this._f2Mask(coldef), propio = (tipoInput == 'text' && this._f2EditorPropio(coldef));
         if (!mask && !propio && !this._f2DateDisplay(coldef)) return;   // R1: sin atributos de F2, nada
-        const row = this.RowIndexOfTd(td), dato = EditTable._dcLeer(this.DataArray[row], coldef.field);
+        const row = this.RowIndexOfTd(td), dato = this.DataArray[row]?.[coldef.field];
         if (!mask && !propio)
         {
             // date-display: el selector muestra la fecha con formato; el control nativo recibe la de DataArray.
@@ -8677,7 +8615,6 @@ class EditTable extends HTMLElement
     }
     _f2Programar()
     {
-        this._dcProgramar();   // DC: valor del formulario (solo con name)
         this._f10Programar?.();   // F10: datachange (mismos puntos en que cambian los datos)
         if (!this._f2Pie) return;
         this._f2Sucio = true;
@@ -8739,11 +8676,11 @@ class EditTable extends HTMLElement
         }
         if (tipo == 'count')
         {
-            const n = filas.filter(r => { const v = EditTable._dcLeer(r, field); return v != null && String(v).trim() !== ''; }).length;
+            const n = filas.filter(r => { const v = r?.[field]; return v != null && String(v).trim() !== ''; }).length;
             return { valor: n, texto: String(n) };
         }
         const nums = [];
-        filas.forEach(r => { const c = this._f2Canonico(EditTable._dcLeer(r, field), col); if (c != null) nums.push(this._f2Dec(c)); });
+        filas.forEach(r => { const c = this._f2Canonico(r?.[field], col); if (c != null) nums.push(this._f2Dec(c)); });
         if (!nums.length) return (tipo == 'sum' ? { valor: 0, texto: '0' } : { valor: null, texto: null });
         const S = Math.max(...nums.map(x => x.s));
         let texto;
@@ -8948,7 +8885,7 @@ class EditTable extends HTMLElement
             const field = fields[level];
             const cubetas = new Map();
             indices.forEach(i => {
-                const v = EditTable._dcLeer(data[i], field);
+                const v = data[i]?.[field];
                 const k = llave(v);
                 let c = cubetas.get(k);
                 if (!c) { c = { k, v, indices: [] }; cubetas.set(k, c); }
@@ -10854,7 +10791,7 @@ class EditTable extends HTMLElement
         if (!this._f8Asegurar()) return;
         const o = this.DataArray[row];
         if (!o || typeof o !== 'object' || field == undefined || value == undefined || this._f8Orig.has(o) || !this._f8Base.has(o)) return;
-        if (EditTable._dcLeer(o, field) !== value) this._f8Orig.set(o, (EditTable._dcEsRuta(o, field) ? JSON.parse(JSON.stringify(o)) : Object.assign({}, o)));   // DC: ruta → copia profunda
+        if (o[field] !== value) this._f8Orig.set(o, Object.assign({}, o));
     }
     _f8AlBorrar(row)
     {
@@ -11164,7 +11101,7 @@ class EditTable extends HTMLElement
     _f8Cumple(r, data, col)
     {
         if (!r || !data) return false;
-        const v = EditTable._dcLeer(data, r.field);
+        const v = data[r.field];
         const op = String(r.op ?? 'eq').trim().toLowerCase();
         const vacio = (v == null || String(v).trim() === '');
         switch (op)
@@ -11756,7 +11693,7 @@ class EditTable extends HTMLElement
             // Valor crudo (número o cadena canónica): se usa tal cual. Texto con formato o HTML (al dejar la celda
             // se repinta con el innerHTML del selector, p. ej. "$-2,242.16"): se toma de DataArray.
             if (typeof value === 'number' || /^\s*[-\u2212]?\s*(\d|\.\d)[\d.,\s]*$/.test(s)) neg = this._f8bEsNeg(value);
-            else { const i = this._getRowIndex(td.parentElement); neg = i >= 0 && this._f8bEsNeg(EditTable._dcLeer(this.DataArray?.[i], c.field)); }
+            else { const i = this._getRowIndex(td.parentElement); neg = i >= 0 && this._f8bEsNeg(this.DataArray?.[i]?.[c.field]); }
         }
         td.classList.toggle('et-num', num);
         td.classList.toggle('et-neg', neg || !!td._f8Cls?.includes('et-neg'));   // F8a: conserva et-neg puesta por una regla
@@ -11785,7 +11722,7 @@ class EditTable extends HTMLElement
                 if (!on) { td.classList.remove('et-num'); if (!td._f8Cls?.includes('et-neg')) td.classList.remove('et-neg'); continue; }   // F8a: regla
                 const c = this.GetColumnDefOfTd(td), num = this._f8bEsNum(c);
                 td.classList.toggle('et-num', num);
-                td.classList.toggle('et-neg', !!(num && d && !c?.template && this._f8bEsNeg(EditTable._dcLeer(d, c.field))) || !!td._f8Cls?.includes('et-neg'));   // F8a: regla
+                td.classList.toggle('et-neg', !!(num && d && !c?.template && this._f8bEsNeg(d[c.field])) || !!td._f8Cls?.includes('et-neg'));   // F8a: regla
             }
         }
     }
@@ -12160,1095 +12097,6 @@ ${T} > thead > tr > th > span:first-child{ display:inline-block; max-width:100%;
         this._f8bAplicar();
     }
     // ===== TP: fin
-
-    // ===== F11: pegar texto TSV (pasteText y BeforePaste) =====
-    // pasteText(tsv, {at, addRows, headers, fill}) pega texto separado por tabuladores (lo que copian Excel y
-    // copySelection) a partir de la celda activa, o de at = {row, col} (col: índice de Columns o field).
-    // - Columnas: las visibles, en el orden en que se ven, desde la columna de origen. Si la primera línea son títulos
-    //   (o fields) de columnas de esta tabla, se usan para ubicar cada columna y no se pegan (headers:false lo evita).
-    // - Solo se escribe lo que el usuario podría editar: nada con ReadOnly; se saltan readonly, NoEditable, Custom,
-    //   Badges, plantillas e inputkey (la llave sale de la búsqueda, no de un texto).
-    // - Tipos: Number con el locale de la columna (separadores, prefix/sufix, $ y %), mask, Date y DateTime (formato del
-    //   locale o ISO), Check (Sí/No, true, 1…), Select (texto o llave de options; con keyfield, las dos). Lo que no se
-    //   puede convertir se salta.
-    // - Cada celda va por el mismo camino que confirmar una edición: BeforeUpdateCell (con e.error de F8a) y
-    //   ConfirmEdition, cancelables, con e.paste = true; luego SetTdValue y UpdateDataMember (FieldUpdated, IsDirty,
-    //   value-type, totales, grupos y reglas).
-    // - Faltan filas: se agregan con InsertRow al final solo con AutoAddRow (y addRows !== false).
-    // - Un solo valor con varias filas seleccionadas (sin at) llena esa columna en las seleccionadas (fill:false lo evita).
-    // - BeforePaste {text, row, col, field, cancel} se dispara antes: puede cambiar text o cancelar.
-    // Devuelve {rows, cells, skipped, added}, o null si se canceló o no hay texto. Sin llamarlo, nada cambia.
-    static { this.features.push('paste'); }
-
-    static _f11Tsv(text)
-    {
-        const s = String(text ?? '').replace(/\r\n?/g, '\n');
-        const filas = [];
-        let fila = [], celda = '', comillas = false, inicio = true;
-        for (let i = 0; i < s.length; i++)
-        {
-            const c = s[i];
-            if (comillas)
-            {
-                if (c === '"') { if (s[i + 1] === '"') { celda += '"'; i++; } else comillas = false; }
-                else celda += c;
-                continue;
-            }
-            if (c === '"' && inicio) { comillas = true; inicio = false; continue; }
-            if (c === '\t') { fila.push(celda); celda = ''; inicio = true; continue; }
-            if (c === '\n') { fila.push(celda); filas.push(fila); fila = []; celda = ''; inicio = true; continue; }
-            celda += c; inicio = false;
-        }
-        if (celda !== '' || fila.length) { fila.push(celda); filas.push(fila); }
-        return filas;
-    }
-    _f11Editable(col)
-    {
-        if (!col || col.field == undefined || col.template || this._isBadgesCol(col)) return false;
-        if ((col.readonly ?? false) && !this._f1EsFalso(col.readonly)) return false;
-        const t = String(col.type ?? this.ColumnsDefaultType ?? '').toLowerCase();
-        if (t === 'noeditable' || t === 'custom' || t === 'badges') return false;
-        if (col.inputkey) return false;
-        return true;
-    }
-    // Texto pegado → valor como lo dejaría el editor (null: no se puede convertir). Select → {key, text}.
-    _f11Valor(col, texto)
-    {
-        const t = String(col.type ?? this.ColumnsDefaultType ?? 'Text').toLowerCase();
-        const s = String(texto ?? '');
-        const loc = (typeof this._f2LocaleR7 === 'function' ? this._f2LocaleR7(col) : 'es-MX');
-        const M = EditTable.Mask;
-        const mask = (typeof this._f2Mask === 'function' ? this._f2Mask(col) : null);
-        if (mask && M && (t === 'text' || t === 'number' || t === 'memo'))
-        {
-            const r = this._f2Convertir({ _f2: { coldef: col, loc, mask }, value: s.trim() });
-            return (r.ok || r.valor === '' ? r.valor : null);
-        }
-        switch (t)
-        {
-            case 'number':
-            {
-                let x = s.trim();
-                if (x === '') return '';
-                if (col.prefix && x.startsWith(col.prefix)) x = x.slice(col.prefix.length);
-                if (col.sufix && x.endsWith(col.sufix)) x = x.slice(0, -col.sufix.length);
-                x = x.replace(/^[\s$€£¥]+/, '').replace(/[\s%]+$/, '').trim();
-                if (/^\(.*\)$/.test(x)) x = '-' + x.slice(1, -1).trim();   // (1,234.00) de contabilidad
-                if (/^-\s*[$€£¥]/.test(x)) x = '-' + x.replace(/^-\s*[$€£¥]\s*/, '');
-                if (x.startsWith('=') && typeof this._f2Calc === 'function' && this._f2Calc(col) && M?.calc)
-                {
-                    const r = M.calc(x, { locale: loc });
-                    return (r.ok ? r.canonical : null);
-                }
-                let c = null;
-                if (M?.canonicalFromText) c = (M.canonicalFromText(x, { locale: loc }) ?? M.canonicalFromText(x, { native: true }));
-                else if (x !== '' && isFinite(Number(x))) c = String(Number(x));
-                return (c == null || c === '' ? null : c);
-            }
-            case 'date':
-            {
-                if (typeof this._f2LeerFecha === 'function') return this._f2LeerFecha(s, loc);
-                const x = s.trim();
-                return (x === '' ? '' : (/^\d{4}-\d{2}-\d{2}$/.test(x) ? x : null));
-            }
-            case 'datetime':
-            {
-                const x = s.trim();
-                if (x === '') return '';
-                let m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2})?)/.exec(x);
-                if (m) return m[1] + 'T' + m[2];
-                m = /^(.*?\d)[\sT,]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([ap])?\.?\s*m?\.?$/i.exec(x);
-                const fecha = (typeof this._f2LeerFecha === 'function' ? this._f2LeerFecha(m ? m[1] : x, loc) : null);
-                if (!fecha) return null;
-                if (!m) return fecha + 'T00:00';
-                let h = Number(m[2]);
-                if (m[5]) { const pm = m[5].toLowerCase() === 'p'; if (pm && h < 12) h += 12; if (!pm && h === 12) h = 0; }
-                if (h > 23 || Number(m[3]) > 59) return null;
-                return fecha + 'T' + String(h).padStart(2, '0') + ':' + m[3] + (m[4] ? ':' + m[4] : '');
-            }
-            case 'check':
-            {
-                const cv = (col.Converts && typeof col.Converts.FromString === 'function' ? col.Converts : this.EdiTable.Converts.Boolean);
-                const x = s.trim().toLowerCase();
-                return cv.ToString(['x', '✓', '✔', 'verdadero', 'sí'].includes(x) || cv.FromString(x));
-            }
-            case 'select':
-            {
-                const op = col.options;
-                if (!op || typeof op !== 'object') return s;
-                const n = (v) => String(v ?? '').trim().toLowerCase();
-                const k = n(s), llaves = Object.keys(op);
-                const key = (llaves.find(x => n(op[x]) === k) ?? llaves.find(x => n(x) === k));
-                if (key === undefined) return (k === '' ? { key: '', text: '' } : null);
-                return { key, text: String(op[key]) };
-            }
-        }
-        const max = Number(col.maxlength ?? 0);
-        return (max > 0 && (t === 'text' || t === 'memo') ? s.slice(0, max) : s);
-    }
-    // Escribe una celda por el camino de ConfirmEdit. true si se escribió.
-    _f11Pegar(row, ci, texto)
-    {
-        const col = this.Columns[ci];
-        if (!this._f11Editable(col)) return false;
-        const v = this._f11Valor(col, texto);
-        if (v === null || v === undefined) return false;
-        const esSelect = (typeof v === 'object');
-        const E = this.EdiTable.Const.Events;
-        const tr = this.GetTrByIndex(row);
-        const td = (tr ? tr.querySelectorAll(this.EdiTable.Const.HTML.TD + ':not(.et-sel-col)')[ci] : undefined);
-        const args = { input: undefined, text: (esSelect ? (col.keyfield != undefined ? v.text : v.key) : v), td, sender: this._getCurren(),
-            coldef: col, cancel: false, paste: true, row, field: col.field };
-        if (td && this.Events[E.BeforeUpdateCell] != undefined) this.Events[E.BeforeUpdateCell](args);
-        if (td) this._f8TrasBeforeUpdate?.(args, td, col);   // F8a: e.error marca la celda
-        if (args.cancel) return false;
-        if (this._getCurren().Events[E.ConfirmEdition] != undefined) this._getCurren().Events[E.ConfirmEdition](args);
-        if (args.cancel) return false;
-        const final = args.text;
-        if (esSelect && col.keyfield != undefined) { this._f6Confirmando = true; this.UpdateDataMember(row, col.keyfield, v.key); }
-        if (td)
-        {
-            const sel = this.EdiTable.GetSelector();
-            if (sel && td.contains(sel)) sel.textContent = String(final ?? '');   // la celda activa conserva el selector
-            else this.SetTdValue(td, final, true);
-        }
-        if (String(col.valueType ?? col['value-type'] ?? '').trim().toLowerCase() == 'number') this._f2Confirmando = { row, field: col.field };
-        this._f6Confirmando = true;   // F6: como una edición del usuario
-        this.UpdateDataMember(row, col.field, final);
-        return true;
-    }
-    pasteText(tsv, opts)
-    {
-        opts = opts ?? {};
-        if (!this._table) return null;
-        const Cs = (this.Columns ?? []);
-        const visibles = [];
-        Cs.forEach((c, i) => {
-            if (!c || this._isBadgesCol(c)) return;
-            if (c.field != undefined && this._f1ColumnaOculta(c.field)) return;
-            visibles.push(i);
-        });
-        let row = -1, col = -1;
-        const at = opts.at;
-        if (at && typeof at === 'object')
-        {
-            row = Number(at.row ?? -1);
-            const c = (at.col ?? at.field);
-            col = ((typeof c === 'string' && !/^\d+$/.test(c)) ? Cs.findIndex(x => x && x.field === c) : Number(c ?? -1));
-        }
-        else
-        {
-            const td = this.CurrentTd();
-            if (td) { row = this.RowIndexOfTd(td); col = this.ColIndexOfTd(td); }
-        }
-        const orden = (typeof this.getFilteredIndices === 'function' ? this.getFilteredIndices() : this.DataArray.map((_, i) => i));
-        if (!(row >= 0)) row = (orden.length ? orden[0] : 0);
-        if (!(col >= 0)) col = (visibles.length ? visibles[0] : 0);
-
-        const args = { sender: this._getCurren(), text: String(tsv ?? ''), row, col, field: Cs[col]?.field, cancel: false };
-        const fn = (this._getCurren().Events?.[this.EdiTable.Const.Events.BeforePaste] ?? this.Events?.[this.EdiTable.Const.Events.BeforePaste]);
-        if (typeof fn === 'function') fn(args);
-        if (args.cancel) return null;
-        let filas = EditTable._f11Tsv(args.text);
-        if (!filas.length) return null;
-        const res = { rows: 0, cells: 0, skipped: 0, added: 0 };
-        if (this.ReadOnly) { res.skipped = filas.reduce((n, f) => n + f.length, 0); return res; }
-
-        // Encabezados: la primera línea con títulos o fields de esta tabla ubica las columnas.
-        const n = (v) => String(v ?? '').trim().toLowerCase();
-        let mapa = null;
-        if (opts.headers === true || (opts.headers !== false && filas.length > 1))
-        {
-            const idx = filas[0].map(t => { const k = n(t); return (k ? Cs.findIndex(c => c && !this._isBadgesCol(c) && (n(c.title ?? c.field) === k || (c.field != undefined && n(c.field) === k))) : -1); });
-            if (filas[0].some(t => n(t) !== '') && filas[0].every((t, k) => n(t) === '' || idx[k] >= 0)) { mapa = idx; filas = filas.slice(1); }
-        }
-        let inicio = visibles.indexOf(col);
-        if (inicio < 0) { inicio = visibles.findIndex(i => i > col); if (inicio < 0) inicio = visibles.length; }
-
-        // Filas destino: las visibles desde la de origen; o, con un solo valor, las seleccionadas.
-        let destinos;
-        const sel = (typeof this.getSelectedRows === 'function' ? this.getSelectedRows() : []);
-        if (!at && opts.fill !== false && filas.length === 1 && filas[0].length === 1 && sel.length > 1)
-        {
-            const vis = new Set(orden);
-            destinos = sel.filter(i => vis.has(i));
-            filas = destinos.map(() => filas[0]);
-        }
-        else
-        {
-            let k0 = orden.findIndex(i => i >= row);
-            if (k0 < 0) k0 = orden.length;
-            destinos = orden.slice(k0, k0 + filas.length);
-            const agregar = (this.AutoAddRow && opts.addRows !== false);
-            while (destinos.length < filas.length && agregar)
-            {
-                const antes = this.TRCount();
-                this.InsertRow(undefined, true);
-                if (this.TRCount() <= antes) break;
-                destinos.push(antes);
-                res.added++;
-            }
-        }
-        const tocadas = new Set();
-        filas.forEach((valores, k) => {
-            const r = destinos[k];
-            if (r === undefined) { res.skipped += valores.length; return; }
-            valores.forEach((texto, j) => {
-                const ci = (mapa ? mapa[j] : visibles[inicio + j]);
-                if (ci == undefined || ci < 0) { if (!mapa || n(texto) !== '') res.skipped++; return; }
-                let ok = false;
-                try { ok = this._f11Pegar(r, ci, texto); }
-                catch (e) { console.error('EditTable.pasteText', e); ok = false; }
-                if (ok) { res.cells++; tocadas.add(r); } else res.skipped++;
-            });
-        });
-        res.rows = tocadas.size;
-        return res;
-    }
-    // ===== F11: fin
-
-    // ===== F12 (beta.6): arrastrar filas hacia fuera de la tabla (row-drag="external")
-    // - row-drag="external" (o la propiedad RowDrag = 'external') hace arrastrables las filas de datos hacia otro
-    //   elemento de la página (un árbol, una carpeta, otra lista) SIN reordenarlas. Si can-move-row está activo
-    //   (CanMoveRow, también el predeterminado de show-tree), manda can-move-row y row-drag no hace nada.
-    // - El atributo no se observa (observedAttributes no cambia): se lee en cada arrastre. Los listeners (en el shadow)
-    //   se ponen solo si la tabla carga con row-drag o cuando se asigna la propiedad RowDrag; para encenderlo después
-    //   de cargar en una tabla que no lo traía, usar la propiedad. La propiedad, si se asigna, gana sobre el atributo
-    //   (RowDrag = null vuelve al atributo). Sin row-drag no se agrega ningún listener (el banco queda idéntico).
-    // - No se pinta nada nuevo: draggable="true" se pone en la fila solo al presionar el botón principal sobre ella y
-    //   se quita al soltar o al terminar el arrastre. Por eso funciona igual con filas virtuales, árbol, grupos,
-    //   paginación y tarjetas, sin tocar _printRows. No arrastra desde controles (input, select, textarea, button,
-    //   contenteditable: el editor de la celda), desde la columna de casillas (et-sel-col), ni filas de grupo,
-    //   de relleno o de tablas anidadas en plantillas.
-    // - Al empezar el arrastre emite en el host CustomEvent('rowdragstart', { detail: { rows, indices, dataTransfer,
-    //   originalEvent }, bubbles, composed, cancelable }). rows/indices: las filas seleccionadas (multi-select) si
-    //   la fila arrastrada está en la selección (solo las que pasan el filtro), o solo esa fila. El consumidor llena
-    //   dataTransfer (setData, effectAllowed, setDragImage). preventDefault() cancela el arrastre.
-    //   De antemano va 'application/x-edit-table-rows' con los índices (JSON), para que el arrastre arranque en
-    //   todos los navegadores aunque el consumidor no ponga datos.
-    // - Mientras dura el arrastre, las filas arrastradas llevan la clase et-row-dragsrc (sin estilo propio).
-    static { this.features.push('rowDrag'); }
-    static _f12Norm(v)
-    {
-        if (v === true) return 'external';
-        return (String(v ?? '').trim().toLowerCase() === 'external' ? 'external' : null);
-    }
-
-    _f12RowDrag = undefined;   // undefined: manda el atributo row-drag
-    _f12Escuchando = false;
-    _f12Tr = null;             // fila a la que F12 le puso draggable (para quitárselo)
-    _f12Arrastrando = null;    // filas (tr) marcadas durante el arrastre
-
-    get RowDrag() { return (this._f12RowDrag !== undefined ? this._f12RowDrag : EditTable._f12Norm(this.getAttribute('row-drag'))); }
-    set RowDrag(v) { this._f12RowDrag = (v == null ? undefined : EditTable._f12Norm(v)); if (this._f1Inicializada) this._f12Escuchar(); }
-
-    _f12Activo() { return (this.RowDrag === 'external' && !this.CanMoveRow); }
-
-    _f12Iniciar()
-    {
-        if (this.hasAttribute('row-drag') || this._f12RowDrag !== undefined) this._f12Escuchar();
-    }
-    _f12Escuchar()
-    {
-        if (!this._shadow || this._f12Escuchando) return;
-        this._f12Escuchando = true;
-        // En el shadow (no son globales): viven y mueren con el componente. Si row-drag no está activo, no hacen nada.
-        this._shadow.addEventListener('pointerdown', (e) => this._f12Presion(e), true);
-        this._shadow.addEventListener('dragstart', (e) => this._f12Inicio(e));
-        this._shadow.addEventListener('dragend', () => this._f12Fin());
-    }
-
-    // Fila de datos (tr del tbody principal) desde donde empezó el evento, o null si no se puede arrastrar desde ahí.
-    _f12FilaDe(e)
-    {
-        let o = (e.composedPath ? e.composedPath()[0] : e.target);
-        if (o && o.nodeType === 3) o = o.parentElement;
-        if (!o || o.nodeType !== 1) return null;
-        if (o.closest('input, textarea, select, button, [contenteditable=""], [contenteditable="true"], .et-sel-col')) return null;
-        const tb = this._f1TBodyPrincipal?.();
-        if (!tb) return null;
-        let tr = o.closest('tr');
-        while (tr && tr.parentElement !== tb) tr = tr.parentElement?.closest('tr') ?? null;   // tablas anidadas en plantillas
-        if (!tr || tr._f6Grupo || tr.classList.contains('et-spacer')) return null;
-        return (this._getRowIndex(tr) >= 0 ? tr : null);
-    }
-
-    _f12Presion(e)
-    {
-        if (e.button !== 0 || !this._f12Activo()) return;
-        const tr = this._f12FilaDe(e);
-        if (!tr || tr.hasAttribute('draggable')) return;
-        this._f12Soltar();
-        tr.setAttribute('draggable', 'true');
-        this._f12Tr = tr;
-        // El botón puede soltarse fuera de la tabla: se escucha en document una sola vez (no queda registrado).
-        document.addEventListener('pointerup', () => this._f12Soltar(), { capture: true, once: true });
-    }
-    _f12Soltar()
-    {
-        if (this._f12Arrastrando) return;   // durante un arrastre no llega pointerup; lo quita dragend
-        const tr = this._f12Tr;
-        this._f12Tr = null;
-        if (tr && !this.CanMoveRow) tr.removeAttribute('draggable');
-    }
-
-    _f12Inicio(e)
-    {
-        if (!this._f12Activo()) return;
-        const tr = this._f12FilaDe(e);
-        if (!tr) return;
-        const i = this._getRowIndex(tr);
-        const sel = (typeof this.getSelectedRows == 'function' ? this.getSelectedRows() : []);
-        let indices = (sel.includes(i) ? (this._f8FiltrarIdx ? this._f8FiltrarIdx(sel) : sel.slice()) : [i]);
-        if (!indices.includes(i)) indices = [i];
-        const rows = indices.map(k => this.DataArray[k]);
-        const dt = e.dataTransfer ?? null;
-        try { dt?.setData('application/x-edit-table-rows', JSON.stringify(indices)); } catch (x) { }
-        const ev = new CustomEvent('rowdragstart', { detail: { rows, indices, dataTransfer: dt, originalEvent: e }, bubbles: true, composed: true, cancelable: true });
-        let ok = true;
-        try { ok = this.dispatchEvent(ev); }
-        catch (x) { console.error('EditTable rowdragstart', x); }
-        if (!ok)
-        {
-            e.preventDefault();
-            this._f12Fin();
-            return;
-        }
-        // Marca las filas arrastradas que estén pintadas (con filas virtuales puede haber seleccionadas fuera de vista).
-        const tb = this._f1TBodyPrincipal?.();
-        const set = new Set(indices);
-        this._f12Arrastrando = [];
-        if (tb) for (const r of tb.rows) { if (!r._f6Grupo && !r.classList.contains('et-spacer') && set.has(this._getRowIndex(r))) { r.classList.add('et-row-dragsrc'); this._f12Arrastrando.push(r); } }
-    }
-    _f12Fin()
-    {
-        const marcadas = this._f12Arrastrando;
-        this._f12Arrastrando = null;
-        if (marcadas) marcadas.forEach(r => r.classList.remove('et-row-dragsrc'));
-        this._f12Soltar();
-    }
-    // ===== F12: fin
-
-    // ===== DC: captura declarativa (formulario, columnas Lookup y formula) =====
-    // Todo se activa por atributo y sin él no cambia nada:
-    // - name en el host: la tabla participa en su <form> (form-associated, ElementInternals) con data-form-format
-    //   "json" (por omisión: un campo con el JSON de las filas) o "dotted" (name.0.campo=…). data-form-fields limita los
-    //   campos, pero la llave de la fila va siempre si la trae (data-form-key; def. el atributo key o sys_pk). Las filas vacías (sin valores o solo con los default de sus columnas) no se envían. disabled (también
-    //   por un <fieldset disabled>) la deja de solo lectura y fuera del envío; readonly la deja de solo lectura y sí se
-    //   envía (readonly se lee al cargar, como siempre); form.reset() regresa las filas con que se cargó. Si no hay filas, deja una vacía para empezar a capturar.
-    // - edit-th type="Lookup" data-source="…@search…" data-key data-text data-search data-fill="destino:origen,…":
-    //   búsqueda con un input-key interno (headless, anclado a la celda) si induxsoft.controls.js está cargado; si no,
-    //   la búsqueda exacta o de un solo resultado. Copia data-key al field y data-fill a otras columnas de la fila.
-    // - edit-th formula="cantidad*precio": columna calculada (aritmética, paréntesis, round, abs, min, max, floor, ceil;
-    //   sin eval). Es de solo lectura salvo readonly="false". Los totales siguen siendo summary="sum" (F2).
-    static formAssociated = true;
-    static { this.features.push('form', 'lookup', 'formula'); }
-
-    // ----- EditTable.Formula: inicio (motor puro, sin DOM)
-    static Formula = (() => {
-      const FN = {
-        round: (x, n = 0) => {
-          n = Math.trunc(n); if (!isFinite(x)) return x;
-          const s = x < 0 ? -1 : 1, r = Number(Math.round(Number(Math.abs(x) + 'e' + n)) + 'e' + (-n));
-          return s * r;
-        },
-        abs: Math.abs, floor: Math.floor, ceil: Math.ceil,
-        min: (...a) => Math.min(...a), max: (...a) => Math.max(...a)
-      };
-      const tokens = (src) => {
-        const t = [], re = /\s*(?:(\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|([A-Za-z_\u00C0-\u024F][\w\u00C0-\u024F]*(?:\.[A-Za-z_\u00C0-\u024F][\w\u00C0-\u024F]*)*)|(\S))/gy;   // DC: campos con ruta (producto.precio1)
-        let m; re.lastIndex = 0;
-        const s = String(src ?? '');
-        while (re.lastIndex < s.length)
-        {
-          const ini = re.lastIndex;
-          if (!(m = re.exec(s))) break;
-          if (m[0].trim() === '') break;
-          if (m[1] !== undefined) t.push({ k: 'n', v: Number(m[0].trim()) });
-          else if (m[2] !== undefined) t.push({ k: 'id', v: m[2] });
-          else if ('+-*/%(),'.includes(m[3])) t.push({ k: m[3] });
-          else throw new Error(`carácter no permitido «${m[3]}» en la posición ${ini + m[0].indexOf(m[3])}`);
-        }
-        return t;
-      };
-      // Gramática: e := t (('+'|'-') t)* ; t := u (('*'|'/'|'%') u)* ; u := ('-'|'+') u | p ;
-      // p := número | campo | función '(' e (',' e)* ')' | '(' e ')'. Devuelve un árbol; eval lo recorre.
-      const parse = (src) => {
-        const t = tokens(src); let i = 0;
-        const ver = (k) => (t[i] && t[i].k === k);
-        const pedir = (k) => { if (!ver(k)) throw new Error(`se esperaba «${k}»`); i++; };
-        const e = () => { let a = tm(); while (ver('+') || ver('-')) { const o = t[i++].k; a = { o, a, b: tm() }; } return a; };
-        const tm = () => { let a = u(); while (ver('*') || ver('/') || ver('%')) { const o = t[i++].k; a = { o, a, b: u() }; } return a; };
-        const u = () => { if (ver('-')) { i++; return { o: 'neg', a: u() }; } if (ver('+')) { i++; return u(); } return p(); };
-        const p = () => {
-          const x = t[i];
-          if (!x) throw new Error('expresión incompleta');
-          if (x.k === 'n') { i++; return { n: x.v }; }
-          if (x.k === '(') { i++; const r = e(); pedir(')'); return r; }
-          if (x.k === 'id')
-          {
-            i++;
-            if (!ver('(')) return { f: x.v };
-            const nombre = x.v.toLowerCase();
-            if (!Object.hasOwn(FN, nombre)) throw new Error(`función desconocida «${x.v}»`);
-            i++; const args = [];
-            if (!ver(')')) { args.push(e()); while (ver(',')) { i++; args.push(e()); } }
-            pedir(')');
-            return { fn: nombre, args };
-          }
-          throw new Error(`símbolo inesperado «${x.k}»`);
-        };
-        const r = e();
-        if (i < t.length) throw new Error(`sobra «${t[i].k === 'id' || t[i].k === 'n' ? t[i].v : t[i].k}»`);
-        return r;
-      };
-      // Valor numérico de un campo: número, o texto con punto decimal (se quitan comas de miles, espacios y $).
-      const num = (v) => {
-        if (typeof v === 'number') return v;
-        if (typeof v === 'boolean') return v ? 1 : 0;
-        if (v == null) return 0;
-        const s = String(v).replace(/[\s$]/g, '').replace(/,/g, '');
-        if (s === '') return 0;
-        const n = Number(s);
-        return isFinite(n) ? n : 0;
-      };
-      // Solo campos propios (nada de constructor ni __proto__); sin distinguir mayúsculas; con ruta (a.b) sigue los objetos.
-      const campo = (fila, f) => EditTable._dcCampoCI(fila, f);
-      const ev = (n, fila) => {
-        if ('n' in n) return n.n;
-        if ('f' in n) return num(campo(fila, n.f));
-        if ('fn' in n) return FN[n.fn](...n.args.map(a => ev(a, fila)));
-        const a = ev(n.a, fila);
-        switch (n.o)
-        {
-          case 'neg': return -a;
-          case '+': return a + ev(n.b, fila);
-          case '-': return a - ev(n.b, fila);
-          case '*': return a * ev(n.b, fila);
-          case '/': return a / ev(n.b, fila);
-          case '%': return a % ev(n.b, fila);
-        }
-        return NaN;
-      };
-      const campos = (n, s = new Set()) => {
-        if ('f' in n) s.add(n.f);
-        if (n.a) campos(n.a, s);
-        if (n.b) campos(n.b, s);
-        if (n.args) n.args.forEach(a => campos(a, s));
-        return s;
-      };
-      return {
-        functions: Object.keys(FN),
-        parse,
-        /** compile(src) → { fields: [...], eval(fila) → número o '' (no finito) }. Lanza Error si la sintaxis es inválida. */
-        compile(src)
-        {
-          const arbol = parse(src);
-          return {
-            source: String(src), fields: [...campos(arbol)],
-            eval: (fila) => { const r = ev(arbol, fila); return (typeof r === 'number' && isFinite(r)) ? Number(r.toPrecision(15)) : ''; }
-          };
-        },
-        evaluate(src, fila) { return this.compile(src).eval(fila); }
-      };
-    })();
-    // ----- EditTable.Formula: fin
-
-    _dcInternals = null;
-    _dcInfo = new Map();        // columna → { formula, lookup }
-    _dcFormulas = [];           // columnas con formula, en el orden declarado
-    _dcCalculando = false;
-    _dcProgramado = false;
-    _dcInicial = null;          // filas con que se cargó (form reset)
-    _dcForm = null;             // formulario con el listener de formdata
-    _dcDeshabilitada = false;
-
-    _dcCampo(o, k) { return EditTable._dcCampoCI(o, k); }
-    // ----- Campos con ruta (field="producto.codigo" ↔ fila.producto.codigo). Una llave propia con punto gana sobre la
-    // ruta, así que sin rutas todo es igual que antes (o[k]).
-    static _dcEsRuta(o, k)
-    {
-        return (typeof k === 'string' && k.includes('.') && !(o != null && typeof o === 'object' && Object.hasOwn(o, k)));
-    }
-    static _dcLeer(o, k)
-    {
-        if (o == null) return undefined;
-        if (!EditTable._dcEsRuta(o, k)) return o[k];
-        let x = o;
-        for (const p of k.split('.'))
-        {
-            if (x == null || typeof x !== 'object' || !Object.hasOwn(x, p)) return undefined;
-            x = x[p];
-        }
-        return x;
-    }
-    // Escribe; con ruta crea (o reemplaza, si no es objeto) los intermedios. Nunca escribe en __proto__/constructor/prototype.
-    static _dcPoner(o, k, v)
-    {
-        if (o == null || typeof o !== 'object') return;
-        if (!EditTable._dcEsRuta(o, k)) { o[k] = v; return; }
-        const ps = k.split('.');
-        if (ps.some(p => p === '' || p === '__proto__' || p === 'constructor' || p === 'prototype')) { o[k] = v; return; }
-        let x = o;
-        for (let i = 0; i < ps.length - 1; i++)
-        {
-            if (!Object.hasOwn(x, ps[i]) || x[ps[i]] == null || typeof x[ps[i]] !== 'object') x[ps[i]] = {};
-            x = x[ps[i]];
-        }
-        x[ps[ps.length - 1]] = v;
-    }
-    // Lectura sin distinguir mayúsculas (registros de una búsqueda, fórmulas), por segmento si es ruta.
-    static _dcCampoCI(o, k)
-    {
-        const uno = (x, f) => {
-            if (x == null || typeof x !== 'object') return undefined;
-            if (Object.hasOwn(x, f)) return x[f];
-            const y = Object.keys(x).find(z => z.toLowerCase() === String(f).toLowerCase());
-            return (y === undefined ? undefined : x[y]);
-        };
-        if (o == null || k == null) return undefined;
-        const d = uno(o, k);
-        if (d !== undefined || typeof k !== 'string' || !k.includes('.')) return d;
-        let x = o;
-        for (const p of k.split('.')) { x = uno(x, p); if (x === undefined) return undefined; }
-        return x;
-    }
-    static _dcEsPlano(v) { if (v == null || typeof v !== 'object' || Array.isArray(v)) return false; const pr = Object.getPrototypeOf(v); return (pr === Object.prototype || pr === null); }
-    // Copia profunda de objetos y arreglos simples (lo demás, tal cual).
-    static _dcCopia(v)
-    {
-        if (Array.isArray(v)) return v.map(x => EditTable._dcCopia(x));
-        if (!EditTable._dcEsPlano(v)) return v;
-        const o = {};
-        Object.keys(v).forEach(k => { o[k] = EditTable._dcCopia(v[k]); });
-        return o;
-    }
-    // Hojas de una fila: [ruta, valor]; los objetos simples se recorren (los arreglos son hojas). Sin '__…'.
-    static _dcHojas(o, pref = '', res = [])
-    {
-        Object.keys(o).forEach(k => {
-            if (k.startsWith('__')) return;
-            const v = o[k];
-            if (EditTable._dcEsPlano(v)) EditTable._dcHojas(v, pref + k + '.', res);
-            else res.push([pref + k, v]);
-        });
-        return res;
-    }
-    // Columnas: se leen los atributos crudos del th (type="Lookup" no está en Const.Columns.Types).
-    _dcColumnas(thead)
-    {
-        const ths = Array.from(thead?.querySelectorAll('th') ?? []);
-        ths.forEach((th, i) => {
-            const col = this.Columns[i];
-            if (!col) return;
-            const info = {};
-            const f = th.getAttribute('formula');
-            if (f != null && f.trim() !== '' && col.field != undefined)
-            {
-                try { info.formula = EditTable.Formula.compile(f); }
-                catch (e) { console.error(`[edit-table] formula inválida en la columna "${col.field}": ${e.message}`); }
-                if (info.formula && col.readonly == undefined) col.readonly = 'true';
-            }
-            if (String(th.getAttribute('type') ?? '').trim().toLowerCase() === 'lookup' && col.field != undefined)
-            {
-                col.type = this.EdiTable.Const.Columns.Types.Text;
-                col.lookup = 'true';
-                if (col.button == undefined) col.button = 'true';
-                const key = (th.getAttribute('data-key') ?? String(col.field).split('.').pop());   // DC: con ruta, la última parte
-                info.lookup = {
-                    th: th, key,
-                    fill: String(th.getAttribute('data-fill') ?? '').split(',').map(x => x.trim()).filter(Boolean)
-                        .map(x => { const j = x.indexOf(':'); return (j < 0 ? [x, x] : [x.slice(0, j).trim(), x.slice(j + 1).trim()]); })
-                        .filter(([d, o]) => d && o),
-                    ik: null
-                };
-                const yo = this;
-                Object.defineProperty(col, 'inputkey', { configurable: true, writable: true, enumerable: false,
-                    value: { lookup: true, searchText(texto, autoselect = true, td = null) { return yo._dcBuscar(col, texto, autoselect, td); } } });
-            }
-            if (info.formula || info.lookup) this._dcInfo.set(col, info);
-        });
-        this._dcFormulas = this.Columns.filter(c => this._dcInfo.get(c)?.formula);
-        this._dcCalcularTodo();
-    }
-    // Recalcula las fórmulas de todas las filas sin eventos (carga y DataArray asignado desde fuera).
-    _dcCalcularTodo()
-    {
-        if (!this._dcFormulas?.length || !Array.isArray(this.DataArray)) return;
-        this.DataArray.forEach(fila => {
-            if (fila == null || typeof fila !== 'object') return;
-            this._dcFormulas.forEach(c => { EditTable._dcPoner(fila, c.field, this._dcInfo.get(c).formula.eval(fila)); });
-        });
-    }
-    _dcTrasActualizar(row, field, antes, value, stopfire)
-    {
-        if (this._dcFormulas.length && !this._dcCalculando)
-        {
-            this._dcCalculando = true;
-            try { this._dcRecalcularFila(row); }
-            finally { this._dcCalculando = false; }
-        }
-        this._dcProgramar();
-        // rowchange: un cambio real de un campo (no los de las fórmulas, que ya están al día en detail.row).
-        if (!stopfire && !this._dcCalculando && !this._dcSinEvento && String(antes ?? '') !== String(value ?? ''))
-            this._dcRowChange(row, field);
-    }
-    _dcSinEvento = false;
-    _dcRowChange(index, field)
-    {
-        if (!this._f1Inicializada) return;
-        this.dispatchEvent(new CustomEvent('rowchange', { bubbles: true, composed: true,
-            detail: { index, row: this.DataArray?.[index], field } }));
-    }
-    _dcRecalcularFila(row)
-    {
-        const fila = this.DataArray[row];
-        if (!fila) return;
-        this._dcFormulas.forEach(c => {
-            const v = this._dcInfo.get(c).formula.eval(fila);
-            if (String(EditTable._dcLeer(fila, c.field) ?? '') === String(v)) return;
-            this.UpdateDataMember(row, c.field, v);
-            this._dcPintar(row, c.field);
-        });
-    }
-    // Vuelve a pintar las celdas de un campo de la fila (la celda activa conserva el selector).
-    _dcPintar(row, field)
-    {
-        const tr = (this._f5Activo ? this._f5TrDibujado?.(row) : this.GetTrByIndex(row));
-        if (!tr) return;
-        const tds = tr.querySelectorAll('td:not(.et-sel-col)');
-        this.Columns.forEach((col, i) => {
-            if (!col || col.field !== field || !tds[i] || col.template) return;
-            const td = tds[i], v = (EditTable._dcLeer(this.DataArray[row], field) ?? '');
-            const sel = this.EdiTable.GetSelector();
-            if (sel && td.contains(sel)) sel.textContent = String(v);
-            else if (!td.querySelector('#__table_input')) this.SetTdValue(td, v, true, col);
-        });
-    }
-
-    // ---------- Lookup
-    async _dcBuscar(col, texto, autoselect, td)
-    {
-        const info = this._dcInfo.get(col)?.lookup;
-        if (!info) return null;
-        td = td ?? this.CurrentTd();
-        const row = (td ? this.RowIndexOfTd(td) : this.CurrentRowIndex());
-        if (row < 0) return null;
-        texto = String(texto ?? '').trim();
-        const actual = String(EditTable._dcLeer(this.DataArray[row], col.field) ?? '');
-        // Confirmar sin cambiar el texto no vuelve a buscar (no pisa lo que el usuario cambió en las columnas de data-fill).
-        if (autoselect && texto === actual) { this._dcPintar(row, col.field); return null; }
-        if (autoselect && texto === '')
-        {
-            this.UpdateDataMember(row, col.field, '');
-            this._dcPodarReferencia(row, col.field, []);
-            this._dcPintar(row, col.field); return null;
-        }
-        let reg = null;
-        try { reg = await this._dcElegir(info, texto, autoselect, td); }
-        catch (e) { console.warn('[edit-table] Lookup: ' + (e?.message ?? e)); reg = null; }
-        if (reg && typeof reg === 'object')
-        {
-            const antesKey = String(EditTable._dcLeer(this.DataArray[row], col.field) ?? '');
-            const antesFila = JSON.stringify(this.DataArray[row] ?? null);
-            this._dcSinEvento = true;   // un solo rowchange por elección (abajo), no uno por campo
-            try
-            {
-                this._f6Confirmando = true;
-                this.UpdateDataMember(row, col.field, this._dcCampo(reg, info.key) ?? '');
-                info.fill.forEach(([destino, origen]) => { this._f6Confirmando = true; this.UpdateDataMember(row, destino, this._dcCampo(reg, origen) ?? ''); });
-                // Referencia con ruta (producto.codigo): si cambió, el objeto producto se queda solo con lo que se llenó.
-                if (antesKey !== String(EditTable._dcLeer(this.DataArray[row], col.field) ?? ''))
-                    this._dcPodarReferencia(row, col.field, info.fill.map(x => x[0]));
-            }
-            finally { this._dcSinEvento = false; }
-            if (JSON.stringify(this.DataArray[row] ?? null) !== antesFila) this._dcRowChange(row, col.field);
-            const campos = new Set([col.field, ...info.fill.map(x => x[0])]);
-            campos.forEach(f => this._dcPintar(row, f));
-        }
-        else this._dcPintar(row, col.field);
-        return reg;
-    }
-    // Con field="a.b": deja en el objeto a solo b y los destinos de data-fill que caen dentro de a (sin datos de la
-    // referencia anterior, p. ej. su sys_pk). Sin ruta no hace nada.
-    _dcPodarReferencia(row, field, destinos)
-    {
-        const fila = this.DataArray[row];
-        if (!EditTable._dcEsRuta(fila, field)) return;
-        const pad = field.slice(0, field.lastIndexOf('.')), obj = EditTable._dcLeer(fila, pad);
-        if (!EditTable._dcEsPlano(obj)) return;
-        const quedan = new Set([field, ...destinos].filter(d => d.startsWith(pad + '.')).map(d => d.slice(pad.length + 1).split('.')[0]));
-        Object.keys(obj).forEach(k => { if (!quedan.has(k)) delete obj[k]; });
-    }
-    _dcElegir(info, texto, autoselect, td)
-    {
-        const IK = (typeof customElements !== 'undefined' ? customElements.get('input-key') : null);
-        if (IK && typeof IK.prototype.pick === 'function')
-        {
-            const ik = this._dcInputKey(info);
-            return ik.pick(texto, { anchor: (td && td.isConnected ? td : this), autoselect: !!(autoselect && texto !== '') });
-        }
-        return this._dcBuscarSinInputKey(info, texto, autoselect);
-    }
-    _dcInputKey(info)
-    {
-        if (info.ik && info.ik.isConnected) return info.ik;
-        const th = info.th, ik = document.createElement('input-key');
-        ik.setAttribute('headless', 'true');
-        ik.setAttribute('popup', 'anchored');
-        ik.setAttribute('hidden-input', 'false');
-        ik.setAttribute('data-key', info.key);
-        ik.setAttribute('data-search', th.getAttribute('data-search') ?? info.key);
-        ik.setAttribute('autoselect', th.getAttribute('autoselect') ?? 'exact');
-        ['data-source', 'data-source-array', 'data-text', 'columns', 'colcaptions', 'search-case', 'request-timeout', 'strict', 'empty-search',
-         'box-title-text', 'box-placeholder-text', 'box-nodata-text', 'theme', 'palette', 'density', 'texts']
-            .forEach(a => { if (th.hasAttribute(a)) ik.setAttribute(a, th.getAttribute(a)); });
-        this._shadow.appendChild(ik);
-        info.ik = ik;
-        return ik;
-    }
-    // Sin induxsoft.controls.js: solo la coincidencia exacta (data-key o data-search) o el único resultado.
-    async _dcBuscarSinInputKey(info, texto, autoselect)
-    {
-        if (!autoselect || texto === '') { console.warn('[edit-table] Lookup: para elegir de una lista carga induxsoft.controls.js (input-key)'); return null; }
-        const th = info.th, buscar = (th.getAttribute('data-search') ?? info.key);
-        const conservar = String(th.getAttribute('search-case') ?? '').trim().toLowerCase() === 'keep';
-        const q = (conservar ? texto : texto.toLowerCase());
-        let lista = null;
-        const url = th.getAttribute('data-source');
-        if (url && url.trim() !== '')
-        {
-            const r = await fetch(url.replace('@search', () => encodeURIComponent(q)), { method: 'GET' });
-            if (!r.ok) throw new Error('el servicio respondió ' + r.status);
-            const j = await r.json();
-            lista = (Array.isArray(j) ? j : (Array.isArray(j?.data) ? j.data : (Array.isArray(j?.rows) ? j.rows : [])));
-        }
-        else
-        {
-            try { lista = JSON.parse(th.getAttribute('data-source-array') ?? '[]'); } catch (e) { lista = []; }
-            const ql = texto.toLowerCase();
-            lista = lista.filter(o => [buscar, info.key, th.getAttribute('data-text')].some(f => f && String(this._dcCampo(o, f) ?? '').toLowerCase().includes(ql)));
-        }
-        const tl = texto.toLowerCase();
-        const exactos = lista.filter(o => [info.key, buscar].some(f => String(this._dcCampo(o, f) ?? '').toLowerCase() === tl));
-        if (exactos.length === 1) return exactos[0];
-        if (lista.length === 1) return lista[0];
-        return null;
-    }
-
-    // ---------- formulario
-    _dcNombre() { const n = this.getAttribute('name'); return (n != null && n.trim() !== '' ? n.trim() : null); }
-    _dcFormato() { return (String(this.getAttribute('data-form-format') ?? 'json').trim().toLowerCase() === 'dotted' ? 'dotted' : 'json'); }
-    _dcIniciar()
-    {
-        if (!this._dcNombre()) return;
-        this._dcInicial = JSON.parse(JSON.stringify(this.DataArray ?? []));
-        if (this._dcDeshabilitada) this.ReadOnly = true;
-        // Sin filas no hay dónde empezar a capturar: una fila vacía (no se envía).
-        if (!this.ReadOnly && this.AutoAddRow && (this.DataArray?.length ?? 0) === 0 && this.Columns.length && !this.ShowAsTree)
-            this.InsertRow(undefined, true);
-        this._dcEscucharForm();
-        this._dcActualizarValor();
-    }
-    _dcEscucharForm()
-    {
-        const f = this._dcInternals?.form ?? null;
-        if (f === this._dcForm) return;
-        if (this._dcForm) this._dcForm.removeEventListener('formdata', this._dcAlFormData);
-        this._dcForm = f;
-        if (f) f.addEventListener('formdata', this._dcAlFormData);
-    }
-    // El valor de ElementInternals se toma antes de formdata; aquí se reemplaza por el de este momento por si
-    // DataArray cambió sin pasar por la tabla (p. ej. DataArray[i] = {...} sin _printRows).
-    _dcAlFormData = (e) =>
-    {
-        const nombre = this._dcNombre();
-        if (!nombre || !this._f1Inicializada || this._dcEstaDeshabilitada() || !e.formData) return;
-        const fd = e.formData;
-        if (this._dcFormato() === 'dotted')
-        {
-            const pref = nombre + '.';
-            [...new Set([...fd.keys()].filter(k => k.startsWith(pref)))].forEach(k => fd.delete(k));
-            this._dcEntradas().forEach(([k, v]) => fd.append(k, v));
-        }
-        else { fd.delete(nombre); fd.append(nombre, JSON.stringify(this._dcFilas())); }
-    }
-    _dcEstaDeshabilitada()
-    {
-        if (this._dcDeshabilitada) return true;
-        try { return this.matches(':disabled'); } catch (e) { return false; }
-    }
-    /** Llave de la fila que se envía aunque no esté en data-form-fields: data-form-key (vacío la desactiva); si no,
-     *  el atributo key de la tabla (la llave de árbol/filas); si no, sys_pk. */
-    _dcLlave()
-    {
-        if (this.hasAttribute('data-form-key')) return String(this.getAttribute('data-form-key') ?? '').trim();
-        const k = String(this.getAttribute('key') ?? '').trim();
-        return (k !== '' ? k : 'sys_pk');
-    }
-    _dcEsVacio(v) { return (v == null || (typeof v === 'string' && v.trim() === '')); }
-    /** Filas que se envían: copias, sin las vacías, con las fórmulas al día y solo data-form-fields si se declaró. */
-    _dcFilas()
-    {
-        const lista = String(this.getAttribute('data-form-fields') ?? '').split(',').map(x => x.trim()).filter(Boolean);
-        const defs = new Map();
-        this.Columns.forEach(c => { if (c?.field != undefined && c.default != undefined && !defs.has(c.field)) defs.set(c.field, String(c.default)); });
-        const formulas = new Set(this._dcFormulas.map(c => c.field));
-        const llave = (lista.length ? this._dcLlave() : '');
-        const res = [];
-        (this.DataArray ?? []).forEach(fila => {
-            if (fila == null || typeof fila !== 'object') return;
-            const o = {};
-            Object.keys(fila).forEach(k => { if (!k.startsWith('__')) o[k] = EditTable._dcCopia(fila[k]); });   // DC: copia profunda (rutas)
-            this._dcFormulas.forEach(c => { EditTable._dcPoner(o, c.field, this._dcInfo.get(c).formula.eval(o)); });
-            // Vacía: ninguna hoja con valor (los objetos anidados se recorren: {producto:{codigo:''}} está vacía).
-            const conDatos = EditTable._dcHojas(o).some(([k, v]) => !formulas.has(k) && !this._dcEsVacio(v) && !(defs.has(k) && String(v) === defs.get(k)));
-            if (!conDatos) return;
-            if (lista.length)
-            {
-                const p = {};
-                // DC: la llave de la fila viaja siempre (sin ella el servidor no identifica la fila y la reinserta).
-                if (llave && !lista.includes(llave))
-                {
-                    const kv = (Object.hasOwn(o, llave) ? o[llave] : EditTable._dcLeer(o, llave));
-                    if (!this._dcEsVacio(kv) && typeof kv !== 'object') EditTable._dcPoner(p, llave, kv);
-                }
-                lista.forEach(k => { if (Object.hasOwn(o, k)) p[k] = (o[k] ?? ''); else EditTable._dcPoner(p, k, EditTable._dcLeer(o, k) ?? ''); });
-                res.push(p);
-            }
-            else res.push(o);
-        });
-        return res;
-    }
-    _dcTexto(v)
-    {
-        if (v == null) return '';
-        if (typeof v === 'object') { try { return JSON.stringify(v); } catch (e) { return String(v); } }
-        return String(v);
-    }
-    _dcEntradas()
-    {
-        const nombre = this._dcNombre(), res = [];
-        // Objetos anidados → una entrada por hoja (renglones.0.producto.codigo); arreglos, en JSON.
-        this._dcFilas().forEach((fila, i) => EditTable._dcHojas(fila).forEach(([k, v]) => res.push([`${nombre}.${i}.${k}`, this._dcTexto(v)])));
-        return res;
-    }
-    _dcActualizarValor()
-    {
-        const it = this._dcInternals;
-        if (!it || typeof it.setFormValue !== 'function') return;
-        const nombre = this._dcNombre();
-        if (!nombre) { if (this._dcHabiaValor) { it.setFormValue(null); this._dcHabiaValor = false; } return; }
-        this._dcHabiaValor = true;
-        if (this._dcFormato() === 'dotted')
-        {
-            const fd = new FormData();
-            this._dcEntradas().forEach(([k, v]) => fd.append(k, v));
-            it.setFormValue(fd);
-        }
-        else it.setFormValue(JSON.stringify(this._dcFilas()));
-    }
-    _dcProgramar()
-    {
-        if (!this._dcInternals || !this._f1Inicializada || this._dcProgramado || !this.hasAttribute('name')) return;
-        this._dcProgramado = true;
-        queueMicrotask(() => { this._dcProgramado = false; this._dcActualizarValor(); });
-    }
-    /** Completa los atributos de una columna Lookup que la vista no declaró (p. ej. data-source, data-text, columns,
-     *  empty-search), para que un cliente como element.client.js los derive del modelo. Lo declarado en el edit-th gana.
-     *  Devuelve los nombres que puso, o null si field no es una columna Lookup. */
-    SetLookupDefaults(field, attrs)
-    {
-        const col = (this.Columns ?? []).find(c => c?.field === field);
-        const info = col ? this._dcInfo.get(col)?.lookup : null;
-        if (!info) return null;
-        const puestos = [];
-        Object.entries(attrs ?? {}).forEach(([k, v]) => {
-            if (v == null || info.th.hasAttribute(k)) return;
-            if (k === 'data-source' && info.th.hasAttribute('data-source-array')) return;
-            info.th.setAttribute(k, String(v));
-            puestos.push(k);
-        });
-        if (puestos.length && info.ik) { info.ik.remove(); info.ik = null; }   // el input-key interno se vuelve a crear con lo nuevo
-        return puestos;
-    }
-    /** Valor que envía al formulario (lo mismo que recibe el servidor): arreglo de filas. */
-    get FormRows() { return this._dcFilas(); }
-    get form() { return this._dcInternals?.form ?? null; }
-
-    formAssociatedCallback(form)
-    {
-        if (this._f1Inicializada && this._dcNombre()) this._dcEscucharForm();
-    }
-    formDisabledCallback(disabled)
-    {
-        this._dcDeshabilitada = !!disabled;
-        if (this._f1Inicializada) queueMicrotask(() => this._rbEstado());   // RB: la barra se oculta o vuelve
-        if (!this._f1Inicializada || !this._dcNombre()) return;
-        this.ReadOnly = !!disabled || (this.hasAttribute('readonly') && !this._f1EsFalso(this.getAttribute('readonly')));
-        if (disabled && this.Editing) { const input = this.EdiTable.GetInput(); if (input) this.ConfirmEdit(input.closest('td')); }
-    }
-    formResetCallback()
-    {
-        if (!this._f1Inicializada || !this._dcNombre() || !this._dcInicial) return;
-        this.DataArray = JSON.parse(JSON.stringify(this._dcInicial));
-        if (this.Editing) { const input = this.EdiTable.GetInput(); if (input) input.remove(); this.Editing = false; }
-        this._printRows();
-        if (!this.ReadOnly && this.AutoAddRow && this.DataArray.length === 0 && this.Columns.length && !this.ShowAsTree) this.InsertRow(undefined, true);
-        this._dcActualizarValor();
-    }
-    // ===== DC: fin
-
-    // ===== RB: botones visibles para agregar y quitar renglones (row-buttons) =====
-    // Opt-in: sin row-buttons (o con row-buttons="false") no se dibuja nada ni cambia nada. Con row-buttons="true" pinta,
-    // arriba de la tabla, la barra de acciones de los detalles de V12 (ventas: «Agregar» / «Remover»): un texto de ayuda a
-    // la izquierda y dos botones a la derecha. Agregar va al último renglón si ya está vacío o agrega uno al final y lo
-    // enfoca; Quitar borra el renglón actual (el mismo camino que Ctrl+Supr: BeforeRowDelete, RowDeleted, totales y
-    // datachange). La barra se oculta si la tabla es de solo lectura o está deshabilitada (también por <fieldset
-    // disabled> o por la compuerta when de element.client.js); Agregar respeta AutoAddRow y Quitar AutoDelRow.
-    // Textos: row-add-text, row-delete-text y row-buttons-hint ("" lo oculta). Se lee al inicializar; la propiedad
-    // RowButtons lo cambia después.
-    static { this.features.push('rowbuttons'); }
-    _rbActiva = false;
-    _rbBarra = null;
-    _rbEstiloEl = null;
-    get RowButtons() { return this._rbActiva; }
-    set RowButtons(v) { this._rbActiva = this._f5Bool(v); if (this._f1Inicializada) this._rbAplicar(); }
-    _rbIniciar()
-    {
-        try
-        {
-            if (!this.hasAttribute('row-buttons')) return;
-            this._rbActiva = this._f5Bool(this.getAttribute('row-buttons'));
-            this._rbAplicar();
-        }
-        catch (e) { console.error('EditTable RB: error al inicializar', e); }
-    }
-    static _rbIconoMas = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 2a.75.75 0 0 1 .75.75v4.5h4.5a.75.75 0 0 1 0 1.5h-4.5v4.5a.75.75 0 0 1-1.5 0v-4.5h-4.5a.75.75 0 0 1 0-1.5h4.5v-4.5A.75.75 0 0 1 8 2"/></svg>';
-    static _rbIconoQuitar = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/></svg>';
-    _rbEstilo()
-    {
-        if (this._rbEstiloEl || !this._shadow) return;
-        const st = document.createElement('style');
-        st.setAttribute('data-et', 'rb');
-        st.textContent = `
-            .et-row-bar{ display:flex; align-items:center; flex-wrap:wrap; gap:4px; padding:2px 8px; box-sizing:border-box; border:1px solid var(--et-border, var(--et-t-border, #DEE2E6)); border-bottom:0; background:var(--et-bg, var(--et-t-bg, transparent)); color:var(--et-fg, var(--et-t-fg, inherit)); font-family:var(--et-font, var(--et-t-font, inherit)); font-size:var(--et-font-size, var(--et-t-font-size, .875rem)); }
-            .et-row-bar[hidden]{ display:none !important; }
-            .et-row-hint{ flex:1 1 auto; min-width:0; color:var(--et-muted-fg, var(--et-t-muted-fg, #6C757D)); font-size:.85em; }
-            .et-row-btn{ display:inline-flex; align-items:center; gap:.35em; padding:3px 8px; border:1px solid transparent; border-radius:0; background:transparent; color:inherit; font:inherit; cursor:pointer; line-height:1.4; }
-            .et-row-btn:hover:not(:disabled){ background:var(--et-header-bg, var(--et-t-header-bg, #F1F3F5)); border-color:var(--et-border, var(--et-t-border, #DEE2E6)); }
-            .et-row-btn:focus-visible{ outline:2px solid var(--et-accent, var(--et-t-accent, #3D75DD)); outline-offset:1px; }
-            .et-row-btn:disabled{ opacity:.45; cursor:default; }
-            .et-row-btn.et-row-del:hover:not(:disabled){ color:var(--et-error, var(--et-t-error, #B3261E)); }
-            @media print{ .et-row-bar{ display:none !important; } }`;
-        this._shadow.appendChild(st);
-        this._rbEstiloEl = st;
-    }
-    _rbAplicar()
-    {
-        if (!this._table || !this._shadow) return;
-        if (!this._rbActiva) { if (this._rbBarra) this._rbBarra.remove(); return; }
-        this._rbEstilo();
-        if (!this._rbBarra)
-        {
-            const b = document.createElement('div');
-            b.className = 'et-row-bar';
-            b.setAttribute('role', 'toolbar');
-            b.setAttribute('aria-label', 'Renglones');
-            const ayuda = document.createElement('span');
-            ayuda.className = 'et-row-hint';
-            const txt = this.getAttribute('row-buttons-hint');
-            ayuda.textContent = (txt ?? 'Flecha abajo en el último renglón agrega otro; Ctrl+Supr quita el renglón actual.');
-            if (ayuda.textContent.trim() === '') ayuda.hidden = true;
-            const boton = (cls, icono, texto, titulo, fn) => {
-                const x = document.createElement('button');
-                x.type = 'button';
-                x.className = 'et-row-btn ' + cls;
-                x.title = titulo;
-                x.innerHTML = icono;
-                const s = document.createElement('span'); s.textContent = texto; x.appendChild(s);
-                // mousedown sin preventDefault quitaría el foco de la celda antes del clic; así «Quitar» sabe cuál es la actual
-                x.addEventListener('mousedown', (e) => e.preventDefault());
-                x.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
-                return x;
-            };
-            this._rbAgregarBtn = boton('et-row-add', EditTable._rbIconoMas, this.getAttribute('row-add-text') ?? 'Agregar renglón', 'Agregar un renglón al final (también: flecha abajo en el último renglón)', () => this.AddRowFromButton());
-            this._rbQuitarBtn = boton('et-row-del', EditTable._rbIconoQuitar, this.getAttribute('row-delete-text') ?? 'Quitar renglón', 'Quitar el renglón actual (también: Ctrl+Supr)', () => this.DeleteRowFromButton());
-            b.append(ayuda, this._rbAgregarBtn, this._rbQuitarBtn);
-            this._rbBarra = b;
-            // el renglón actual cambia al moverse por la tabla: «Quitar» se habilita solo si hay uno
-            // (en captura: las celdas detienen la propagación del clic; el estado se lee cuando la tabla ya movió el selector)
-            const tarde = () => setTimeout(() => this._rbEstado(), 0);
-            ['focusin', 'click', 'keydown'].forEach(n => this._shadow.addEventListener(n, tarde, true));
-            super.addEventListener('datachange', () => this._rbEstado());
-        }
-        const cont = this._table.parentElement;
-        if (!this._rbBarra.isConnected && cont && cont.parentNode)
-            cont.parentNode.insertBefore(this._rbBarra, (this._f6Panel && this._f6Panel.parentNode === cont.parentNode) ? this._f6Panel : cont);
-        this._rbEstado();
-    }
-    _rbSoloLectura()
-    {
-        return !!this.ReadOnly || this._dcEstaDeshabilitada() || (this.hasAttribute('disabled') && !this._f1EsFalso(this.getAttribute('disabled')));
-    }
-    _rbEstado()
-    {
-        const b = this._rbBarra;
-        if (!b) return;
-        const ro = this._rbSoloLectura();
-        b.hidden = ro;
-        if (ro) return;
-        this._rbAgregarBtn.disabled = !this.AutoAddRow;
-        this._rbQuitarBtn.disabled = !this.AutoDelRow || this.CurrentRowIndex() < 0 || !(this.DataArray?.length);
-    }
-    _rbFilaVacia(fila)
-    {
-        if (fila == null || typeof fila !== 'object') return true;
-        const defs = new Map();
-        this.Columns.forEach(c => { if (c?.field != undefined && c.default != undefined && !defs.has(c.field)) defs.set(c.field, String(c.default)); });
-        // como en el envío: no cuentan las columnas calculadas (formula) ni las de solo lectura (las llena el cliente)
-        const calc = new Set(this.Columns.filter(c => c?.field != undefined && (this._dcInfo?.get(c)?.formula || (c.readonly !== undefined && !this._f1EsFalso(String(c.readonly))))).map(c => c.field));
-        return !EditTable._dcHojas(fila).some(([k, v]) => !calc.has(k) && !this._dcEsVacio(v) && !(defs.has(k) && String(v) === defs.get(k)));
-    }
-    _rbEnfocar(i)
-    {
-        const tr = this.GetTrByIndex(i);
-        const td = tr?.querySelector('td:not(.hidde-col):not(.et-sel-col)');
-        if (td) this.CellFocus(td);
-    }
-    /** Botón «Agregar renglón»: si el último renglón ya está vacío lo enfoca; si no, agrega uno al final y lo enfoca. */
-    AddRowFromButton = () =>
-    {
-        if (this._rbSoloLectura() || !this.AutoAddRow || this.ShowAsTree) return false;
-        if (this.Editing) { const input = this.EdiTable.GetInput(); if (input) this.ConfirmEdit(input.closest('td')); }
-        // Un renglón nuevo existe en la tabla antes que en DataArray (se crea su objeto al capturar): se cuentan los tr.
-        const n = this.DataArray?.length ?? 0, trs = this.TRCount();
-        if (trs > n && trs > 0) { this._rbEnfocar(trs - 1); this._rbEstado(); return true; }
-        if (n > 0 && this._rbFilaVacia(this.DataArray[n - 1]) && this.GetTrByIndex(n - 1)) { this._rbEnfocar(n - 1); this._rbEstado(); return true; }
-        this.AddRow();
-        this._rbEnfocar(this.TRCount() - 1);
-        this._dcProgramar?.();
-        this._rbEstado();
-        return true;
-    }
-    /** Botón «Quitar renglón»: borra el renglón actual. En una tabla de formulario (name) deja uno vacío si no queda ninguno. */
-    DeleteRowFromButton = () =>
-    {
-        if (this._rbSoloLectura() || !this.AutoDelRow) return false;
-        const row = this.CurrentRowIndex();
-        if (row < 0) return false;
-        if (this.Editing) { const input = this.EdiTable.GetInput(); if (input) input.remove(); this.Editing = false; }
-        const col = Math.max(0, this.CurrentColIndex());
-        if (!this.DeleteRow(row)) return false;
-        const n = this.DataArray?.length ?? 0;
-        if (n === 0 && this._dcNombre() && this.AutoAddRow && this.Columns.length && !this.ShowAsTree) this.InsertRow(undefined, true);
-        const m = this.DataArray?.length ?? 0;
-        if (m > 0) { try { this.NavTo(Math.min(row, m - 1), col); } catch (e) { this._rbEnfocar(Math.min(row, m - 1)); } }
-        this._dcProgramar?.();
-        this._rbEstado();
-        return true;
-    }
-    // ===== RB: fin
 }
 
 customElements.define('edit-table', EditTable);
