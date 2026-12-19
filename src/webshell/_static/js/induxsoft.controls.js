@@ -1701,6 +1701,13 @@ class InputKey extends HTMLElement
         this.#lastSearch = (search ?? '').toString();   // IK-3
         // IK-4: se conserva el envío en minúsculas (compatibilidad). InputKey 2 (B16): search-case="keep" lo manda tal cual.
         if (!this._ik2Conservar()) search=search.toLowerCase();
+        // empty-search (opcional): sin texto (F4 o el botón con la caja vacía) busca este valor en lugar de pedir que se
+        // escriba; vacío o "true" es "%", la convención de V12 para «todos» (searchText("%")). Sin el atributo, como antes.
+        if (search.trim() === '' && this.hasAttribute('empty-search'))
+        {
+            const v = (this.getAttribute('empty-search') ?? '').trim();
+            search = (v === '' || v.toLowerCase() === 'true') ? '%' : v;
+        }
         return new Promise(resolve => {
             if (url && search.trim() != "")
             {
