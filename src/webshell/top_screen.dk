@@ -56,6 +56,7 @@ module "webShell"
     webshell_footer_text = dbr.vars.getd(database,"webshell_footer_text",@FOOTER_LEGEND)
 
     if trim(webshell_footer_text)==""{webshell_footer_text=@FOOTER_LEGEND}
+    webshell_footer_text = replace(webshell_footer_text,"@year",str(ndatetime.year(ndatetime.now())))
     
     webshell_navfoot_background = dbr.vars.get(database,"webshell_nav_background_color")
     webshell_navfoot_color = dbr.vars.get(database,"webshell_nav_text_color")

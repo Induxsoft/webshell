@@ -16,6 +16,12 @@
       "id": "home", "title": "Inicio", "order": 10,
       "groups": [
         {
+          "id": "start", "title": "", "order": 1,
+          "items": [
+            { "action": "home", "size": "large", "title": "Inicio", "icon": "img(/$/webshell/img/icons/inicio-96x96.png)" }
+          ]
+        },
+        {
           "id": "collab", "title": "Colaboración", "order": 90,
           "items": [
             { "action": "XW30", "size": "large", "title": "Chat interno" }

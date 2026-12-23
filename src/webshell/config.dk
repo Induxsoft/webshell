@@ -9,7 +9,7 @@ program ""
     @IMG_MINIS = "/$/webshell/img/minis/"
 
     // Versión de los recursos del shell en ?v= (rompe la caché); igual a "version" de pack.manifest
-    @WS_RES_VER = "1.4.0"
+    @WS_RES_VER = "1.4.1"
     @CSS_WEBSHELL = "/$/webshell/css/webshell.css?v=" + @WS_RES_VER
     @CSS_NOTIMAN = "/$/webshell/css/notiman.css"
     
@@ -36,7 +36,7 @@ program ""
     @URL_SOURCE_NOTIMAN_USR_GRP="/!/webshell/notiman/@_get/get-usr/?s=@search"
 
     @HREF_HELP = "https://docs.induxsoft.net/es/productos/v12/"
-    @FOOTER_LEGEND = "V12 Copyright(c) Induxsoft 2024 | Powered by Devkron"
+    @FOOTER_LEGEND = "V12 Copyright(c) Induxsoft @year | Powered by Devkron"   // @year: año actual (top_screen.dk)
 
     @show_empty_categories = @false
     @default_max_rows = 250

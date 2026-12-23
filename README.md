@@ -26,9 +26,9 @@ En pantalla ancha (992 px o más) el entorno muestra una cinta de opciones. Cada
 ```
 
 - **`id`** de pestañas y secciones: se comparten entre paquetes. Si dos usan el mismo, sus botones quedan juntos. Un `id` que no existe crea la pestaña o la sección.
-- **`title` y `order`:** ganan los del primer paquete que los traiga, en orden alfabético. Por eso cada paquete declara completa la pestaña que usa. Sin `order`, 60.
-- **`items`:** `action` es el id de un acceso directo o de una acción que no requiera un registro seleccionado; si no existe, el botón no se dibuja. `menu` agrupa varias en `actions`. `order` es opcional, para las secciones que comparten varios paquetes.
-- **`icon`:** nombre de un ícono de la biblioteca ([lista](https://github.com/Induxsoft/webcomponents/blob/main/docs/office/contrato-1.0.md), §16) o un `<svg>` escrito en el JSON. Sin `icon`, la imagen a color del acceso directo.
+- **`title` y `order`:** ganan los del primer paquete que los traiga, en orden alfabético. Un `title` vacío deja la sección sin nombre. Por eso cada paquete declara completa la pestaña que usa. Sin `order`, 60.
+- **`items`:** `action` es el id de un acceso directo o de una acción que no requiera un registro seleccionado; si no existe, el botón no se dibuja. `home` es la única acción propia del entorno: va a la página de inicio. `menu` agrupa varias en `actions`. `order` es opcional, para las secciones que comparten varios paquetes.
+- **`icon`:** nombre de un ícono de la biblioteca ([lista](https://github.com/Induxsoft/webcomponents/blob/main/docs/office/contrato-1.0.md), §16) un `<svg>` de un color escrito en el JSON, o `img(/ruta.png)` para una imagen a color. Sin `icon`, la imagen a color del acceso directo.
 - **`size`:** `large` o `medium` (por omisión).
 - **`app`** es un `id` reservado: se dibuja como el menú **Aplicación**, a pantalla completa. Sus secciones se separan con una línea.
 

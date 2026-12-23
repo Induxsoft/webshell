@@ -67,6 +67,9 @@
         if (!actions[a.id] || a.act_type === 'shortcut') actions[a.id] = a;
     });
 
+    // Acción propia del entorno: la casa. No está en el rayito porque no es una página, sino la pestaña de inicio
+    actions.home = { id: 'home', title: 'Página de inicio' };
+
     var svgs = 0;
     // icon: nombre de la biblioteca o un <svg> escrito en el JSON; si falta, la imagen registrada de la acción
     function iconOf(it, a) {
@@ -186,7 +189,7 @@
             ]) },
             ribbon: { tabs: rt },
             commands: {
-                'v12.open': { label: 'Abrir', run: function (id) { var a = actions[id]; if (a) top_screen.select_action(a); } },
+                'v12.open': { label: 'Abrir', run: function (id) { if (id === 'home') { WebShellTabs.home(); return; } var a = actions[id]; if (a) top_screen.select_action(a); } },
                 'v12.user': { label: 'Mi usuario', run: function () { user.click(); } },
                 'v12.help': { label: 'Ayuda', run: function () { help.click(); } },
                 'v12.exit': { label: 'Salir', run: function () { exit.click(); } }
