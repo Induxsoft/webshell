@@ -1,0 +1,53 @@
+#!
+module "Cinta de opciones de pantalla ancha:webshell"
+{
+    /*
+        Junta lo que necesita webshell.ribbon.js para armar la cinta. No hay tablas propias:
+
+        - files:   el texto de <paquete>/_install/app_info/ribbon.json de cada paquete instalado en esta base
+                   (sys_packs), en orden alfabético. La fusión se hace en el navegador, archivo por archivo,
+                   para que un JSON con un error solo deje fuera a su paquete.
+        - actions: la misma lista del rayito (dbr.apps.itemactions como la pide webshell/action/model.dk con
+                   top_screen=1): accesos directos y acciones que no requieren un registro seleccionado.
+                   No se filtra por privilegio: lo valida la propia acción, como en el rayito.
+
+        Formato de ribbon.json: README.md del repo webshell.
+    */
+    ribbon.data::&db
+    {
+        new data
+        {
+            @"color": tolower(trim(dbr.vars.getd(db,"webshell_ribbon_color","marca")))
+            @"version": @WS_RES_VER
+            @"files*": list.create()
+            @"actions*": dbr.apps.itemactions(db,"*","*","",1)
+        }
+
+        ref files = @@(data,"&files")
+        ref packs = dbr.list(db,"select pack from sys_packs order by pack;",@null)
+        for i = 0; i < list.count(packs)
+        {
+            ref reg = list.obj(packs,i)
+            pack = @@(reg,"$pack")
+            ruta = pack + "/_install/app_info/ribbon.json"
+            if file.exists(ruta)
+            {
+                new item
+                {
+                    @"pack": pack
+                    @"text": file.rtext(ruta)
+                }
+                do list.add(files,item)
+            }
+        }
+
+        // Va dentro de un <script>
+        return replace(to.json(data),"<","\\u003c")
+
+        exception
+        {
+            do clear_exceptions()
+            return "null"
+        }
+    }
+}

@@ -39,6 +39,28 @@
                 }
             },
             {
+                "varname": "webshell_ribbon_color",
+                "vardefault": "marca",
+                "varvalue": "marca",
+                "varcaption": "Color de la cinta de opciones",
+                "varhelp":"Cómo se usa el color de la instalación (webshell_nav_background_color) en la cinta de opciones de pantalla ancha",
+                "vartype": "string",
+                "varinput": {
+                    "control": "select",
+                    "source":{
+                        "type":"list",
+                        "values":
+                        [
+                            {"val":"marca", "text":"Barra superior con el color de la marca"},
+                            {"val":"suave", "text":"Tono suave del color de la marca"},
+                            {"val":"acento", "text":"Solo como acento"}
+                        ],
+                        "showfield":"text",
+                        "keyfield":"val"
+                    }
+                }
+            },
+            {
                 "varname": "webshell_nav_background_color",
                 "vardefault": "",
                 "varvalue": "#000000",

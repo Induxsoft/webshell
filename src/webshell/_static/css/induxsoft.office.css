@@ -1,0 +1,1002 @@
+/* Generado por tools/office-build.mjs desde src/office/js y src/office/css: no editar aquí. */
+/* ===== src/office/css/00-core.css ===== */
+/*!
+ * InduxsoftOffice: estilo Microsoft 365 (Fluent 2) para las apps de Induxsoft. Prefijo ox-.
+ * Contrato: docs/office/contrato-0.1.md. Esta parte: variables, temas, densidad, distribución, íconos, menús,
+ * botones y campos estándar. La cinta, el shell y las tablas tienen su propia hoja en src/office/css/.
+ */
+
+/* ---------- Variables (tema claro por omisión) ---------- */
+:root {
+  --ox-font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --ox-font-size: 13px;
+  --ox-bg: #f3f3f3;            /* marco de la aplicación */
+  --ox-surface: #ffffff;       /* tarjetas: cinta, paneles, documento */
+  --ox-surface-2: #fafafa;
+  --ox-surface-3: #f5f5f5;
+  --ox-stroke: #e0e0e0;
+  --ox-stroke-2: #d1d1d1;
+  --ox-stroke-strong: #8a8a8a; /* borde inferior de campos */
+  --ox-text: #242424;
+  --ox-text-2: #616161;
+  --ox-text-3: #8a8a8a;
+  --ox-disabled: #bdbdbd;
+  --ox-hover: #f0f0f0;
+  --ox-pressed: #e0e0e0;
+  --ox-icon: #424242;
+  --ox-accent: #0f6cbd;
+  --ox-accent-hover: #115ea3;
+  --ox-accent-pressed: #0c3b5e;
+  --ox-accent-soft: #ebf3fc;
+  --ox-accent-soft-2: #cfe4fa;
+  --ox-on-accent: #ffffff;
+  --ox-danger: #c50f1f;
+  --ox-danger-soft: #fdf3f4;
+  --ox-warn: #bc4b09;
+  --ox-warn-soft: #fff9f5;
+  --ox-ok: #107c10;
+  --ox-ok-soft: #f1faf1;
+  --ox-info: #0f6cbd;
+  --ox-ctx-azul: #0f6cbd;
+  --ox-ctx-verde: #107c41;
+  --ox-ctx-naranja: #bc4b09;
+  --ox-ctx-morado: #7d3c98;
+  --ox-ctx-rojo: #c50f1f;
+  --ox-ctx-gris: #616161;
+  --ox-radius: 4px;
+  --ox-radius-lg: 8px;
+  --ox-shadow-card: 0 0 2px rgba(0,0,0,.12), 0 1px 2px rgba(0,0,0,.14);
+  --ox-shadow-pop: 0 0 2px rgba(0,0,0,.12), 0 8px 16px rgba(0,0,0,.14);
+  --ox-shadow-dlg: 0 0 8px rgba(0,0,0,.12), 0 32px 64px rgba(0,0,0,.24);
+  --ox-overlay: rgba(0,0,0,.4);
+  --ox-focus: #000000;
+  /* Densidad (normal) */
+  --ox-control-h: 24px;        /* botones chicos de la cinta */
+  --ox-field-h: 32px;          /* campos y botones de diálogo */
+  --ox-menu-item-h: 32px;
+  --ox-tab-h: 36px;
+  --ox-titlebar-h: 40px;
+  --ox-ribbon-h: 100px;
+  --ox-status-h: 26px;
+  --ox-gap: 8px;
+}
+
+/* ---------- Tema oscuro (colores de Microsoft 365, modo oscuro) ---------- */
+html[data-ox-theme="oscuro"] {
+  --ox-bg: #1f1f1f;
+  --ox-surface: #292929;
+  --ox-surface-2: #2e2e2e;
+  --ox-surface-3: #333333;
+  --ox-stroke: #3d3d3d;
+  --ox-stroke-2: #525252;
+  --ox-stroke-strong: #adadad;
+  --ox-text: #ffffff;
+  --ox-text-2: #d6d6d6;
+  --ox-text-3: #adadad;
+  --ox-disabled: #5c5c5c;
+  --ox-hover: #3d3d3d;
+  --ox-pressed: #474747;
+  --ox-icon: #e0e0e0;
+  --ox-accent: #479ef5;
+  --ox-accent-hover: #62abf5;
+  --ox-accent-pressed: #2886de;
+  --ox-accent-soft: #0e3a5e;
+  --ox-accent-soft-2: #0f548c;
+  --ox-on-accent: #0a0a0a;
+  --ox-danger: #f1707b;
+  --ox-danger-soft: #3b1418;
+  --ox-warn: #faa06b;
+  --ox-warn-soft: #3d2410;
+  --ox-ok: #54b054;
+  --ox-ok-soft: #142d14;
+  --ox-info: #479ef5;
+  --ox-ctx-azul: #479ef5;
+  --ox-ctx-verde: #54b054;
+  --ox-ctx-naranja: #faa06b;
+  --ox-ctx-morado: #c39bd3;
+  --ox-ctx-rojo: #f1707b;
+  --ox-ctx-gris: #adadad;
+  --ox-shadow-card: 0 0 2px rgba(0,0,0,.4), 0 1px 2px rgba(0,0,0,.5);
+  --ox-shadow-pop: 0 0 2px rgba(0,0,0,.5), 0 8px 16px rgba(0,0,0,.5);
+  --ox-shadow-dlg: 0 0 8px rgba(0,0,0,.5), 0 32px 64px rgba(0,0,0,.6);
+  --ox-overlay: rgba(0,0,0,.6);
+  --ox-focus: #ffffff;
+}
+
+/* ---------- Modo táctil ---------- */
+html[data-ox-density="tactil"] {
+  --ox-font-size: 14px;
+  --ox-control-h: 32px;
+  --ox-field-h: 40px;
+  --ox-menu-item-h: 40px;
+  --ox-tab-h: 44px;
+  --ox-titlebar-h: 48px;
+  --ox-ribbon-h: 124px;
+  --ox-status-h: 32px;
+  --ox-gap: 10px;
+}
+
+/* ---------- Distribución ---------- */
+.ox-host { margin: 0; }
+html:has(.ox-host), body.ox-host { height: 100%; }
+body.ox-host { overflow: hidden; }
+.ox-app {
+  display: grid; grid-template-rows: auto 1fr auto; height: 100%; min-height: 0; width: 100%;
+  font-family: var(--ox-font); font-size: var(--ox-font-size); color: var(--ox-text); background: var(--ox-bg);
+  -webkit-font-smoothing: antialiased; position: relative; overflow: hidden;
+}
+.ox-host:not(body) { height: 100vh; }
+.ox-app *, .ox-app *::before, .ox-app *::after, .ox-overlay-host *, .ox-menu, .ox-menu * { box-sizing: border-box; }
+.ox-app button, .ox-app input, .ox-app select, .ox-app textarea, .ox-menu button { font: inherit; color: inherit; }
+.ox-app button, .ox-menu button { cursor: default; }
+.ox-app [hidden], .ox-overlay-host [hidden] { display: none !important; }
+.ox-top { min-width: 0; }
+/* El marco de la app (título, cinta, barra de estado) no se selecciona como texto, como en Office. */
+.ox-top, .ox-status-host { -webkit-user-select: none; user-select: none; }
+.ox-top input, .ox-top textarea { -webkit-user-select: text; user-select: text; }
+.ox-main { min-height: 0; min-width: 0; display: flex; }
+.ox-status-host { min-width: 0; }
+.ox-overlay-host { position: fixed; inset: 0; pointer-events: none; z-index: 1000; font-family: var(--ox-font); font-size: var(--ox-font-size); color: var(--ox-text); }
+.ox-overlay-host > * { pointer-events: auto; }
+
+/* ---------- Cinta incrustada en una página que ya existe (def.embedded) ---------- */
+.ox-host.is-embedded { height: auto; }
+.ox-app.is-embedded { display: block; height: auto; overflow: visible; }
+.ox-app.is-embedded > .ox-main, .ox-app.is-embedded > .ox-status-host { display: none; }
+.ox-app.is-embedded > .ox-backstage { position: fixed; }
+
+/* ---------- Íconos (SVG como máscara, toman currentColor) ---------- */
+.ox-ico { display: inline-block; flex: none; background-color: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; vertical-align: middle; }
+.ox-ico-color { background: var(--ico) center / contain no-repeat; -webkit-mask: none; mask: none; }
+:disabled > .ox-ico-color { filter: grayscale(1); opacity: .45; }
+.ox-ico-12 { width: 12px; height: 12px; }
+.ox-ico-16 { width: 16px; height: 16px; }
+.ox-ico-20 { width: 20px; height: 20px; }
+.ox-ico-24 { width: 24px; height: 24px; }
+.ox-ico-32 { width: 32px; height: 32px; }
+.ox-ico-48 { width: 48px; height: 48px; }
+.ox-ico-missing { background: none; -webkit-mask: none; mask: none; border: 1px dashed currentColor; border-radius: 3px; opacity: .5; }
+html[data-ox-density="tactil"] .ox-ico-16 { width: 20px; height: 20px; }
+
+/* ---------- Foco visible ---------- */
+.ox-app :focus-visible, .ox-overlay-host :focus-visible, .ox-menu :focus-visible { outline: 2px solid var(--ox-focus); outline-offset: -2px; border-radius: var(--ox-radius); }
+.ox-app :focus:not(:focus-visible) { outline: none; }
+
+/* ---------- Menús (cinta, contextual, Archivo) ---------- */
+.ox-menu {
+  position: fixed; z-index: 1000; min-width: 200px; max-width: 420px; max-height: calc(100vh - 16px); overflow: auto;
+  padding: 4px; background: var(--ox-surface); border-radius: var(--ox-radius-lg); box-shadow: var(--ox-shadow-pop);
+  border: 1px solid var(--ox-stroke); display: flex; flex-direction: column; outline: none;
+  font-family: var(--ox-font); font-size: var(--ox-font-size); color: var(--ox-text); animation: ox-pop-in .1s ease-out;
+}
+.ox-menu-item {
+  display: flex; align-items: center; gap: 8px; min-height: var(--ox-menu-item-h); padding: 0 10px 0 6px; border: 0;
+  border-radius: var(--ox-radius); background: transparent; text-align: left; width: 100%; color: var(--ox-text);
+}
+.ox-menu-item:hover:not(:disabled), .ox-menu-item:focus { background: var(--ox-hover); outline: none; }
+.ox-menu-item:focus-visible { outline: 2px solid var(--ox-focus); outline-offset: -2px; }
+.ox-menu-item:disabled { color: var(--ox-disabled); }
+.ox-menu-item:disabled .ox-ico { color: var(--ox-disabled); }
+.ox-menu-item.is-checked .ox-menu-label { font-weight: 600; }
+.ox-menu-item.has-desc { padding-top: 6px; padding-bottom: 6px; align-items: flex-start; }
+.ox-menu-icon { width: 20px; min-height: 20px; display: grid; place-items: center; color: var(--ox-icon); flex: none; }
+.ox-menu-item.has-desc .ox-menu-icon { width: 36px; }
+.ox-menu-item.is-checked .ox-menu-icon { color: var(--ox-accent); }
+.ox-menu-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.ox-menu-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ox-menu-desc { color: var(--ox-text-2); font-size: 12px; line-height: 16px; white-space: normal; }
+.ox-menu-hint { color: var(--ox-text-2); font-size: 12px; margin-left: 24px; white-space: nowrap; }
+.ox-menu-sub { color: var(--ox-text-2); display: grid; place-items: center; }
+.ox-menu-sep { height: 1px; background: var(--ox-stroke); margin: 4px 0; flex: none; }
+.ox-menu-header { font-size: 12px; font-weight: 600; color: var(--ox-text-2); padding: 8px 8px 4px; }
+.ox-menu-empty { padding: 8px 10px; color: var(--ox-text-3); }
+@keyframes ox-pop-in { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes ox-fade { from { opacity: 0; } }
+@keyframes ox-pop { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .ox-menu, .ox-app *, .ox-overlay-host * { animation: none !important; transition: none !important; } }
+
+/* ---------- Botones y campos estándar (diálogos, Archivo, paneles) ---------- */
+.ox-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 96px; height: var(--ox-field-h);
+  padding: 0 12px; border: 1px solid var(--ox-stroke-2); border-radius: var(--ox-radius); background: var(--ox-surface);
+  color: var(--ox-text); font-weight: 600; font-size: var(--ox-font-size); font-family: var(--ox-font);
+}
+.ox-button:hover:not(:disabled) { background: var(--ox-hover); }
+.ox-button:active:not(:disabled) { background: var(--ox-pressed); }
+.ox-button:disabled { color: var(--ox-disabled); border-color: var(--ox-stroke); }
+.ox-button-primary { background: var(--ox-accent); border-color: var(--ox-accent); color: var(--ox-on-accent); }
+.ox-button-primary:hover:not(:disabled) { background: var(--ox-accent-hover); border-color: var(--ox-accent-hover); }
+.ox-button-primary:active:not(:disabled) { background: var(--ox-accent-pressed); }
+.ox-button-danger { background: var(--ox-danger); border-color: var(--ox-danger); color: #fff; }
+.ox-button-sm { height: 26px; min-width: 0; padding: 0 10px; font-weight: 400; font-size: 12px; }
+.ox-button-icon { min-width: 0; width: var(--ox-field-h); padding: 0; }
+.ox-button-subtle { border-color: transparent; background: transparent; font-weight: 400; }
+.ox-input, .ox-select, .ox-textarea {
+  height: var(--ox-field-h); width: 100%; border: 1px solid var(--ox-stroke-2); border-bottom-color: var(--ox-stroke-strong);
+  border-radius: var(--ox-radius); padding: 0 10px; background: var(--ox-surface); color: var(--ox-text); outline: none;
+  font-family: var(--ox-font); font-size: var(--ox-font-size);
+}
+.ox-input:focus, .ox-select:focus, .ox-textarea:focus { border-bottom: 2px solid var(--ox-accent); }
+.ox-app .ox-input:focus-visible, .ox-app .ox-select:focus-visible, .ox-app .ox-textarea:focus-visible,
+.ox-overlay-host .ox-input:focus-visible, .ox-overlay-host .ox-select:focus-visible, .ox-overlay-host .ox-textarea:focus-visible { outline: none; }
+.ox-input:disabled { background: var(--ox-surface-2); color: var(--ox-text-3); }
+.ox-textarea { height: auto; min-height: 64px; padding: 6px 10px; resize: vertical; }
+.ox-check, .ox-radio { width: 16px; height: 16px; accent-color: var(--ox-accent); margin: 0; }
+.ox-form { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ox-field { display: flex; flex-direction: column; gap: 4px; }
+.ox-field > label { font-weight: 600; }
+.ox-check-label { display: inline-flex; align-items: center; gap: 8px; }
+.ox-muted { color: var(--ox-text-2); }
+.ox-kbd { font-family: var(--ox-font); font-size: 12px; padding: 1px 6px; border: 1px solid var(--ox-stroke-2); border-bottom-width: 2px; border-radius: var(--ox-radius); background: var(--ox-surface-2); white-space: nowrap; }
+
+/* ---------- Esquinas rectas (def.corners: 'square') ---------- */
+html[data-ox-corners="square"] { --ox-radius: 0px; --ox-radius-lg: 0px; }
+html[data-ox-corners="square"] :is(.ox-app, .ox-menu, .ox-overlay-host) :not(.ox-doctab-dirty) { border-radius: 0; }
+html[data-ox-corners="square"] .ox-menu { border-radius: 0; }
+html[data-ox-corners="square"] :is(.ox-tab, .ox-bs-item)::after, html[data-ox-corners="square"] .ox-bs-item::before { border-radius: 0; }
+html[data-ox-corners="square"] .ox-ribbon-card { box-shadow: 0 0 0 1px var(--ox-stroke-2); }
+
+/* ===== src/office/css/20-ribbon.css ===== */
+/* InduxsoftOffice · parte 20-ribbon: barra de título, pestañas, cinta, controles, KeyTips y descripciones emergentes.
+   Solo variables del tema (--ox-*) para que el oscuro y el modo táctil funcionen sin reglas aparte. */
+
+.ox-top { position: relative; z-index: 20; }
+.ox-ribbon {
+  position: relative; display: flex; flex-direction: column; min-width: 0; user-select: none; -webkit-user-select: none;
+  --ox-rb-body: calc(var(--ox-ribbon-h) - 26px);       /* alto del cuerpo de un grupo (sin la etiqueta) */
+  --ox-rb-field-h: calc(var(--ox-control-h) - 2px);
+}
+
+/* ---------- Barra de título ---------- */
+.ox-titlebar {
+  display: grid; grid-template-columns: minmax(min-content, 1fr) minmax(0, auto) minmax(min-content, 1fr); align-items: center;
+  height: var(--ox-titlebar-h); padding: 0 8px; gap: 8px; min-width: 0;
+}
+.ox-titlebar-start { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.ox-titlebar-center { display: flex; justify-content: center; min-width: 0; }
+.ox-titlebar-end { display: flex; align-items: center; justify-content: flex-end; gap: 2px; min-width: 0; }
+.ox-app-mark {
+  flex: none; width: 24px; height: 24px; border-radius: var(--ox-radius); background: var(--ox-accent); color: #fff;
+  font-weight: 700; font-size: 11px; letter-spacing: .2px; display: grid; place-items: center; margin: 0 6px 0 2px; overflow: hidden;
+}
+.ox-app-mark.is-wide { font-size: 9px; }
+.ox-app-mark.has-img { background: transparent; }
+.ox-app-mark img { width: 100%; height: 100%; object-fit: contain; }
+.ox-qat { display: flex; align-items: center; gap: 1px; flex: none; }
+.ox-qat-btn {
+  width: 32px; height: 28px; border: 0; padding: 0; background: transparent; border-radius: var(--ox-radius);
+  color: var(--ox-icon); display: grid; place-items: center; position: relative;
+}
+html[data-ox-density="tactil"] .ox-qat-btn { width: 40px; height: 36px; }
+.ox-qat-btn:hover:not(:disabled) { background: var(--ox-hover); }
+.ox-qat-btn:active:not(:disabled) { background: var(--ox-pressed); }
+.ox-qat-btn:disabled { color: var(--ox-disabled); }
+.ox-qat-btn.is-checked { background: var(--ox-accent-soft); color: var(--ox-accent); }
+.ox-qat-custom { width: 20px; color: var(--ox-text-2); }
+.ox-qat-btn.is-open { background: var(--ox-pressed); }
+.ox-title { font-size: 12px; color: var(--ox-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; padding: 0 8px; }
+.ox-titlebar:not(.has-search) .ox-titlebar-center .ox-title { text-align: center; }
+.ox-titlebar.has-search .ox-title { flex: 1 1 0; width: 0; }
+.ox-titlebar-center .ox-title { max-width: 100%; }
+.ox-search {
+  display: flex; align-items: center; gap: 6px; width: clamp(160px, 34vw, 520px); max-width: 100%; min-width: 0; height: calc(var(--ox-titlebar-h) - 10px);
+  padding: 0 10px; border-radius: var(--ox-radius); background: var(--ox-surface); border: 1px solid var(--ox-stroke);
+  color: var(--ox-text-2);
+}
+.ox-search:hover { border-color: var(--ox-stroke-2); }
+.ox-search:focus-within { border-color: var(--ox-stroke-2); border-bottom: 2px solid var(--ox-accent); color: var(--ox-text); }
+.ox-search-input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; font-size: 13px; color: var(--ox-text); }
+.ox-search-input::placeholder { color: var(--ox-text-2); }
+.ox-search-input::-webkit-search-cancel-button { filter: grayscale(1); }
+.ox-app .ox-search-input:focus-visible { outline: none; }
+.ox-tb-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; border: 0; background: transparent;
+  border-radius: var(--ox-radius); color: var(--ox-text); font-size: 12px; white-space: nowrap; max-width: 220px;
+}
+.ox-tb-btn .ox-ico { color: var(--ox-icon); }
+.ox-tb-btn:hover:not(:disabled) { background: var(--ox-hover); }
+.ox-tb-btn:active:not(:disabled) { background: var(--ox-pressed); }
+.ox-tb-btn:disabled { color: var(--ox-disabled); }
+.ox-tb-label { overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 900px) { .ox-tb-label { display: none; } }
+
+/* ---------- Fila de pestañas ---------- */
+.ox-tabrow { display: flex; align-items: stretch; height: var(--ox-tab-h); padding: 0 8px 0 6px; gap: 2px; min-width: 0; }
+.ox-tablist { display: flex; align-items: stretch; gap: 2px; min-width: 0; overflow: hidden; }
+.ox-tabrow-fill { flex: 1; }
+.ox-tab {
+  position: relative; border: 0; background: transparent; padding: 6px 10px 0; margin: 0; border-radius: var(--ox-radius);
+  color: var(--ox-text); font-size: var(--ox-font-size); white-space: nowrap; display: flex; align-items: center; justify-content: center; flex: none;
+}
+.ox-tab-text { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.2; }
+.ox-tab-text::after { content: attr(data-text); font-weight: 600; height: 0; visibility: hidden; overflow: hidden; }
+.ox-tab:hover:not(:disabled) { background: var(--ox-hover); }
+.ox-tab:active:not(:disabled) { background: var(--ox-pressed); }
+.ox-tab:disabled { color: var(--ox-disabled); }
+.ox-tab.is-active { font-weight: 600; color: var(--ox-accent); }
+.ox-tab.is-active::after {
+  content: ""; position: absolute; left: 50%; transform: translateX(-50%); width: calc(100% - 20px); max-width: 48px; min-width: 16px;
+  bottom: 3px; height: 3px; border-radius: 2px; background: var(--ox-accent);
+}
+.ox-tablist.no-active .ox-tab.is-active { font-weight: 400; color: var(--ox-text); }
+.ox-tablist.no-active .ox-tab.is-active::after { display: none; }
+.ox-tab-file { margin-right: 2px; }
+.ox-tab-more { gap: 4px; padding-top: 0; }
+.ox-tab-more .ox-ico { color: var(--ox-text-2); }
+.ox-ctxset { position: relative; display: flex; flex-direction: column; margin-left: 6px; padding: 0 2px; }
+.ox-ctxset::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; border-radius: 1px; background: var(--ox-ctx-c, var(--ox-accent)); }
+.ox-ctxset-label {
+  position: absolute; left: 0; right: 0; top: 2px; text-align: center; font-size: 10px; line-height: 11px; font-weight: 600;
+  color: var(--ox-ctx-c, var(--ox-accent)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 6px; pointer-events: none;
+}
+.ox-ctxset-tabs { display: flex; align-items: stretch; gap: 2px; flex: 1; }
+.ox-ctxset .ox-tab { padding-top: 10px; color: var(--ox-ctx-c, var(--ox-accent)); }
+.ox-ctxset .ox-tab.is-active::after { background: var(--ox-ctx-c, var(--ox-accent)); }
+.ox-ctxset .ox-tab:hover:not(:disabled) { background: color-mix(in srgb, var(--ox-ctx-c, var(--ox-accent)) 10%, transparent); }
+.ox-ctxset { min-width: max-content; }
+.ox-ctx-azul { --ox-ctx-c: var(--ox-ctx-azul); }
+.ox-ctx-verde { --ox-ctx-c: var(--ox-ctx-verde); }
+.ox-ctx-naranja { --ox-ctx-c: var(--ox-ctx-naranja); }
+.ox-ctx-morado { --ox-ctx-c: var(--ox-ctx-morado); }
+.ox-ctx-rojo { --ox-ctx-c: var(--ox-ctx-rojo); }
+.ox-ctx-gris { --ox-ctx-c: var(--ox-ctx-gris); }
+.ox-ribbon-pin {
+  align-self: center; width: 28px; height: 28px; border: 0; padding: 0; background: transparent; border-radius: var(--ox-radius);
+  color: var(--ox-icon); display: grid; place-items: center; flex: none;
+}
+.ox-ribbon-pin:hover { background: var(--ox-hover); }
+.ox-ribbon-pin:active { background: var(--ox-pressed); }
+
+/* ---------- Tarjeta de la cinta ---------- */
+.ox-ribbon-card {
+  margin: 0 8px 6px; background: var(--ox-surface); border-radius: var(--ox-radius-lg); box-shadow: var(--ox-shadow-card);
+  min-width: 0; position: relative;
+}
+.ox-ribbon-panels { height: var(--ox-ribbon-h); overflow: hidden; min-width: 0; border-radius: inherit; }
+.ox-ribbon-panels.is-overflow { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.ox-tabpanel { height: 100%; }
+.ox-rgroups { display: flex; height: 100%; padding: 0 4px; min-width: max-content; }
+.ox-ribbon.is-collapsed .ox-ribbon-card { display: none; }
+.ox-ribbon.is-collapsed.is-popped .ox-ribbon-card {
+  display: block; position: absolute; left: 0; right: 0; top: calc(var(--ox-titlebar-h) + var(--ox-tab-h)); z-index: 30; box-shadow: var(--ox-shadow-pop); animation: ox-pop-in .12s ease-out;
+}
+.ox-qat-below { display: flex; align-items: center; height: 32px; padding: 0 8px; margin: -2px 0 4px; }
+.ox-qat-below .ox-qat { padding: 0; }
+.ox-ribbon.is-collapsed .ox-qat-below { margin-top: 0; }
+
+/* ---------- Grupos ---------- */
+.ox-rgroup { position: relative; display: flex; flex-direction: column; flex: none; padding: 4px 4px 0; height: 100%; }
+.ox-rgroup:not(.ox-rgroup-pop)::after {
+  content: ""; position: absolute; right: -1px; top: 8px; bottom: 8px; width: 1px; background: var(--ox-stroke);
+}
+.ox-rgroups > .ox-rgroup:last-of-type::after { display: none; }
+.ox-rgroup-body { display: flex; align-items: flex-start; gap: 2px; height: var(--ox-rb-body); min-width: 0; }
+.ox-rgroup-label {
+  position: relative; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 12px; line-height: 14px;
+  color: var(--ox-text-2); white-space: nowrap; padding: 0 4px;
+}
+.ox-rgroup.has-launcher .ox-rgroup-label { padding-right: 20px; padding-left: 20px; }
+.ox-rgroup-launcher {
+  position: absolute; right: -2px; top: 3px; width: 18px; height: 18px; border: 0; padding: 0; background: transparent;
+  border-radius: var(--ox-radius); display: grid; place-items: center; color: var(--ox-text-2);
+}
+.ox-rgroup-launcher:hover:not(:disabled) { background: var(--ox-hover); color: var(--ox-text); }
+.ox-rgroup-launcher:active:not(:disabled) { background: var(--ox-pressed); }
+.ox-rgroup-launcher:disabled { color: var(--ox-disabled); }
+.ox-launcher-glyph { width: 8px; height: 8px; border-right: 1.2px solid currentColor; border-bottom: 1.2px solid currentColor; position: relative; }
+.ox-launcher-glyph::after {
+  content: ""; position: absolute; right: 0; bottom: 0; width: 8px; height: 1.2px; background: currentColor; transform-origin: right; transform: rotate(45deg);
+}
+.ox-rgroup.is-collapsed { padding: 4px 2px; }
+.ox-rgroup-collapsed.ox-sz-large { height: calc(var(--ox-ribbon-h) - 8px); max-width: 96px; }
+.ox-rgroup-flyout {
+  position: fixed; z-index: 1001; background: var(--ox-surface); border: 1px solid var(--ox-stroke); border-radius: var(--ox-radius-lg);
+  box-shadow: var(--ox-shadow-pop); height: calc(var(--ox-ribbon-h) + 2px); padding: 0 2px; animation: ox-pop-in .1s ease-out;
+  --ox-rb-body: calc(var(--ox-ribbon-h) - 26px); --ox-rb-field-h: calc(var(--ox-control-h) - 2px);
+  font-family: var(--ox-font); font-size: var(--ox-font-size); color: var(--ox-text);
+}
+.ox-rgroup-flyout .ox-rgroup-body[hidden], .ox-rgroup-flyout .ox-rgroup-label[hidden] { display: flex !important; }
+
+/* ---------- Columnas, filas y separadores ---------- */
+.ox-rb-col { display: flex; flex-direction: column; gap: 1px; align-items: flex-start; }
+.ox-rb-row { display: flex; align-items: center; gap: 1px; height: var(--ox-control-h); }
+.ox-rb-row > .ox-rb-combo { margin-right: 3px; }
+.ox-rb-row > .ox-rb-sep { height: 16px; align-self: center; margin: 0 3px; }
+.ox-rb-stackcol { display: flex; flex-direction: column; gap: 1px; }
+.ox-rb-sep { width: 1px; align-self: stretch; margin: 4px 3px; background: var(--ox-stroke); flex: none; }
+.ox-rb-text { display: flex; align-items: center; height: var(--ox-control-h); font-size: 12px; padding: 0 4px; color: var(--ox-text); white-space: nowrap; }
+.ox-rb-custom { display: flex; align-items: center; height: 100%; }
+
+/* ---------- Botones ---------- */
+.ox-rb {
+  border: 1px solid transparent; background: transparent; border-radius: var(--ox-radius); color: var(--ox-text);
+  display: flex; align-items: center; padding: 0; white-space: nowrap; font-size: 12px; position: relative; flex: none;
+}
+.ox-rb .ox-ico { color: var(--ox-icon); }
+.ox-rb .ox-ico-none { display: none; }
+.ox-rb:hover:not(:disabled) { background: var(--ox-hover); }
+.ox-rb:active:not(:disabled) { background: var(--ox-pressed); }
+.ox-rb.is-open, .ox-rb-split.is-open > .ox-rb { background: var(--ox-pressed); }
+.ox-rb.is-checked { background: var(--ox-accent-soft); border-color: var(--ox-accent-soft-2); }
+.ox-rb.is-checked .ox-ico { color: var(--ox-accent); }
+.ox-rb.is-checked:hover:not(:disabled) { background: var(--ox-accent-soft-2); }
+.ox-rb:disabled { color: var(--ox-disabled); }
+.ox-rb:disabled .ox-ico { color: var(--ox-disabled); }
+.ox-rb-label { min-width: 0; }
+.ox-caret {
+  display: inline-block; flex: none; width: 5px; height: 5px; border-right: 1.2px solid currentColor; border-bottom: 1.2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg); opacity: .8; margin: 0 3px 0 4px;
+}
+.ox-rb.ox-sz-large {
+  flex-direction: column; justify-content: flex-start; min-width: 44px; max-width: 92px; height: var(--ox-rb-body); padding: 4px 4px 2px; gap: 4px;
+}
+.ox-rb.ox-sz-large .ox-rb-label {
+  white-space: normal; text-align: center; line-height: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; overflow-wrap: normal; word-break: normal; hyphens: manual;
+}
+.ox-rb.ox-sz-large .ox-caret { margin: 0 0 0 3px; transform: translateY(-3px) rotate(45deg); }
+.ox-rb.ox-sz-medium { height: var(--ox-control-h); padding: 0 6px 0 4px; gap: 6px; }
+.ox-rb.ox-sz-medium .ox-caret { margin-left: -1px; }
+.ox-rb.ox-sz-small { height: var(--ox-control-h); min-width: calc(var(--ox-control-h) + 2px); padding: 0 4px; justify-content: center; gap: 0; }
+.ox-rb.ox-sz-small .ox-rb-label { display: none; }
+.ox-rb.ox-sz-small.ox-rb-menu .ox-caret { margin: 0 0 0 3px; }
+
+/* Botón dividido (split y color) */
+.ox-rb-split { display: inline-flex; align-items: stretch; border-radius: var(--ox-radius); flex: none; }
+.ox-rb-split > .ox-rb { border-radius: 0; }
+.ox-rb-split:hover > .ox-rb:not(:disabled) { border-color: var(--ox-stroke); }
+.ox-rb-split > .ox-rb:first-child { border-top-left-radius: var(--ox-radius); border-bottom-left-radius: var(--ox-radius); }
+.ox-rb-split > .ox-rb:last-child { border-top-right-radius: var(--ox-radius); border-bottom-right-radius: var(--ox-radius); }
+.ox-rb-split:not(.ox-sz-large) > .ox-rb-split-arrow { width: 16px; justify-content: center; margin-left: -1px; padding: 0; }
+.ox-rb-split:not(.ox-sz-large) > .ox-rb-split-arrow .ox-caret { margin: 0; }
+.ox-rb-split:not(.ox-sz-large) > .ox-rb-split-main.ox-sz-small { min-width: var(--ox-control-h); padding: 0 2px; }
+.ox-rb-split.ox-sz-large { flex-direction: column; height: var(--ox-rb-body); min-width: 44px; max-width: 92px; }
+.ox-rb-split.ox-sz-large > .ox-rb-split-main { height: auto; min-width: 0; max-width: none; padding: 4px 4px 2px; flex: none; justify-content: center; }
+.ox-rb-split.ox-sz-large > .ox-rb-split-main .ox-rb-label { display: none; }
+.ox-rb-split.ox-sz-large > .ox-rb-split-arrow {
+  flex: 1; flex-direction: column; justify-content: flex-start; align-items: center; padding: 2px 4px 2px; margin-top: -1px; gap: 0;
+  border-radius: 0 0 var(--ox-radius) var(--ox-radius); white-space: normal; text-align: center; line-height: 14px;
+}
+.ox-rb-split.ox-sz-large > .ox-rb-split-main { border-radius: var(--ox-radius) var(--ox-radius) 0 0; }
+.ox-rb-split.ox-sz-large > .ox-rb-split-arrow .ox-rb-label { display: block; }
+.ox-rb-split.ox-sz-large > .ox-rb-split-arrow .ox-caret { margin: 1px 0 0; }
+.ox-rb-split.is-disabled { color: var(--ox-disabled); }
+.ox-rb-colorico { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.ox-rb-colorico .ox-ico-16 { width: 14px; height: 14px; }
+.ox-rb-colorico .ox-ico-32 { width: 28px; height: 28px; }
+.ox-rb-colorbar { width: 16px; height: 4px; border-radius: 1px; box-shadow: inset 0 0 0 1px rgba(128,128,128,.35); }
+.ox-sz-large .ox-rb-colorbar { width: 28px; height: 5px; }
+.ox-rb:disabled .ox-rb-colorbar { opacity: .35; }
+
+/* Casilla */
+.ox-rb-check { height: var(--ox-control-h); padding: 0 6px 0 4px; gap: 6px; }
+.ox-rb-box {
+  width: 16px; height: 16px; flex: none; border: 1px solid var(--ox-stroke-strong); border-radius: 3px; background: var(--ox-surface);
+  display: grid; place-items: center; color: transparent;
+}
+.ox-rb-box .ox-ico { color: transparent; }
+.ox-rb-check.is-checked { background: transparent; border-color: transparent; }
+.ox-rb-check.is-checked:hover:not(:disabled) { background: var(--ox-hover); }
+.ox-rb-check.is-checked .ox-rb-box { background: var(--ox-accent); border-color: var(--ox-accent); }
+.ox-rb-check.is-checked .ox-rb-box .ox-ico { color: var(--ox-on-accent); }
+.ox-rb-check:disabled .ox-rb-box { border-color: var(--ox-disabled); }
+.ox-rb-check:disabled.is-checked .ox-rb-box { background: var(--ox-disabled); border-color: var(--ox-disabled); }
+
+/* Campos: combo, lista y número */
+.ox-rb-combo { display: flex; align-items: center; gap: 6px; height: var(--ox-control-h); padding: 0 2px; flex: none; }
+.ox-rb-flabel { font-size: 12px; color: var(--ox-text); white-space: nowrap; }
+.ox-rb-field {
+  display: inline-flex; align-items: stretch; height: var(--ox-rb-field-h); border: 1px solid var(--ox-stroke-2);
+  border-bottom-color: var(--ox-stroke-strong); border-radius: var(--ox-radius); background: var(--ox-surface); overflow: hidden;
+}
+.ox-rb-field:hover { border-color: var(--ox-stroke-strong); }
+.ox-rb-field:focus-within { border-bottom: 2px solid var(--ox-accent); }
+.ox-rb-field.is-open { border-color: var(--ox-stroke-strong); }
+.ox-rb-input {
+  border: 0; outline: none; background: transparent; padding: 0 6px; font-size: 12px; color: var(--ox-text); min-width: 0; height: 100%;
+}
+.ox-app .ox-rb-input:focus-visible { outline: none; }
+.ox-rb-input.is-readonly { cursor: default; }
+.ox-rb-drop {
+  width: 18px; flex: none; border: 0; padding: 0; background: transparent; color: var(--ox-text-2); display: grid; place-items: center;
+}
+.ox-rb-drop:hover:not(:disabled) { background: var(--ox-hover); color: var(--ox-text); }
+.ox-rb-combo.is-disabled .ox-rb-field { border-color: var(--ox-stroke); background: var(--ox-surface-2); }
+.ox-rb-combo.is-disabled .ox-rb-input, .ox-rb-combo.is-disabled .ox-rb-flabel { color: var(--ox-text-3); }
+.ox-rb-select {
+  height: var(--ox-rb-field-h); border: 1px solid var(--ox-stroke-2); border-bottom-color: var(--ox-stroke-strong); border-radius: var(--ox-radius);
+  background: var(--ox-surface); color: var(--ox-text); font-size: 12px; padding: 0 4px; outline: none;
+}
+.ox-rb-select:hover:not(:disabled) { border-color: var(--ox-stroke-strong); }
+.ox-rb-select:focus { border-bottom: 2px solid var(--ox-accent); }
+.ox-rb-select:disabled { color: var(--ox-text-3); border-color: var(--ox-stroke); background: var(--ox-surface-2); }
+.ox-rb-unit { display: flex; align-items: center; padding-right: 4px; font-size: 12px; color: var(--ox-text-2); }
+.ox-rb-spinbtns { display: flex; flex-direction: column; width: 16px; border-left: 1px solid var(--ox-stroke); }
+.ox-rb-spinbtn { flex: 1; border: 0; padding: 0; background: transparent; color: var(--ox-text-2); display: grid; place-items: center; min-height: 0; }
+.ox-rb-spinbtn .ox-ico { width: 10px; height: 10px; }
+.ox-rb-spinbtn:hover:not(:disabled) { background: var(--ox-hover); color: var(--ox-text); }
+.ox-rb-spinbtn:active:not(:disabled) { background: var(--ox-pressed); }
+.ox-rb-spinbtn:disabled { color: var(--ox-disabled); }
+.ox-menu.ox-rb-list { max-height: 320px; min-width: 80px; }
+.ox-menu.ox-rb-list .ox-menu-item { min-height: 28px; }
+
+/* ---------- Galería ---------- */
+.ox-rb-gallery { display: flex; align-items: stretch; flex: none; height: var(--ox-rb-body); --vcols: var(--cols); }
+.ox-rb-gallery.is-drop { height: auto; }
+.ox-gal-inline {
+  display: flex; align-items: stretch; height: 100%; border: 1px solid var(--ox-stroke); border-radius: var(--ox-radius);
+  background: var(--ox-surface); overflow: hidden;
+}
+.ox-gal-inline.is-open { border-color: var(--ox-stroke-2); }
+.ox-gal-view {
+  display: grid; grid-template-columns: repeat(var(--vcols), auto); grid-auto-rows: 1fr; gap: 2px; padding: 2px; align-content: stretch;
+}
+.ox-gal-item {
+  border: 1px solid transparent; background: transparent; border-radius: var(--ox-radius); color: var(--ox-text); padding: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 26px; min-height: 22px; overflow: hidden;
+}
+.ox-gal-item .ox-ico { color: var(--ox-icon); }
+.ox-gal-item.is-large { width: 76px; height: 100%; padding: 2px 4px; justify-content: space-between; }
+.ox-gal-item:hover:not(:disabled) { background: var(--ox-hover); border-color: var(--ox-stroke-2); }
+.ox-gal-item:active:not(:disabled) { background: var(--ox-pressed); }
+.ox-gal-item.is-checked { border-color: var(--ox-accent); background: var(--ox-accent-soft); }
+.ox-gal-item:disabled { opacity: .45; }
+.ox-gal-preview { flex: 1; display: flex; align-items: center; justify-content: center; max-width: 100%; overflow: hidden; white-space: nowrap; color: var(--ox-text); }
+html[data-ox-theme="oscuro"] .ox-gal-preview [style*="color"] { filter: brightness(1.9) saturate(.8); }
+.ox-gal-label { font-size: 11px; line-height: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ox-text); }
+.ox-gal-navs { display: flex; flex-direction: column; width: 16px; border-left: 1px solid var(--ox-stroke); flex: none; }
+.ox-gal-nav { flex: 1; border: 0; padding: 0; background: transparent; color: var(--ox-text-2); display: grid; place-items: center; min-height: 0; }
+.ox-gal-nav .ox-ico { width: 10px; height: 10px; }
+.ox-gal-nav:hover:not(:disabled) { background: var(--ox-hover); color: var(--ox-text); }
+.ox-gal-nav:active:not(:disabled) { background: var(--ox-pressed); }
+.ox-gal-nav:disabled { color: var(--ox-disabled); }
+.ox-gal-more { border-top: 1px solid var(--ox-stroke); }
+.ox-gal-more-glyph { position: relative; width: 8px; height: 8px; }
+.ox-gal-more-glyph::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1.2px; background: currentColor; }
+.ox-gal-more-glyph::after {
+  content: ""; position: absolute; left: 1.5px; top: 1px; width: 4px; height: 4px; border-right: 1.2px solid currentColor;
+  border-bottom: 1.2px solid currentColor; transform: rotate(45deg);
+}
+.ox-menu.ox-gal-pop { max-width: none; padding: 4px; }
+.ox-gal-grid { display: grid; grid-template-columns: repeat(var(--cols), auto); gap: 2px; }
+.ox-gal-grid .ox-gal-item { min-width: 32px; min-height: 32px; position: relative; }
+.ox-gal-grid .ox-gal-item.is-large { height: 64px; }
+
+/* ---------- Paleta de color ---------- */
+.ox-menu.ox-palette { width: auto; min-width: 0; padding: 8px; }
+.ox-palette-title { font-size: 12px; font-weight: 600; color: var(--ox-text); margin: 2px 2px 6px; }
+.ox-swatches { display: grid; grid-template-columns: repeat(10, 18px); gap: 4px; margin-bottom: 10px; }
+.ox-swatches-tints { gap: 0 4px; margin-top: -6px; }
+.ox-swatch { width: 18px; height: 18px; border: 1px solid rgba(128,128,128,.35); border-radius: 0; padding: 0; position: relative; }
+.ox-swatch:hover, .ox-swatch:focus { outline: 1px solid var(--ox-surface); box-shadow: 0 0 0 2px var(--ox-text); z-index: 1; }
+.ox-swatch.is-checked { box-shadow: 0 0 0 2px var(--ox-accent); z-index: 1; }
+.ox-palette .ox-menu-item { min-height: 28px; }
+.ox-color-native { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+/* ---------- Descripción emergente ---------- */
+.ox-tooltip {
+  position: fixed; z-index: 1100; max-width: 300px; padding: 8px 10px; background: var(--ox-surface); color: var(--ox-text);
+  border: 1px solid var(--ox-stroke); border-radius: var(--ox-radius); box-shadow: var(--ox-shadow-pop); font-size: 12px; line-height: 16px;
+  pointer-events: none; animation: ox-fade .12s ease-out;
+}
+.ox-overlay-host > .ox-tooltip { pointer-events: none; }
+.ox-tooltip-title { font-weight: 600; }
+.ox-tooltip-sc { font-weight: 400; color: var(--ox-text-2); }
+.ox-tooltip-desc { margin-top: 4px; color: var(--ox-text-2); }
+
+/* ---------- KeyTips ---------- */
+.ox-keytips { position: fixed; inset: 0; pointer-events: none; z-index: 1200; }
+.ox-overlay-host > .ox-keytips { pointer-events: none; }
+.ox-keytip {
+  position: fixed; transform: translate(-50%, -50%); min-width: 16px; height: 18px; padding: 0 4px; display: grid; place-items: center;
+  font: 600 11px/1 var(--ox-font); letter-spacing: .3px; color: var(--ox-text); background: var(--ox-surface);
+  border: 1px solid var(--ox-stroke-strong); border-radius: 3px; box-shadow: var(--ox-shadow-card); white-space: nowrap;
+  animation: ox-fade .08s ease-out;
+}
+.ox-keytip.is-disabled { color: var(--ox-text-3); border-color: var(--ox-stroke-2); }
+.ox-keytip-typed { color: var(--ox-text-3); }
+html[data-ox-density="tactil"] .ox-keytip { height: 20px; min-width: 18px; font-size: 12px; }
+/* Menús abiertos desde un KeyTip: globo con la letra de cada elemento. */
+.ox-menu.ox-kt-show [data-keytip] { position: relative; }
+.ox-menu.ox-kt-show [data-keytip]::after {
+  content: attr(data-keytip); position: absolute; left: 12px; bottom: 0; min-width: 14px; height: 16px; padding: 0 3px;
+  display: grid; place-items: center; font: 600 10px/1 var(--ox-font); color: var(--ox-text); background: var(--ox-surface);
+  border: 1px solid var(--ox-stroke-strong); border-radius: 3px; box-shadow: var(--ox-shadow-card); pointer-events: none;
+}
+.ox-gal-pop.ox-kt-show .ox-gal-item[data-keytip]::after { left: 50%; transform: translateX(-50%); bottom: -2px; }
+
+/* ---------- Modo táctil ---------- */
+html[data-ox-density="tactil"] .ox-tab { padding-left: 12px; padding-right: 12px; }
+html[data-ox-density="tactil"] .ox-rb, html[data-ox-density="tactil"] .ox-rb-flabel, html[data-ox-density="tactil"] .ox-rb-input,
+html[data-ox-density="tactil"] .ox-rb-select, html[data-ox-density="tactil"] .ox-rb-text { font-size: 13px; }
+html[data-ox-density="tactil"] .ox-rb.ox-sz-large { min-width: 52px; max-width: 100px; }
+html[data-ox-density="tactil"] .ox-rb-box { width: 20px; height: 20px; }
+html[data-ox-density="tactil"] .ox-rb-drop, html[data-ox-density="tactil"] .ox-gal-navs, html[data-ox-density="tactil"] .ox-rb-spinbtns { width: 24px; }
+html[data-ox-density="tactil"] .ox-rb-split:not(.ox-sz-large) > .ox-rb-split-arrow { width: 22px; }
+html[data-ox-density="tactil"] .ox-ribbon-pin { width: 36px; height: 36px; }
+html[data-ox-density="tactil"] .ox-rgroup-label { height: 22px; font-size: 12px; }
+html[data-ox-density="tactil"] .ox-gal-item.is-large { width: 84px; }
+html[data-ox-density="tactil"] .ox-swatches { grid-template-columns: repeat(10, 24px); }
+html[data-ox-density="tactil"] .ox-swatch { width: 24px; height: 24px; }
+html[data-ox-density="tactil"] .ox-tb-btn { height: 38px; }
+
+/* ===== src/office/css/30-shell.css ===== */
+/* InduxsoftOffice · shell: paneles, pestañas de documentos, área de trabajo, Archivo (backstage), barra de estado y
+   diálogos. Solo variables de 00-core.css (claro/oscuro y táctil salen solos). */
+
+/* ---------- Distribución del área principal ---------- */
+.ox-shell { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 6px 8px 0; }
+.ox-shell-row { flex: 1; display: flex; min-width: 0; min-height: 0; }
+.ox-pane-col { display: flex; flex: none; min-height: 0; min-width: 0; }
+.ox-pane-col-bottom { flex-direction: column; }
+.ox-center { flex: 1; display: flex; flex-direction: column; min-width: 120px; min-height: 0; }
+html.ox-resizing-h, html.ox-resizing-h * { cursor: col-resize !important; user-select: none !important; }
+html.ox-resizing-v, html.ox-resizing-v * { cursor: row-resize !important; user-select: none !important; }
+
+/* ---------- Paneles ---------- */
+.ox-pane {
+  display: flex; flex-direction: column; flex: none; min-width: 0; min-height: 0; overflow: hidden;
+  background: var(--ox-surface); border-radius: var(--ox-radius-lg); box-shadow: var(--ox-shadow-card);
+}
+.ox-pane-head { display: flex; align-items: center; gap: 4px; height: 36px; padding: 0 4px 0 12px; border-bottom: 1px solid var(--ox-stroke); flex: none; }
+.ox-pane-title { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ox-pane-close {
+  width: 28px; height: 28px; border: 0; background: transparent; border-radius: var(--ox-radius); color: var(--ox-icon);
+  display: grid; place-items: center; flex: none;
+}
+.ox-pane-close:hover { background: var(--ox-hover); }
+.ox-pane-close:active { background: var(--ox-pressed); }
+.ox-pane-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+.ox-pane-body > * { flex: none; }
+
+/* Divisores (ratón, táctil y teclado) */
+.ox-splitter { flex: none; position: relative; touch-action: none; outline: none; }
+.ox-splitter-left, .ox-splitter-right { width: 8px; cursor: col-resize; }
+.ox-splitter-bottom { height: 8px; cursor: row-resize; }
+.ox-splitter::after { content: ""; position: absolute; border-radius: 2px; background: transparent; transition: background .1s; }
+.ox-splitter-left::after, .ox-splitter-right::after { top: calc(50% - 16px); left: 3px; width: 2px; height: 32px; }
+.ox-splitter-bottom::after { left: calc(50% - 16px); top: 3px; height: 2px; width: 32px; }
+.ox-splitter:hover::after, .ox-splitter.is-dragging::after { background: var(--ox-stroke-strong); }
+.ox-splitter:focus-visible::after { background: var(--ox-accent); }
+.ox-splitter-left:focus-visible::after, .ox-splitter-right:focus-visible::after { left: 2px; width: 4px; height: 48px; top: calc(50% - 24px); }
+.ox-splitter-bottom:focus-visible::after { top: 2px; height: 4px; width: 48px; left: calc(50% - 24px); }
+.ox-app .ox-splitter:focus-visible { outline: none; }
+
+/* Tiras de paneles cerrados */
+.ox-strips { display: flex; flex: none; gap: 6px; }
+.ox-strips-left, .ox-strips-right { flex-direction: column; width: 28px; }
+.ox-strips-left { margin-right: 8px; }
+.ox-strips-right { margin-left: 8px; }
+.ox-strips-bottom { flex-direction: row; height: 28px; margin-top: 6px; }
+.ox-strip {
+  display: flex; align-items: center; gap: 8px; border: 0; border-radius: var(--ox-radius-lg); background: var(--ox-surface);
+  box-shadow: var(--ox-shadow-card); color: var(--ox-text-2); font-size: 12px; padding: 10px 0; flex: none;
+}
+.ox-strips-left .ox-strip, .ox-strips-right .ox-strip { flex-direction: column; width: 100%; max-height: 50%; overflow: hidden; }
+.ox-strips-bottom .ox-strip { padding: 0 12px; height: 100%; }
+.ox-strip-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ox-strips-left .ox-strip-text, .ox-strips-right .ox-strip-text { writing-mode: vertical-rl; }
+.ox-strips-left .ox-strip-text { transform: rotate(180deg); }
+.ox-strip:hover { background: var(--ox-hover); color: var(--ox-text); }
+.ox-strip .ox-ico { color: var(--ox-icon); }
+
+/* ---------- Pestañas de documentos ---------- */
+.ox-doctabs { display: flex; align-items: flex-end; height: 34px; padding: 0 4px 0 8px; gap: 2px; flex: none; min-width: 0; }
+.ox-doctabs-list { display: flex; align-items: flex-end; gap: 2px; min-width: 0; flex: 0 1 auto; overflow: hidden; height: 100%; scroll-behavior: smooth; }
+.ox-doctab {
+  position: relative; display: flex; align-items: center; gap: 8px; height: 32px; min-width: 96px; max-width: 240px; flex: 0 1 auto;
+  padding: 0 4px 0 10px; border-radius: var(--ox-radius-lg) var(--ox-radius-lg) 0 0; color: var(--ox-text-2); white-space: nowrap;
+  user-select: none; outline: none;
+}
+.ox-doctab::before {
+  /* separador fino entre pestañas inactivas, como Edge */
+  content: ""; position: absolute; left: -2px; top: 9px; bottom: 9px; width: 1px; background: var(--ox-stroke-2);
+}
+.ox-doctab:first-child::before, .ox-doctab.is-active::before, .ox-doctab.is-active + .ox-doctab::before,
+.ox-doctab:hover::before, .ox-doctab:hover + .ox-doctab::before { background: transparent; }
+.ox-doctab:hover { background: var(--ox-pressed); color: var(--ox-text); }
+.ox-doctab.is-active { background: var(--ox-surface); color: var(--ox-text); z-index: 1; box-shadow: 0 -1px 2px rgba(0,0,0,.08); }
+.ox-doctab.is-active::after {
+  /* tapa la sombra del borde superior de la tarjeta: la pestaña y el documento son una sola pieza */
+  content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 5px; background: var(--ox-surface);
+}
+.ox-doctab:focus-visible { outline: 2px solid var(--ox-focus); outline-offset: -2px; }
+.ox-doctab-icon { display: grid; place-items: center; color: var(--ox-icon); flex: none; }
+.ox-doctab.is-active .ox-doctab-icon { color: var(--ox-accent); }
+.ox-doctab-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ox-doctab-dirty { display: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ox-text-2); flex: none; }
+.ox-doctab.is-dirty .ox-doctab-dirty { display: block; }
+.ox-doctab.is-active.is-dirty .ox-doctab-dirty { background: var(--ox-accent); }
+.ox-doctab-close {
+  width: 22px; height: 22px; border: 0; border-radius: var(--ox-radius); background: transparent; color: var(--ox-text-2);
+  display: grid; place-items: center; flex: none; visibility: hidden;
+}
+.ox-doctab.is-active .ox-doctab-close, .ox-doctab:hover .ox-doctab-close, .ox-doctab:focus-visible .ox-doctab-close { visibility: visible; }
+.ox-doctab-close:hover { background: var(--ox-hover); color: var(--ox-text); }
+.ox-doctab:hover .ox-doctab-close:hover { background: var(--ox-surface); }
+.ox-doctab.is-active .ox-doctab-close:hover { background: var(--ox-hover); }
+.ox-doctabs-btn {
+  width: 28px; height: 28px; margin-bottom: 2px; border: 0; border-radius: var(--ox-radius); background: transparent; color: var(--ox-icon);
+  display: grid; place-items: center; flex: none;
+}
+.ox-doctabs-btn:hover { background: var(--ox-pressed); }
+.ox-doctabs-btn.is-open { background: var(--ox-pressed); }
+.ox-doctabs-new { margin-left: 2px; }
+
+/* ---------- Área de trabajo (tarjeta) ---------- */
+.ox-docarea {
+  position: relative; flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; overflow: auto;
+  background: var(--ox-surface); border-radius: var(--ox-radius-lg); box-shadow: var(--ox-shadow-card);
+}
+.ox-doctabs:not([hidden]) + .ox-docarea { overflow: hidden; }
+.ox-doc { position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; overflow: auto; outline: none; }
+.ox-doc > * { flex: none; }
+.ox-doc > :only-child { flex: 1 1 auto; min-height: 0; }
+.ox-doc-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ox-text-2); padding: 24px; text-align: center; }
+.ox-doc-empty-box { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.ox-doc-empty-box > .ox-ico { color: var(--ox-text-3); }
+.ox-doc-empty-box p { margin: 0; font-size: 14px; }
+
+/* ---------- Barra de estado ---------- */
+.ox-statusbar {
+  display: flex; align-items: center; height: var(--ox-status-h); padding: 0 10px; gap: 2px; font-size: 12px;
+  color: var(--ox-text-2); background: var(--ox-bg); min-width: 0; outline: none; user-select: none;
+}
+.ox-sb-group { display: flex; align-items: center; gap: 2px; height: 100%; min-width: 0; }
+.ox-sb-left { flex: 0 1 auto; }
+.ox-sb-right { flex: none; }
+.ox-sb-fill { flex: 1; }
+.ox-sb-item { display: flex; align-items: center; gap: 6px; height: 100%; min-width: 0; white-space: nowrap; }
+.ox-sb-item.is-empty { display: none; }
+.ox-sb-text { display: inline-flex; align-items: center; gap: 6px; height: calc(100% - 4px); padding: 0 6px; border-radius: var(--ox-radius); min-width: 0; }
+.ox-sb-text .ox-ico { color: var(--ox-icon); }
+.ox-sb-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ox-sb-btn { border: 0; background: transparent; color: var(--ox-text-2); font-size: 12px; font-family: var(--ox-font); }
+.ox-sb-btn:hover:not(:disabled) { background: var(--ox-pressed); color: var(--ox-text); }
+.ox-sb-btn:disabled { color: var(--ox-disabled); }
+.ox-sb-msg { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; height: calc(100% - 6px); border-radius: var(--ox-radius); min-width: 0; color: var(--ox-text); animation: ox-fade .15s ease-out; }
+.ox-sb-msg-info .ox-ico { color: var(--ox-info); }
+.ox-sb-msg-ok .ox-ico { color: var(--ox-ok); }
+.ox-sb-msg-warn { background: var(--ox-warn-soft); }
+.ox-sb-msg-warn .ox-ico { color: var(--ox-warn); }
+.ox-sb-msg-error { background: var(--ox-danger-soft); color: var(--ox-danger); }
+.ox-sb-msg-error .ox-ico { color: var(--ox-danger); }
+.ox-sb-min { display: flex; align-items: center; gap: 4px; margin-left: 8px; height: 100%; }
+.ox-sb-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: calc(100% - 6px); padding: 0 8px; border: 1px solid var(--ox-stroke-2);
+  border-radius: var(--ox-radius); background: var(--ox-surface); color: var(--ox-text); font-size: 12px; max-width: 200px;
+}
+.ox-sb-chip span { overflow: hidden; text-overflow: ellipsis; }
+.ox-sb-chip:hover { background: var(--ox-hover); }
+/* progreso */
+.ox-sb-ptrack { position: relative; width: 120px; height: 4px; border-radius: 2px; background: var(--ox-stroke); overflow: hidden; flex: none; }
+.ox-sb-progress-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--ox-accent); border-radius: 2px; transition: width .15s; }
+.ox-sb-ptrack.is-indeterminate .ox-sb-progress-fill { width: 35%; animation: ox-sb-indet 1.2s ease-in-out infinite; }
+@keyframes ox-sb-indet { from { left: -35%; } to { left: 100%; } }
+.ox-sb-t-progress { padding: 0 6px; }
+/* zoom */
+.ox-sb-t-zoom { gap: 0; padding-left: 6px; }
+.ox-sb-zbtn { width: 24px; height: calc(100% - 4px); padding: 0; border-radius: var(--ox-radius); display: grid; place-items: center; }
+.ox-sb-zbtn .ox-ico { width: 12px; height: 12px; }
+.ox-sb-pct { min-width: 44px; height: calc(100% - 4px); padding: 0 4px; border-radius: var(--ox-radius); font-variant-numeric: tabular-nums; text-align: right; }
+.ox-sb-slider {
+  -webkit-appearance: none; appearance: none; width: 104px; height: 16px; margin: 0 2px; background: transparent; cursor: default;
+  --ox-pct: 50%;
+}
+.ox-sb-slider::-webkit-slider-runnable-track {
+  height: 2px; border-radius: 1px;
+  background: linear-gradient(to right, var(--ox-text-2) var(--ox-pct), var(--ox-stroke-strong) var(--ox-pct));
+}
+.ox-sb-slider::-moz-range-track { height: 2px; border-radius: 1px; background: var(--ox-stroke-strong); }
+.ox-sb-slider::-moz-range-progress { height: 2px; background: var(--ox-text-2); }
+.ox-sb-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 6px; height: 14px; margin-top: -6px; border-radius: 2px;
+  background: var(--ox-text-2); border: 0;
+}
+.ox-sb-slider::-moz-range-thumb { width: 6px; height: 14px; border-radius: 2px; background: var(--ox-text-2); border: 0; }
+.ox-sb-slider:hover::-webkit-slider-thumb { background: var(--ox-text); }
+.ox-sb-slider:focus-visible { outline: 2px solid var(--ox-focus); outline-offset: 0; border-radius: var(--ox-radius); }
+
+/* ---------- Archivo (backstage) ---------- */
+.ox-backstage {
+  position: absolute; inset: 0; z-index: 900; display: flex; background: var(--ox-surface); color: var(--ox-text);
+}
+/* El fondo de Archivo es opaco desde el primer cuadro (la cinta no se ve detrás); solo el contenido se desliza. */
+.ox-backstage > * { animation: ox-bs-in .16s ease-out; }
+@keyframes ox-bs-in { from { transform: translateX(-12px); } }
+.ox-bs-nav {
+  width: 232px; flex: none; display: flex; flex-direction: column; gap: 2px; padding: 12px 8px; overflow-y: auto;
+  background: var(--ox-bg); border-right: 1px solid var(--ox-stroke);
+}
+.ox-bs-apptitle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ox-bs-back {
+  width: 40px; height: 40px; flex: none; border: 0; background: transparent; border-radius: 50%; display: grid; place-items: center;
+  color: var(--ox-text); margin: 0 0 12px 4px;
+}
+.ox-bs-back:hover { background: var(--ox-pressed); }
+.ox-bs-navgroup { display: flex; flex-direction: column; gap: 2px; }
+.ox-bs-navbottom { margin-top: auto; padding-top: 12px; }
+.ox-bs-item {
+  position: relative; display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 12px; border: 0; flex: none;
+  border-radius: var(--ox-radius); background: transparent; text-align: left; font-size: 14px; color: var(--ox-text);
+}
+.ox-bs-item-icon { width: 20px; display: grid; place-items: center; color: var(--ox-icon); flex: none; }
+.ox-bs-item-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ox-bs-item:hover:not(:disabled) { background: var(--ox-pressed); }
+.ox-bs-item:disabled { color: var(--ox-disabled); }
+.ox-bs-item:disabled .ox-ico { color: var(--ox-disabled); }
+.ox-bs-item.is-active { background: var(--ox-surface); font-weight: 600; box-shadow: var(--ox-shadow-card); }
+.ox-bs-item.is-active::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--ox-accent); }
+.ox-bs-item.is-active .ox-bs-item-icon { color: var(--ox-accent); }
+.ox-bs-sep { height: 1px; background: var(--ox-stroke-2); margin: 8px; flex: none; }
+.ox-bs-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ox-bs-content { flex: 1; overflow: auto; padding: 32px 48px 48px; }
+.ox-bs-page { max-width: 1080px; }
+.ox-bs-title { font-size: 28px; font-weight: 600; margin: 0 0 24px; line-height: 36px; }
+.ox-bs-greeting { margin-bottom: 28px; }
+.ox-bs-sub { font-size: 16px; font-weight: 600; margin: 0 0 12px; line-height: 22px; }
+.ox-bs-section { margin-bottom: 32px; }
+.ox-bs-none { color: var(--ox-text-2); margin: 8px 0; }
+/* plantillas (Nuevo) */
+.ox-bs-tiles { display: flex; gap: 16px; flex-wrap: wrap; }
+.ox-bs-tile {
+  width: 152px; display: flex; flex-direction: column; gap: 6px; padding: 0; border: 0; background: transparent; text-align: left;
+  color: var(--ox-text); border-radius: var(--ox-radius-lg);
+}
+.ox-bs-tile-thumb {
+  height: 112px; display: grid; place-items: center; border: 1px solid var(--ox-stroke); border-radius: var(--ox-radius-lg);
+  background: var(--ox-surface); color: var(--ox-icon); box-shadow: var(--ox-shadow-card); transition: border-color .1s, box-shadow .1s; overflow: hidden;
+}
+.ox-bs-tile-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.ox-bs-tile:first-child .ox-bs-tile-thumb { color: var(--ox-accent); }
+.ox-bs-tile:hover:not(:disabled) .ox-bs-tile-thumb { border-color: var(--ox-accent); box-shadow: var(--ox-shadow-pop); }
+.ox-bs-tile:disabled { opacity: .5; }
+.ox-bs-tile-label { font-weight: 600; padding: 0 2px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 18px; }
+.ox-bs-tile-desc { color: var(--ox-text-2); font-size: 12px; line-height: 16px; padding: 0 2px; }
+/* listas (recientes, abrir, exportar) */
+.ox-bs-list { display: flex; flex-direction: column; border-top: 1px solid var(--ox-stroke); }
+.ox-bs-row {
+  display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 12px; border: 0; border-bottom: 1px solid var(--ox-stroke);
+  background: transparent; text-align: left; color: var(--ox-text);
+}
+.ox-bs-row:hover:not(:disabled) { background: var(--ox-hover); }
+.ox-bs-row:disabled { color: var(--ox-disabled); }
+.ox-bs-row-icon { width: 32px; display: grid; place-items: center; color: var(--ox-accent); flex: none; }
+.ox-bs-row:disabled .ox-bs-row-icon { color: var(--ox-disabled); }
+.ox-bs-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ox-bs-row-label { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ox-bs-row-desc { color: var(--ox-text-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ox-bs-row-detail { color: var(--ox-text-2); font-size: 12px; flex: none; }
+/* información y opciones */
+.ox-bs-card { border: 1px solid var(--ox-stroke); border-radius: var(--ox-radius-lg); padding: 20px 24px; max-width: 640px; background: var(--ox-surface); }
+.ox-bs-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; }
+.ox-bs-fact { display: flex; flex-direction: column; gap: 2px; }
+.ox-bs-fact-label { font-size: 12px; color: var(--ox-text-2); }
+.ox-bs-fact-value { font-size: 14px; }
+.ox-bs-opt { max-width: 760px; padding: 20px 0 24px; border-top: 1px solid var(--ox-stroke); }
+.ox-bs-opt:first-of-type { border-top: 0; padding-top: 0; }
+.ox-bs-opt-desc { margin: -6px 0 16px; }
+.ox-bs-opt-body { display: flex; flex-direction: column; gap: 16px; }
+.ox-bs-opt-row { display: grid; grid-template-columns: 180px minmax(0, 1fr); align-items: center; gap: 16px; }
+.ox-bs-opt-label { font-weight: 600; }
+.ox-bs-opt-select { max-width: 320px; }
+.ox-bs-custom { max-width: 960px; line-height: 20px; }
+
+/* ---------- Diálogos (Fluent 2) ---------- */
+.ox-dlg-backdrop {
+  position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: var(--ox-overlay); animation: ox-fade .12s ease-out;
+}
+.ox-dialog {
+  display: flex; flex-direction: column; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); outline: none;
+  background: var(--ox-surface); color: var(--ox-text); border-radius: var(--ox-radius-lg); box-shadow: var(--ox-shadow-dlg);
+  font-family: var(--ox-font); font-size: var(--ox-font-size); line-height: 20px; animation: ox-pop .14s ease-out;
+}
+.ox-dialog.is-modeless { position: fixed; border: 1px solid var(--ox-stroke); }
+.ox-dialog.is-dragged { animation: none; }
+.ox-dlg-header { display: flex; align-items: center; gap: 8px; padding: 20px 16px 8px 24px; cursor: move; user-select: none; touch-action: none; flex: none; }
+.ox-dlg-icon { display: grid; place-items: center; color: var(--ox-accent); flex: none; }
+.ox-dlg-title { flex: 1; min-width: 0; margin: 0; font-size: 20px; font-weight: 600; line-height: 28px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ox-dlg-hbtn {
+  width: 32px; height: 32px; border: 0; background: transparent; border-radius: var(--ox-radius); display: grid; place-items: center;
+  color: var(--ox-icon); flex: none; cursor: default;
+}
+.ox-dlg-hbtn:hover { background: var(--ox-hover); }
+.ox-dlg-hbtn:active { background: var(--ox-pressed); }
+.ox-dlg-body { padding: 8px 24px; overflow: auto; flex: 1 1 auto; min-height: 0; }
+.ox-dlg-body > p:first-child { margin-top: 0; }
+.ox-dlg-body > p:last-child { margin-bottom: 0; }
+.ox-dlg-text { margin: 0; white-space: pre-line; }
+.ox-dlg-footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 24px; flex: none; }
+.ox-button-danger:hover:not(:disabled) { filter: brightness(.92); }
+.ox-button-danger-outline { color: var(--ox-danger); border-color: var(--ox-danger); }
+html[data-ox-theme="oscuro"] .ox-button-danger { color: #0a0a0a; }
+/* Campos: Fluent marca el foco con la línea inferior de acento, sin el anillo negro de 2 px. */
+.ox-overlay-host .ox-input:focus-visible, .ox-overlay-host .ox-select:focus-visible, .ox-overlay-host .ox-textarea:focus-visible,
+.ox-backstage .ox-input:focus-visible, .ox-backstage .ox-select:focus-visible, .ox-backstage .ox-textarea:focus-visible { outline: none; border-color: var(--ox-stroke-2); border-bottom: 2px solid var(--ox-accent); }
+/* aviso / confirmación */
+.ox-msg { display: flex; gap: 16px; align-items: flex-start; }
+.ox-msg-icon { display: grid; place-items: center; flex: none; }
+.ox-msg-info .ox-msg-icon, .ox-msg-question .ox-msg-icon { color: var(--ox-info); }
+.ox-msg-ok .ox-msg-icon { color: var(--ox-ok); }
+.ox-msg-warn .ox-msg-icon { color: var(--ox-warn); }
+.ox-msg-error .ox-msg-icon { color: var(--ox-danger); }
+.ox-msg-text { margin: 5px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.ox-prompt-label { font-weight: 600; }
+.ox-prompt-desc { margin: 0; font-size: 12px; }
+
+/* Atajos de teclado */
+.ox-dialog-shortcuts .ox-dlg-body { padding-bottom: 0; }
+.ox-sc { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.ox-sc-head { display: flex; align-items: center; gap: 16px; }
+.ox-sc-search { max-width: 360px; }
+.ox-sc-count { margin: 0; font-size: 12px; white-space: nowrap; }
+.ox-sc-list { display: flex; flex-direction: column; gap: 16px; padding-bottom: 8px; }
+.ox-sc-table { width: 100%; border-collapse: collapse; }
+.ox-sc-table caption { text-align: left; font-weight: 600; font-size: 14px; padding: 0 0 6px; }
+.ox-sc-table td { padding: 6px 8px; border-top: 1px solid var(--ox-stroke); vertical-align: middle; }
+.ox-sc-table tr:last-child td { border-bottom: 1px solid var(--ox-stroke); }
+.ox-sc-table tr:hover td { background: var(--ox-surface-2); }
+.ox-sc-label { width: 50%; }
+.ox-sc-keys { text-align: right; white-space: nowrap; }
+.ox-sc-plus { color: var(--ox-text-3); margin: 0 3px; font-size: 11px; }
+.ox-sc-or { color: var(--ox-text-2); font-size: 12px; }
+
+/* ---------- Modo táctil ---------- */
+html[data-ox-density="tactil"] .ox-pane-head { height: 44px; }
+html[data-ox-density="tactil"] .ox-pane-close { width: 40px; height: 40px; }
+html[data-ox-density="tactil"] .ox-splitter-left, html[data-ox-density="tactil"] .ox-splitter-right { width: 12px; }
+html[data-ox-density="tactil"] .ox-splitter-bottom { height: 12px; }
+html[data-ox-density="tactil"] .ox-splitter-left::after, html[data-ox-density="tactil"] .ox-splitter-right::after { left: 4px; width: 4px; background: var(--ox-stroke-2); }
+html[data-ox-density="tactil"] .ox-splitter-bottom::after { top: 4px; height: 4px; background: var(--ox-stroke-2); }
+html[data-ox-density="tactil"] .ox-strips-left, html[data-ox-density="tactil"] .ox-strips-right { width: 40px; }
+html[data-ox-density="tactil"] .ox-strips-bottom { height: 40px; }
+html[data-ox-density="tactil"] .ox-doctabs { height: 44px; }
+html[data-ox-density="tactil"] .ox-doctab { height: 42px; padding-left: 14px; }
+html[data-ox-density="tactil"] .ox-doctab-close { width: 32px; height: 32px; visibility: visible; }
+html[data-ox-density="tactil"] .ox-doctabs-btn { width: 40px; height: 40px; }
+html[data-ox-density="tactil"] .ox-statusbar { font-size: 13px; }
+html[data-ox-density="tactil"] .ox-sb-btn, html[data-ox-density="tactil"] .ox-sb-chip { font-size: 13px; }
+html[data-ox-density="tactil"] .ox-sb-zbtn { width: 32px; }
+html[data-ox-density="tactil"] .ox-sb-slider { width: 128px; height: 28px; }
+html[data-ox-density="tactil"] .ox-sb-slider::-webkit-slider-thumb { width: 10px; height: 20px; margin-top: -9px; }
+html[data-ox-density="tactil"] .ox-bs-nav { width: 256px; }
+html[data-ox-density="tactil"] .ox-bs-back { width: 48px; height: 48px; }
+html[data-ox-density="tactil"] .ox-bs-item { min-height: 48px; font-size: 15px; }
+html[data-ox-density="tactil"] .ox-bs-row { min-height: 60px; }
+html[data-ox-density="tactil"] .ox-dlg-hbtn { width: 40px; height: 40px; }
+html[data-ox-density="tactil"] .ox-dialog { line-height: 22px; }
+
+/* ---------- Ventanas angostas ---------- */
+@media (max-width: 760px) {
+  .ox-bs-nav { width: 64px; padding: 12px 6px; }
+  .ox-bs-item { justify-content: center; padding: 0; }
+  .ox-bs-item-label { display: none; }
+  .ox-bs-back { margin-left: 6px; }
+  .ox-bs-content { padding: 24px 20px; }
+  .ox-bs-opt-row { grid-template-columns: 1fr; gap: 6px; }
+}
+
+/* ===== src/office/css/40-tables.css ===== */
+/* InduxsoftOffice · 40-tables: lo de las tablas que queda fuera del shadow de edit-table
+   (barra de estado 'table-summary' y la tabla dentro del área de trabajo). Los colores de la tabla vienen de
+   InduxsoftTheme (office-claro / office-oscuro), que la parte ajusta en JS. */
+
+/* ---------- Elemento 'table-summary' de la barra de estado ---------- */
+.ox-tsum {
+  display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; color: var(--ox-text-2); font-variant-numeric: tabular-nums;
+  border-radius: var(--ox-radius); padding: 0 6px; outline: none; cursor: default;
+}
+.ox-tsum:hover { background: var(--ox-hover); }
+.ox-tsum:focus-visible { outline: 2px solid var(--ox-focus); outline-offset: -2px; }
+.ox-tsum.is-empty { padding: 0; }
+.ox-tsum.is-empty:hover { background: transparent; }
+.ox-tsum-part { white-space: nowrap; }
+.ox-tsum-val { color: var(--ox-text); }
+.ox-tsum-sep { color: var(--ox-text-3); }
+
+/* ---------- edit-table dentro de la app ---------- */
+.ox-app edit-table { font-variant-numeric: tabular-nums; }
+.ox-app edit-table:focus-within { outline: none; }
+html[data-ox-density="tactil"] .ox-tsum { gap: 10px; }

@@ -29,6 +29,8 @@ js/induxsoft.controls.schedule.js|webcomponents|src/js/induxsoft.controls.schedu
 js/induxsoft.controls.opcanva.js|webcomponents|src/js/induxsoft.controls.opcanva.js|1
 js/induxsoft.dialogs.js|webcomponents|src/js/induxsoft.dialogs.js|0
 css/induxsoft.base.css|webcomponents|src/css/induxsoft.base.css|0
+js/induxsoft.office.js|webcomponents|src/office/induxsoft.office.js|1
+css/induxsoft.office.css|webcomponents|src/office/induxsoft.office.css|1
 js/induxsoft.v12.ui.js|v12|src/_templates/sites/v12/js/induxsoft.v12.ui.js|1
 js/induxsoft.crudl.model.js|v12|src/_templates/sites/v12/js/induxsoft.crudl.model.js|1
 js/induxsoft.math.js|v12|src/_templates/sites/v12/js/induxsoft.math.js|1

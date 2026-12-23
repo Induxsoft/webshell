@@ -569,6 +569,7 @@
                 var n = parseInt(e.code.slice(5), 10);
                 if (n >= 1 && n <= 9 && Tabs.list[n - 1]) { e.preventDefault(); activate(Tabs.list[n - 1].id); }
             });
+            if (doc !== document && global.WebShellRibbon) global.WebShellRibbon.keys(doc);
         } catch (e) { }
     }
 

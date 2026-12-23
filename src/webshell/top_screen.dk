@@ -77,6 +77,10 @@ module "webShell"
     ref rtpys=from.json(v12_feedback_tpys)
     ref tpys=list.create_from_fields(rtpys)
     
+    // Cinta de opciones: ribbon.json de los paquetes instalados + la lista de acciones del rayito (_lib/ribbon.dk)
+    ribbon_data = "null"
+    if not(@isPrintView) { ribbon_data = webshell.ribbon.data(database) }
+
     url_user = ftext("/!/dbext/user/#<@@(@_USER,'$uid')>/")
 
     if @isPrintView && open_database { do dbr.close(database) }
@@ -88,7 +92,7 @@ module "webShell"
     {
         div(class="container-fluid")
         {
-            div(class="flex-grow-1 d-flex gap-2 align-items-center")
+            div(class="flex-grow-1 d-flex gap-2 align-items-center" id="nav_brand")
             {
                 a(href="/"){ img(src="#<webshell_logo>"){$""} }
                 small(class="text-logo"){$"#<webshell_title>"}
@@ -96,7 +100,7 @@ module "webShell"
             #!
             if not(@isPrintView) {
                 #$
-                a(href="/" class="btn btn-sm border-0 color-inherit #<d_none(webshell_hide_home)>" title="Inicio") {$"#<@ICON_HOUSE_DOOR>"}
+                a(href="/" class="btn btn-sm border-0 color-inherit #<d_none(webshell_hide_home)>" title="Inicio" id="btn_navbar_home") {$"#<@ICON_HOUSE_DOOR>"}
                 button(class="btn btn-sm border-0 color-inherit #<d_none(webshell_hide_actfnd)>" title="Acciones" id="btn_navbar_lightning") {$"#<@ICON_LIGHTNING>"}
                 div(class="btn-group #<d_none(webshell_hide_notif)>" id="dropdown-notis")
                 {
@@ -122,8 +126,8 @@ module "webShell"
                         #$
                     }
                 }
-                a(href="#<webshell_help_url>" target="_blank" class="btn btn-sm border-0 color-inherit #<d_none(webshell_hide_help)>" title="Ayuda") {$"#<@ICON_QUESTION>"}
-                div(class="d-flex align-items-center px-2 gap-2")
+                a(href="#<webshell_help_url>" target="_blank" class="btn btn-sm border-0 color-inherit #<d_none(webshell_hide_help)>" title="Ayuda" id="btn_navbar_help") {$"#<@ICON_QUESTION>"}
+                div(class="d-flex align-items-center px-2 gap-2" id="nav_user")
                 {
                     a(class="text-decoration-none text-white" href="javascript:top_screen.load('#<url_user>')" title="Mi usuario"){$"#<@@(@_USER,'$name')>"}
                     a(href="./?logout=true" class="color-inherit" title="Salir") {
@@ -320,6 +324,8 @@ module "webShell"
     if not(@isPrintView) {
         #$
         script(src="#<@JS_TABS>"){$""}
+        script(type="application/json" id="ws_ribbon_data"){$"#<ribbon_data>"}
+        script(src="#<@JS_RIBBON>"){$""}
     }
     #$
     script(src="#<@JS_TOP_SCREEN>"){$""}

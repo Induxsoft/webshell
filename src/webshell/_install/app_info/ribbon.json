@@ -1,0 +1,27 @@
+{
+  "tabs": [
+    {
+      "id": "app", "title": "Aplicación",
+      "groups": [
+        {
+          "id": "environment", "title": "Entorno", "order": 10,
+          "items": [
+            { "action": "XW20", "title": "Notificaciones", "icon": "notificacion" },
+            { "action": "XW40", "title": "Páginas de inicio", "icon": "inicio" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "home", "title": "Inicio", "order": 10,
+      "groups": [
+        {
+          "id": "collab", "title": "Colaboración", "order": 90,
+          "items": [
+            { "action": "XW30", "size": "large", "title": "Chat interno" }
+          ]
+        }
+      ]
+    }
+  ]
+}

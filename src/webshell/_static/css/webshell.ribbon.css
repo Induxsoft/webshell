@@ -1,0 +1,62 @@
+/*
+    webshell.ribbon.css: cinta de opciones del shell en pantalla ancha (la carga webshell.ribbon.js).
+    #ws_ribbon[data-color]: marca | suave | acento (variable webshell_ribbon_color).
+*/
+#ws_ribbon { grid-area: header; position: relative; z-index: 101; min-width: 0; }   /* sobre las páginas y sus divisores (100), bajo los diálogos y el rayito */
+body.ws-ribbon-menu #ws_ribbon { z-index: 10000; }   /* el menú Aplicación cubre toda la ventana */
+body.ws-ribbon #nav_main { display: none; }
+#ws_ribbon .ox-ribbon { padding-bottom: 6px; }
+
+/* ---------- Barra superior ---------- */
+#ws_ribbon[data-color="marca"] .ox-titlebar {
+    background: var(--ws-bar); color: var(--ws-bar-text);
+    --ox-text: var(--ws-bar-text); --ox-text-2: var(--ws-bar-text); --ox-icon: var(--ws-bar-text);
+    --ox-hover: color-mix(in srgb, var(--ws-bar-text) 18%, transparent);
+    --ox-pressed: color-mix(in srgb, var(--ws-bar-text) 28%, transparent);
+}
+#ws_ribbon[data-color="suave"] .ox-top { background: color-mix(in srgb, var(--ws-bar) 9%, var(--ox-bg)); }
+#ws_ribbon .ox-title { font-size: 13px; font-weight: 600; }
+/* El logotipo suele ser blanco: siempre va sobre el color de la marca */
+#ws_ribbon .ox-app-mark { width: 28px; height: 28px; cursor: pointer; background: var(--ws-bar); }
+#ws_ribbon .ox-titlebar-start > .btn,
+#ws_ribbon #btn_notis,
+#ws_ribbon #nav_user a {
+    display: inline-flex; align-items: center; gap: 6px; min-width: 32px; height: 30px; justify-content: center;
+    padding: 0 8px; margin: 0; border: 0; background: transparent; color: var(--ox-text) !important;
+    font: inherit; text-decoration: none; box-shadow: none;
+}
+#ws_ribbon .ox-titlebar-start > .btn.d-none, #ws_ribbon #dropdown-notis.d-none { display: none !important; }
+#ws_ribbon .ox-titlebar-start > .btn:hover, #ws_ribbon #btn_notis:hover, #ws_ribbon #nav_user a:hover { background: var(--ox-hover); }
+#ws_ribbon #nav_user { padding: 0 !important; gap: 0 !important; }
+
+/* ---------- Notificaciones ---------- */
+#ws_ribbon #dropdown-notis { position: relative; }
+#ws_ribbon #notis_container { left: 0; right: auto; top: 100%; z-index: 40; }
+#ws_ribbon #notis_num {
+    top: 0; right: 0; width: auto; min-width: 16px; height: 16px; padding: 0 3px; border: 0; border-radius: 8px !important;
+    font-size: 10px; line-height: 16px; text-align: center;
+}
+#ws_ribbon #notis_num small { font-size: inherit; line-height: inherit; }
+
+/* ---------- Línea de carga ---------- */
+#ws_ribbon > .loading { height: 3px; background: transparent; }
+#ws_ribbon > .loading::before { height: 3px; background: var(--ox-accent); }
+
+/* ---------- Pestañas de las páginas ---------- */
+body.ws-ribbon #webshell-grid-container { background: var(--ox-bg); }
+body.ws-ribbon #ws_tabbar { height: 34px; min-height: 34px; flex-basis: 34px; padding: 2px 8px 0; border-bottom-color: var(--ox-stroke); background: var(--ox-bg); color: var(--ox-text-2); }
+body.ws-ribbon #ws_tabbar .ws-tab { height: 32px; }
+body.ws-ribbon #ws_tabbar .ws-tab.ws-active { background: var(--ox-surface); color: var(--ox-text); border-color: var(--ox-stroke); }
+body.ws-ribbon #ws_tabbar .ws-tab.ws-active svg { color: var(--ox-accent); }
+
+/* ---------- Barra de estado sin color de marca (suave y acento) ---------- */
+.ws-statusbar.ws-sb-neutra { background: var(--ox-bg); color: var(--ox-text-2); border-top-color: var(--ox-stroke); }
+
+/* ---------- Acerca de ---------- */
+.ws-about { max-width: 560px; font-size: 14px; }
+.ws-about-brand { display: flex; align-items: center; gap: 14px; padding: 16px 20px; background: var(--ws-bar); color: var(--ws-bar-text); font-size: 22px; font-weight: 600; }
+.ws-about-brand img { height: 36px; width: auto; }
+.ws-about dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 24px; margin: 20px 0; }
+.ws-about dt { font-weight: 400; color: var(--ox-text-2); }
+.ws-about dd { margin: 0; overflow-wrap: anywhere; }
+.ws-about p { font-size: 13px; color: var(--ox-text-2); }
