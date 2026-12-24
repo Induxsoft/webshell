@@ -7,7 +7,8 @@
           "id": "environment", "title": "Entorno", "order": 10,
           "items": [
             { "action": "XW20", "title": "Notificaciones", "icon": "notificacion" },
-            { "action": "XW40", "title": "Páginas de inicio", "icon": "inicio" }
+            { "action": "XW40", "title": "Páginas de inicio", "icon": "inicio" },
+            { "action": "XW50", "title": "Asistentes de IAE", "icon": "ws-estrellas" }
           ]
         }
       ]

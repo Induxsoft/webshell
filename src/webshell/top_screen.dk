@@ -84,6 +84,19 @@ module "webShell"
 
     url_user = ftext("/!/dbext/user/#<@@(@_USER,'$uid')>/")
 
+    // Asistentes de IAE del usuario (webshell 1.5.0): una consulta; sin tablas o sin asistentes, la barra queda como siempre
+    ref asistentes = list.create()
+    if not(@isPrintView) { ref asistentes = webshell.asistentes.del_usuario(database, @@(@_USER,"#uid")) }
+    n_asistentes = list.count(asistentes)
+
+    // Ícono de un asistente en el menú: una imagen (dirección), o vacío para las estrellas
+    function asistente_icono(icono)
+    {
+        if icono == "" { return @ICON_ESTRELLAS }
+        if startswith(icono,"http") || startswith(icono,"/") { return "<img src='" + replace(replace(replace(icono,"'","%27"),"<","%3C"),">","%3E") + "' alt='' width='18' height='18'>" }
+        return ""
+    }
+
     if @isPrintView && open_database { do dbr.close(database) }
     
     #$
@@ -127,6 +140,58 @@ module "webShell"
                         #$
                     }
                 }
+                #!
+                // Asistentes de IAE: uno se abre directo; varios, en el menú «Mis asistentes»; ninguno, no hay botón
+                if n_asistentes == 1
+                {
+                    ref a1 = list.obj(asistentes, 0)
+                    #$
+                    button(type="button" class="btn btn-sm border-0 color-inherit" title="#<@@(a1,'$name')>" "aria-label"="#<@@(a1,'$name')>" id="ws_asistentes" "data-ws-url"="#<replace(@ASIST_URL_ABRIR,'@guid',@@(a1,'$sys_guid'))>" "data-ws-title"="#<@@(a1,'$name')>" onclick="WebShellAsistentes.abrir(this)") {$"#<@ICON_ESTRELLAS>"}
+                    #!
+                }
+                if n_asistentes > 1
+                {
+                    #$
+                    div(class="btn-group" id="ws_asistentes")
+                    {
+                        button(type="button" class="btn btn-sm border-0 color-inherit" title="Mis asistentes" "aria-label"="Mis asistentes" id="btn_asistentes" "data-bs-toggle"="dropdown" "aria-expanded"="false") {$"#<@ICON_ESTRELLAS>"}
+                        ul(class="dropdown-menu dropdown-menu-end ws-asist-menu" id="asistentes_menu" "aria-labelledby"="btn_asistentes")
+                        {
+                            li
+                            {
+                                h6(class="dropdown-header"){"Mis asistentes"}
+                            }
+                            #!
+                            for ia = 0; ia < n_asistentes
+                            {
+                                ref ai = list.obj(asistentes, ia)
+                                icono_ai = asistente_icono(@@(ai,"$icon"))
+                                texto_ai = ifstr(icono_ai == "", @@(ai,"$icon"), "")
+                                #$
+                                li
+                                {
+                                    button(type="button" class="dropdown-item ws-asist-item" "data-ws-url"="#<replace(@ASIST_URL_ABRIR,'@guid',@@(ai,'$sys_guid'))>" "data-ws-title"="#<@@(ai,'$name')>" onclick="WebShellAsistentes.abrir(this)")
+                                    {
+                                        span(class="ws-asist-ico")
+                                        {
+                                            $"#<icono_ai>"
+                                            "#<texto_ai>"
+                                        }
+                                        span(class="ws-asist-txt")
+                                        {
+                                            span(class="ws-asist-nom"){"#<@@(ai,'$name')>"}
+                                            small(class="ws-asist-des"){"#<@@(ai,'$description')>"}
+                                        }
+                                    }
+                                }
+                                #!
+                            }
+                            #$
+                        }
+                    }
+                    #!
+                }
+                #$
                 a(href="#<webshell_help_url>" target="_blank" class="btn btn-sm border-0 color-inherit #<d_none(webshell_hide_help)>" title="Ayuda" id="btn_navbar_help") {$"#<@ICON_QUESTION>"}
                 div(class="d-flex align-items-center px-2 gap-2" id="nav_user")
                 {
@@ -330,6 +395,23 @@ module "webShell"
     }
     #$
     script(src="#<@JS_TOP_SCREEN>"){$""}
+    #!
+    // Asistentes de IAE: abren su página en una pestaña del entorno (si ya está abierta, pasa al frente) o en el marco
+    if n_asistentes > 0 {
+        #$
+        script(type="text/javascript")
+        {$'
+            window.WebShellAsistentes = {
+                abrir: function (el) {
+                    var url = el.getAttribute("data-ws-url"), t = el.getAttribute("data-ws-title");
+                    try { var b = document.getElementById("btn_asistentes"); if (b && window.bootstrap) { var dd = bootstrap.Dropdown.getInstance(b); if (dd) dd.hide(); } } catch (e) { }
+                    if (window.WebShellTabs && WebShellTabs.enabled) { WebShellTabs.open(url, { title: t }); return; }
+                    top_screen.load(url);
+                }
+            };
+        '}
+    }
+    #$
     script(src="#<@JS_STATUSBAR>"){$""}
     script(type="text/javascript")
     {$'

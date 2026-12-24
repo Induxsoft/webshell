@@ -13,6 +13,7 @@ module "index"
     #include "_lib/lib.dk"
     #include "_lib/ribbon.dk"
     #include "_lib/icons.dk"
+    #include "_lib/asistentes.dk"
 
     @_qname = @@(@http_context,"$session/idp/qname")
     if @_qname == "" {

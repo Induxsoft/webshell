@@ -1,0 +1,10 @@
+#include "dkli.dkh"
+#!
+module "webshell: punto de entrada de la gestión de asistentes de IAE (elementos de dkl-ddm)"
+{
+	// Lo incluye entry-point.dkl solo para /!/webshell/asistentes/: las demás rutas de webshell no pasan por aquí.
+	// Un solo archivo de _ddm/: asistentes.ddm incluye webshell.ddm (entidades y buscadores).
+	@base_path = "webshell"
+	@elem_models = "_ddm/asistentes.ddm"
+	#include "element.v12.entry.dkh"
+}

@@ -1,0 +1,11 @@
+/* Gestión de asistentes de IAE (webshell 1.5.0) */
+.ws-asist-seccion { margin: .9rem 0 .4rem; padding-bottom: .2rem; border-bottom: 1px solid var(--bs-border-color, #dee2e6); font-size: .9rem; font-weight: 600; }
+.ws-asist-tabla { max-height: 44vh; min-height: 9rem; overflow: auto; }
+.ws-asist-apagado { opacity: .45; pointer-events: none; }
+.ws-asist-estado { display: inline-block; min-width: 5.5em; padding: .05rem .5rem; border: 1px solid transparent; font-size: .8125rem; }
+.ws-asist-on { background: #d9f2e1; border-color: #95cfa8; color: #14532d; }
+.ws-asist-off { background: #eceff3; border-color: #c8cdd4; color: #495057; }
+[data-et-theme="oscuro"] .ws-asist-on { background: #133b24; border-color: #2f6b47; color: #c9f0d6; }
+[data-et-theme="oscuro"] .ws-asist-off { background: #2a2f36; border-color: #4a525c; color: #c7ccd3; }
+#v12NavBar .btn svg { vertical-align: -.125em; }
+body.ws-asist-ocupado { cursor: progress; }

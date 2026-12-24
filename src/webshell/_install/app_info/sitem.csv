@@ -16,3 +16,9 @@ XW32,Acceder a cualquier conversación,webshell.interchat
 XW33,Cerrar cualquier conversación,webshell.interchat
 XW34,Eliminar conversaciones,webshell.interchat
 XW35,Escribir en las conversaciones,webshell.interchat
+webshell.asistentes,Asistentes de IAE,webshell
+XW50,Gestión de asistentes de IAE,webshell.asistentes
+XW51,Agregar asistente de IAE,webshell.asistentes
+XW52,Editar asistente de IAE,webshell.asistentes
+XW53,Eliminar asistente de IAE,webshell.asistentes
+XW54,Abrir asistente de IAE desde la gestión,webshell.asistentes

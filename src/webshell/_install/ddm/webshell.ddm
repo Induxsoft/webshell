@@ -271,4 +271,34 @@ model "webshell"
         @"_blank" bool
         @"hidden" bool
     }
+
+    //* ======================================== [ ASISTENTES DE IAE ] (webshell 1.5.0)
+    // Grupo de usuarios: de dbext. Solo lo que usa la referencia, con el tipo del dueño (no se altera la tabla)
+    entity "usergroup" : "TableModel"
+    {
+        @"description" string(80) required
+    }
+    // Asistentes de IAE que compró el cliente: cada uno es un agente de agent.induxsoft.net
+    entity "webshell_assistant" : "TableModel"
+    {
+        @"name" string(80) required             // nombre en el menú
+        @"description" string(255)              // descripción en el menú
+        @"icon" string(1024)                    // dirección de una imagen; vacío = las estrellas de IA
+        @"agent_id" string(32) unique required  // id del agente (agent.induxsoft.net/chat/<agent_id>/)
+        @"everyone" bool                        // 1 = lo ven todos los usuarios
+        @"active" bool                          // 0 = no aparece en la barra
+        @"position" int                         // orden en el menú «Mis asistentes»
+    }
+    // Grupos de usuarios que ven un asistente (si no es para todos)
+    entity "webshell_assistant_group" : "TableModel"
+    {
+        @"assistant" ref:"webshell_assistant" required
+        @"usergroup" ref:"usergroup" required
+
+        index "ux_webshell_assistant_group" unique
+        {
+            field "assistant"
+            field "usergroup"
+        }
+    }
 }

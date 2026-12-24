@@ -12,3 +12,9 @@ XW31,"Crear tópicos de conversación","Crear topicos","","",0,"webshell.interch
 XW32,"Acceder a cualquier conversación","Acceder conversación","","",0,"webshell.interchat","DET08G",0,"action"
 XW33,"Cerrar cualquier conversación","Cerrar conversación","","",0,"webshell.interchat","DET08G",0,"action"
 XW34,"Eliminar conversaciones","Eliminar conversación","","",0,"webshell.interchat","DET08G",0,"action"
+
+XW50,Gestión de asistentes de IAE,Asistentes de IAE,,"/!/webshell/asistentes/",0,webshell.asistentes,DET0D6,0,shortcut
+XW51,Agregar asistente de IAE,Agregar,,"/!/webshell/asistentes/_new/",0,webshell.asistentes,DET0D6,0,action
+XW52,Editar asistente de IAE,Editar,,"/!/webshell/asistentes/@_src_context_item_id/",0,webshell.asistentes,DET0D6,1,action
+XW53,Eliminar asistente de IAE,Eliminar,,"javascript:asistentes.eliminar(`@_src_context_item_id`);",0,webshell.asistentes,DET0D6,1,action
+XW54,Abrir asistente de IAE desde la gestión,Abrir asistente,,"javascript:asistentes.abrir(`@_src_context_item_id`);",0,webshell.asistentes,DET0D6,1,action

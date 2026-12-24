@@ -1,0 +1,70 @@
+#include "dkli.dkh"
+#set "meta-xml-declaration" "<!DOCTYPE html>\r\n"
+#!
+module "Abrir un asistente de IAE: título y el chat a todo lo alto"
+{
+	// /!/webshell/asistente/<sys_guid>/ (entry-point.dkl). Solo pone el chat de agent.induxsoft.net en un iframe con la
+	// sesión de V12: ni lógica del chat ni otro mecanismo de identidad. Se abre si el asistente es del usuario (la misma
+	// consulta que llena el botón de la barra) o, cualquiera, si tiene el privilegio de abrirlo desde la gestión (XW54).
+	#include "functions.dkh"
+	#include "serialize.dkh"
+	#include "dbr.dkh"
+	#include "dbr.security.dkl"
+	#include "webshell/_lib/asistentes.dk"
+
+	ref db = @@(@http_context, "&session/idp/database")
+	guid = @@(@http_context, "$request/get/_entity_id")
+	ref l = webshell.asistentes.del_usuario(db, @@(@http_context, "#session/user/uid"))
+	ref a = webshell.asistentes.buscar(l, guid)
+	if isnull(a) && guid != ""
+	{
+		if dbr.security.isauth(db, "XW54") { ref a = webshell.asistentes.cualquiera(db, guid) }
+	}
+
+	titulo = "Asistente no disponible"
+	url = ""
+	if not(isnull(a))
+	{
+		titulo = @@(a, "$name")
+		url = replace(replace(@ASIST_CHAT_URL, "@agent_id", @@(a, "$agent_id")), "@sid", @@(@http_context, "$session/user/ids"))
+	}
+	if isnull(a) { @http_context<"response/headers/status">: 404 }
+
+	#$
+	html(lang="es-MX")
+	{
+		head
+		{
+			meta(charset="UTF-8")
+			meta(name="viewport" content="width=device-width, initial-scale=1.0")
+			title{$"#<titulo>"}
+			style
+			{$'
+				html, body { height: 100%; margin: 0; }
+				body { display: flex; flex-direction: column; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+				iframe { flex: 1 1 auto; width: 100%; border: 0; display: block; }
+				.ws-asist-nada { margin: auto; text-align: center; color: #6c757d; padding: 1rem; }
+			'}
+		}
+		body
+		{
+			#!
+			if url != ""
+			{
+				#$
+				iframe(id="ws_asistente" title="#<titulo>" src="#<url>" allow="clipboard-read; clipboard-write; microphone"){$""}
+				#!
+			}
+			if url == ""
+			{
+				#$
+				div(class="ws-asist-nada")
+				{
+					p{"Este asistente no está disponible para su usuario."}
+				}
+				#!
+			}
+			#$
+		}
+	}
+}

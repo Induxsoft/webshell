@@ -1,0 +1,11 @@
+[
+    {
+        "pattern": "/_program/",
+        "routes": [
+            {
+                "route": "/asistentes/",
+                "entity_type": "asistentes"
+            }
+        ]
+    }
+]

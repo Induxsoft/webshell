@@ -24,6 +24,19 @@ module "Controller configs"
 		include "webshell/print-view/print.dk"
 		return
 	}
+
+	// Asistentes de IAE (webshell 1.5.0). La gestión es un elemento de dkl-ddm con su propio punto de entrada, y la
+	// página que abre un asistente es una vista suelta. Las demás rutas siguen abajo, sin cambios.
+	if @@(@http_context,"$request/get/_program")=="asistentes"
+	{
+		include "webshell/asistentes/entrada.dk"
+		return
+	}
+	if @@(@http_context,"$request/get/_program")=="asistente"
+	{
+		include "webshell/asistente/abrir.dk"
+		return
+	}
 	
 	// Enmascaramiento de enrutamiento (Ejemplos)
 	// Definición de patrones de rutas con base en parámetros GET (request/get)

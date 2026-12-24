@@ -1,0 +1,8 @@
+#include "dkli.dkh"
+#!
+module "asistentes"
+{
+	do elem.crudl.bind("webshell.asistente")
+	@list_view = "list.dk"
+	@form_view = "form.dk"
+}

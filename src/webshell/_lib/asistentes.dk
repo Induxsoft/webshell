@@ -1,0 +1,62 @@
+#include "dkli.dkh"
+#!
+module "Asistentes de IAE del usuario (botón de la barra y página que abre un asistente)"
+{
+	// La dirección que responde hoy es https://agent.induxsoft.net/chat/<agent_id>/ (sin /chat/ da 404). La sesión
+	// va en user_sid, como en asistente-datos.html: con ella V12 identifica al usuario. context_id: el motor de IAE
+	// solo pide el mapa de V12 (dbext /!/dbext/ddm/map/) si viene uno.
+	@ASIST_CHAT_URL = "https://agent.induxsoft.net/chat/@agent_id/?user_sid=@sid&context_id=v12-datos"
+	@ASIST_URL_ABRIR = "/!/webshell/asistente/@guid/"
+
+	// Los del usuario: activos y (para todos, o de alguno de sus grupos), sin repetir, en el orden del menú. Una sola
+	// consulta. Si las tablas todavía no existen (webshell anterior a 1.5.0) o algo falla, devuelve la lista vacía.
+	webshell.asistentes.del_usuario::&db, iuser
+	{
+		ref l = list.create()
+		codeblock ""
+		{
+			new p
+			{
+				@"u": iuser
+			}
+			ref l = dbr.list(db, "SELECT a.sys_guid, a.name, ifnull(a.description,'') AS description, ifnull(a.icon,'') AS icon, a.agent_id FROM webshell_assistant a WHERE ifnull(a.active,0) = 1 AND ifnull(a.sys_deleted,0) = 0 AND (ifnull(a.everyone,0) = 1 OR EXISTS (SELECT 1 FROM webshell_assistant_group g INNER JOIN user_usergroup_ ug ON ug.`groups` = g.usergroup WHERE g.assistant = a.sys_pk AND ug.users = @u)) ORDER BY ifnull(a.position,0), a.name", p)
+			exception
+			{
+				do clear_exceptions()
+				ref l = list.create()
+			}
+		}
+		return l
+	}
+
+	// Uno de la lista por su sys_guid (nulo si no está)
+	webshell.asistentes.buscar::&l, guid
+	{
+		for i = 0; i < list.count(l)
+		{
+			ref a = list.obj(l, i)
+			if @@(a, "$sys_guid") == guid { return a }
+		}
+		return @null
+	}
+
+	// Cualquiera por su sys_guid, aunque no sea del usuario ni esté activo (para quien abre desde la gestión, XW54)
+	webshell.asistentes.cualquiera::&db, guid
+	{
+		ref a = @null
+		codeblock ""
+		{
+			new p
+			{
+				@"g": guid
+			}
+			ref a = dbr.rec(db, "SELECT sys_guid, name, ifnull(description,'') AS description, ifnull(icon,'') AS icon, agent_id FROM webshell_assistant WHERE sys_guid = @g AND ifnull(sys_deleted,0) = 0", p)
+			exception
+			{
+				do clear_exceptions()
+				ref a = @null
+			}
+		}
+		return a
+	}
+}

@@ -174,6 +174,7 @@
         var dark = d.documentElement.getAttribute('data-et-theme') === 'oscuro';
         var help = by('btn_navbar_help'), user = nav.querySelector('#nav_user a:first-child'), exit = nav.querySelector('#nav_user a[href*="logout="]');
 
+        InduxsoftOffice.icons.add('ws-estrellas', '<svg viewBox="0 0 16 16"><path fill="currentColor" d="M6.3 2.6C6.9 6.3 8 7.4 11.7 8 8 8.6 6.9 9.7 6.3 13.4 5.7 9.7 4.6 8.6.9 8 4.6 7.4 5.7 6.3 6.3 2.6z"/><path fill="currentColor" d="M12.4.9c.3 1.7.8 2.2 2.5 2.5-1.7.3-2.2.8-2.5 2.5-.3-1.7-.8-2.2-2.5-2.5 1.7-.3 2.2-.8 2.5-2.5z"/><path fill="currentColor" d="M12.7 10.6c.25 1.4.65 1.8 2.05 2.05-1.4.25-1.8.65-2.05 2.05-.25-1.4-.65-1.8-2.05-2.05 1.4-.25 1.8-.65 2.05-2.05z"/></svg>');
         InduxsoftOffice.icons.add('ws-rayo', '<svg viewBox="0 0 20 20"><path fill="currentColor" d="M11.2 1.8 4 11.4h4.6l-1.3 6.8 7.7-10h-4.8z"/></svg>');
         paint(host, dark);
 
@@ -198,11 +199,12 @@
 
         // Los botones de siempre, junto al logotipo; el usuario y Salir, a la derecha
         var start = host.querySelector('.ox-titlebar-start'), end = host.querySelector('.ox-titlebar-end');
-        ['btn_navbar_home', 'btn_navbar_lightning', 'dropdown-notis', 'btn_navbar_help'].forEach(function (id) { if (by(id)) start.appendChild(by(id)); });
+        ['btn_navbar_home', 'btn_navbar_lightning', 'dropdown-notis', 'ws_asistentes', 'btn_navbar_help'].forEach(function (id) { if (by(id)) start.appendChild(by(id)); });
         end.appendChild(by('nav_user'));
         redraw(by('btn_navbar_home'), 'inicio');
         redraw(by('btn_navbar_lightning'), 'ws-rayo');
         redraw(by('btn_notis'), 'notificacion');
+        redraw(by('ws_asistentes'), 'ws-estrellas');
         redraw(help, 'ayuda');
         redraw(exit, 'cerrar');
         exit.append('Salir');

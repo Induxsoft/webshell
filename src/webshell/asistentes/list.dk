@@ -1,0 +1,102 @@
+#include "dkli.dkh"
+#!
+module "Lista «Gestión de asistentes de IAE»"
+{
+	#include "webshell/asistentes/vistas.dk"
+	do @context.begin(@crud_context)
+	do asist.titulo("Gestión de asistentes de IAE")
+
+	// «Visible para»: los grupos de cada asistente separados por coma, o «Todos los usuarios». Una consulta para la página
+	ref filas = ifnull(@("&./items"), list.create())
+	ref grupos = record.create()
+	ref lg = dbr.list(@("&database"), "SELECT ag.assistant AS a, GROUP_CONCAT(g.description ORDER BY g.description SEPARATOR ', ') AS d FROM webshell_assistant_group ag INNER JOIN usergroup g ON g.sys_pk = ag.usergroup GROUP BY ag.assistant", @null)
+	for i = 0; i < list.count(lg)
+	{
+		ref x = list.obj(lg, i)
+		grupos<str(@@(x, "#a"))>: @@(x, "$d")
+	}
+	for i = 0; i < list.count(filas)
+	{
+		ref f = list.obj(filas, i)
+		k = str(@@(f, "#sys_pk"))
+		visible = ifstr(field.exist(grupos, k), field.dstr(grupos, k, ""), "Sin grupos")
+		if parse.bool(asist.valor(f, "everyone")) { visible = "Todos los usuarios" }
+		f<"visible">: visible
+		activo = parse.bool(asist.valor(f, "active"))
+		f<"estado">: ifstr(activo, "Activo", "Inactivo")
+		f<"estado_cls">: ifstr(activo, "ws-asist-on", "ws-asist-off")
+	}
+
+	new tabla
+	{
+		@"datatable*": filas
+		@"column-chooser": @true
+		@"design-key": "webshell.asistentes.list"
+		member @"columns"
+		{
+			member @"name"
+			{
+				@"caption": "Nombre"
+			}
+			member @"agent_id"
+			{
+				@"caption": "Id del agente"
+				@"width": "20em"
+			}
+			member @"visible"
+			{
+				@"caption": "Visible para"
+			}
+			member @"estado"
+			{
+				@"caption": "Estado"
+				@"align": "center"
+				@"width": "8em"
+				@"template": ftext('<span class="ws-asist-estado ${DataRow.estado_cls}">${DataRow.estado}</span>')
+			}
+		}
+	}
+	if @("#./total") > list.count(filas) { tabla<"table_footer">: "Se muestran los primeros # registros: use la búsqueda." }
+
+	det = asist.det()
+	new barra
+	{
+		@"title": "Gestión de asistentes de IAE"
+		@"buttons*": @null
+		@"urlexit": "/"
+		@"main": "XW51,XW52,XW53,XW54"
+		@"actions*": asist.acciones(det, "action", 0, "XW50")
+		@"reports*": asist.acciones(det, "report", 0, "")
+		@"jscurrentcontext": "asistentes.actual"
+	}
+	campo = "f.name|agent_id|description__like"
+
+	#$ div(class="container-fluid v12-list-view" id="view")
+	{
+		link(href="#<@CSS_ASISTENTES>" rel="stylesheet")
+		section(id="top_area")
+		{
+			#! do uie.printV12FormBar(barra)
+			do asist.mensaje()
+			#$
+			form(action="./" method="GET" id="form_filter" class="mb-1")
+			{
+				div(class="d-flex align-items-center gap-2 w-100 py-1")
+				{
+					div(class="flex-grow-1")
+					{
+						"filter-text"(id="fil_texto" "text-field"="#<campo>" placeholder="Buscar por nombre, descripción o id del agente ..." form="#form_filter" value="#<field.dstr(@('&parameters'),campo,'')>" "auto-submit"="true" class="w-100"){$""}
+					}
+				}
+			}
+		}
+		section(id="work_area")
+		{
+			#! do uie.dbeditable(tabla, "tbl_asistentes")
+			#$
+		}
+		script(src="#<@JS_ASISTENTES>"){$""}
+		script{$'asistentes.lista("tbl_asistentes", "#<@ASIST_BASE>");'}
+	}
+	#! do @context.end()
+}

@@ -1,0 +1,147 @@
+#include "dkli.dkh"
+#!
+module "Formulario de un asistente de IAE"
+{
+	#include "webshell/asistentes/vistas.dk"
+	do @context.begin(@crud_context)
+
+	ref doc = ifnull(@("&output"), record.create())
+	@nuevo = @("$parameters/_entity_id") == "_new"
+	@puede_guardar = asist.puede(ifstr(@nuevo, "XW51", "XW52"))
+	@puede_abrir = not(@nuevo) && asist.puede("XW54")
+	titulo = ifstr(@nuevo, "Nuevo asistente de IAE", asist.valor(doc, "name"))
+	do asist.titulo(titulo)
+
+	// Uno nuevo empieza en «Solo estos grupos» (el elemento declara everyone = 0 y active = 1 por omisión)
+	todos = parse.bool(asist.valor(doc, "everyone"))
+	activo = parse.bool(asist.valor(doc, "active"))
+
+	// Los grupos que lo ven, con el número de usuarios de cada uno
+	ref filas = list.create()
+	if field.exist(doc, "grupos") { ref filas = ifnull(@@(doc, "&grupos"), list.create()) }
+	ref usuarios = asist.usuarios_por_grupo()
+	for i = 0; i < list.count(filas)
+	{
+		ref g = @@(list.obj(filas, i), "&grupo")
+		if not(isnull(g)) { g<"usuarios">: field.dnum(usuarios, str(@@(g, "#sys_pk")), 0) }
+	}
+
+	botones::
+	{
+		if @puede_guardar
+		{
+			#$ button(type="button" class="#<@BTN>" title="Guardar" onclick="asistentes.guardar()"){$"#<@ICON_SAVE> Guardar"}
+			#!
+		}
+		if @puede_abrir
+		{
+			#$ button(type="button" class="#<@BTN>" title="Abrir asistente" onclick="asistentes.abrir()"){$"#<@ICON_ESTRELLAS> Abrir asistente"}
+			#!
+		}
+	}
+	point pinta_botones to botones
+
+	new barra
+	{
+		@"title": titulo
+		@"buttons*": pinta_botones
+		@"urlexit": @ASIST_BASE
+		@"actions*": asist.acciones(asist.det(), "action", ifstr(@nuevo, 1, 2), "XW50,XW51,XW52,XW54")
+		@"jscurrentcontext": "asistentes.actual"
+		member @"hidden"
+		{
+			@"copy": @true
+			@"csv": @true
+			@"print": @true
+		}
+	}
+
+	#$ div(class="container-lg" id="view")
+	{
+		link(href="#<@CSS_ASISTENTES>" rel="stylesheet")
+		section(id="top_area")
+		{
+			#! do uie.printV12FormBar(barra)
+			do asist.mensaje()
+			#$
+		}
+		form(id="ws_asist_form" autocomplete="off" "data-el-element"="webshell.asistente" "data-el-id"="#<asist.valor(doc,'sys_pk')>" "data-asist-base"="#<@ASIST_BASE>" "data-asist-guid"="#<asist.valor(doc,'sys_guid')>")
+		{
+			input(type="hidden" name="sys_recver" value="#<asist.valor(doc,'sys_recver')>")
+			div(class="row gx-2")
+			{
+				div(class="col-md-6")
+				{
+					label(class="form-label fw-bold" "for"="txt_name"){$"Nombre:"}
+					input(class="form-control form-control-sm rounded-0" type="text" name="name" id="txt_name" value="#<asist.valor(doc,'name')>" maxlength="80" required="")
+				}
+				div(class="col-md-6")
+				{
+					label(class="form-label fw-bold" "for"="txt_agent_id"){$"Id del agente:"}
+					input(class="form-control form-control-sm rounded-0 font-monospace" type="text" name="agent_id" id="txt_agent_id" value="#<asist.valor(doc,'agent_id')>" maxlength="32" required="" placeholder="32 caracteres, de agent.induxsoft.net" spellcheck="false")
+				}
+				div(class="col-12")
+				{
+					label(class="form-label" "for"="txt_description"){$"Descripción en el menú:"}
+					input(class="form-control form-control-sm rounded-0" type="text" name="description" id="txt_description" value="#<asist.valor(doc,'description')>" maxlength="255")
+				}
+				div(class="col-md-8")
+				{
+					label(class="form-label" "for"="txt_icon"){$"Ícono (dirección de una imagen; vacío: las estrellas de IA):"}
+					input(class="form-control form-control-sm rounded-0" type="text" name="icon" id="txt_icon" value="#<asist.valor(doc,'icon')>" maxlength="1024" placeholder="https://…/icono.svg")
+				}
+				div(class="col-md-2 col-6")
+				{
+					label(class="form-label" "for"="txt_position"){$"Orden en el menú:"}
+					input(class="form-control form-control-sm rounded-0 text-end" type="number" name="position" id="txt_position" value="#<asist.valor(doc,'position')>" step="1")
+				}
+				div(class="col-md-2 col-6 d-flex align-items-end")
+				{
+					div(class="form-check mb-1")
+					{
+						input(class="form-check-input" type="checkbox" id="chk_active" "#<ifstr(activo,'checked','')>"="")
+						label(class="form-check-label" "for"="chk_active"){$"Activo"}
+					}
+				}
+			}
+			h6(class="ws-asist-seccion"){$"Visible para"}
+			div(class="d-flex flex-wrap gap-3 mb-2" role="radiogroup" "aria-label"="Visible para")
+			{
+				div(class="form-check")
+				{
+					input(class="form-check-input" type="radio" name="ws_visible" id="rad_todos" value="1" "#<ifstr(todos,'checked','')>"="")
+					label(class="form-check-label" "for"="rad_todos"){$"Todos los usuarios"}
+				}
+				div(class="form-check")
+				{
+					input(class="form-check-input" type="radio" name="ws_visible" id="rad_grupos" value="0" "#<ifstr(todos,'','checked')>"="")
+					label(class="form-check-label" "for"="rad_grupos"){$"Solo estos grupos"}
+				}
+			}
+			div(id="ws_asist_grupos" class="#<ifstr(todos,'ws-asist-apagado','')>")
+			{
+				label(class="form-label"){$"Grupos que lo ven:"}
+				div(class="ws-asist-tabla")
+				{
+					"edit-table"(id="et_grupos" name="grupos" data="#<to.json(filas)>" style="width:100%;" "html-encode"="true" "auto-confirm"="true" "row-height"="1.2rem" "design-key"="webshell/asistentes/grupos"
+						"row-add-text"="Agregar" "row-delete-text"="Quitar" "row-buttons-hint"="Busque el grupo por su clave o su descripción."
+						"control-styles"="tr th { font-size:.9rem; font-weight:var(--et-header-weight, var(--et-t-header-weight, 500)) !important; white-space:nowrap; } tr td { font-size:.8rem; } #__table_input { font-size:unset !important; }")
+					{
+						"edit-thead"
+						{
+							"edit-tr"
+							{
+								"edit-th"(type="Lookup" field="grupo.groupid" minwidth="8rem" columns="groupid,description,usuarios" colcaptions="Clave,Descripción,Usuarios" "box-title-text"="Grupo de usuarios"){$"Grupo"}
+								"edit-th"(type="NoEditable" field="grupo.description" minwidth="14rem"){$"Descripción"}
+								"edit-th"(type="NoEditable" field="grupo.usuarios" textalign="end" width="7rem"){$"Usuarios"}
+							}
+						}
+					}
+				}
+			}
+		}
+		script(src="#<@ASIST_BASE>?_view=client.js"){$""}
+		script(src="#<@JS_ASISTENTES>"){$""}
+	}
+	#! do @context.end()
+}

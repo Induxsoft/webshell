@@ -1,0 +1,44 @@
+#include "ddm.dkh"
+#include "element.dkh"
+// webshell, gestión de asistentes de IAE (grupo de operación). Se carga solo: incluye webshell.ddm (entidades y buscadores).
+// Sin ganchos: todo se declara.
+model "webshell: asistentes de IAE"
+{
+	#include "webshell.ddm"
+
+	element "webshell.asistente" of "webshell_assistant" title "Asistentes de IAE"
+	{
+		note "Asistentes de IAE (agentes de agent.induxsoft.net) que compró la organización: nombre y descripción del menú, id del agente, ícono, orden, si está activo y quién lo ve (todos los usuarios o solo los grupos indicados). Cada usuario abre los suyos desde el botón de estrellas de la barra del entorno. Alta, cambio y baja cambian datos; la lista y la lectura solo consultan."
+		key "agent_id"
+		collection "grupos" : "webshell_assistant_group" by @"assistant"
+		{
+			@"usergroup" as "grupo" : "groupid, description"
+			{
+				key "groupid"
+			}
+		}
+		virtual "num_grupos" int = "count(grupos)"
+		default "everyone" = "0"
+		default "active" = "1"
+		default "position" = "0"
+		order "position, name"
+		operation "list" action "XW50"
+		operation "read" action "XW50"
+		operation "create" action "XW51"
+		{
+			require "name" message "Falta el nombre del asistente"
+			require "agent_id" message "Falta el id del agente"
+			check "everyone = 1 or count(grupos) > 0" message "Indique al menos un grupo que lo vea, o márquelo como visible para todos los usuarios"
+		}
+		operation "update" action "XW52"
+		{
+			require "name" message "Falta el nombre del asistente"
+			require "agent_id" message "Falta el id del agente"
+			check "everyone = 1 or count(grupos) > 0" message "Indique al menos un grupo que lo vea, o márquelo como visible para todos los usuarios"
+		}
+		operation "delete" action "XW53"
+		{
+			confirm "¿Eliminar el asistente? Sus usuarios dejarán de verlo en la barra."
+		}
+	}
+}

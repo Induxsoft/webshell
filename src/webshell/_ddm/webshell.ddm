@@ -1,0 +1,30 @@
+#include "ddm.dkh"
+#include "element.dkh"
+// webshell, lo común de los DDM de consulta (_ddm/): las entidades que instala el paquete (_install/ddm/webshell.ddm),
+// las tablas de dbext que se leen y los buscadores. No se instala.
+model "webshell: común"
+{
+	#include "../_install/ddm/webshell.ddm"
+
+	// Grupos de usuarios y sus miembros: de dbext. Solo se leen (aquí no se instala nada)
+	entity "usergroup" : "TableModel"
+	{
+		@"groupid" string(32) unique
+	}
+	entity "user_usergroup_" : "TableModel"
+	{
+		@"groups" ref:"usergroup" required
+		@"users" ref:"tuser" required
+	}
+
+	//* ======================================== [ BUSCADORES ]
+	element "webshell.sel_grupo" of "usergroup" readonly title "Buscador de grupos de usuarios"
+	{
+		note "Grupos de usuarios de V12 (clave, descripción y cuántos usuarios tiene cada uno). Solo consulta; sin acción: lo usa la captura de los grupos que ven un asistente."
+		key "groupid"
+		collection "miembros" : "user_usergroup_" by @"groups"
+		virtual "usuarios" int = "count(miembros)"
+		where "ifnull(sys_deleted, 0) = 0"
+		order "description"
+	}
+}

@@ -3,3 +3,4 @@
 "DET08F","Configuración de página de inicio","webshell_fpage","/!/webshell/cfgfpage/@_entity_id/"
 "FFFFFE","Sistema de información de esta organización","",""
 "DET08G","Chat internas","interchat_topic",""
+"DET0D6","Asistente de IAE","webshell_assistant","/!/webshell/asistentes/@_entity_id/"

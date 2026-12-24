@@ -60,3 +60,13 @@ body.ws-ribbon #ws_tabbar .ws-tab.ws-active svg { color: var(--ox-accent); }
 .ws-about dt { font-weight: 400; color: var(--ox-text-2); }
 .ws-about dd { margin: 0; overflow-wrap: anywhere; }
 .ws-about p { font-size: 13px; color: var(--ox-text-2); }
+
+/* ---------- Asistentes de IAE (webshell 1.5.0) ---------- */
+#ws_ribbon #btn_asistentes {
+    display: inline-flex; align-items: center; gap: 6px; min-width: 32px; height: 30px; justify-content: center;
+    padding: 0 8px; margin: 0; border: 0; background: transparent; color: var(--ox-text) !important;
+    font: inherit; text-decoration: none; box-shadow: none;
+}
+#ws_ribbon #btn_asistentes:hover { background: var(--ox-hover); }
+#ws_ribbon #ws_asistentes.btn-group { position: relative; }
+#ws_ribbon #asistentes_menu { left: 0; right: auto; top: 100%; z-index: 40; }

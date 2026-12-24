@@ -613,3 +613,24 @@ body {
     .ws-sb-key[data-state="off"] { opacity: .45; }
     .ws-sb-key[data-state="on"] { opacity: 1; font-weight: 700; }
 }
+
+/* ASISTENTES DE IAE (webshell 1.5.0): menú «Mis asistentes», anclado como el de notificaciones */
+#ws_asistentes.btn-group {
+    position: static;
+}
+#asistentes_menu {
+    position: absolute;
+    top: 100%;
+    right: .5rem;
+    left: auto;
+    width: 20rem;
+    max-width: calc(100vw - 1rem);
+    max-height: calc(100vh - 7rem);
+    overflow-y: auto;
+}
+.ws-asist-item { display: flex; align-items: flex-start; gap: .6rem; padding-top: .45rem; padding-bottom: .45rem; white-space: normal; }
+.ws-asist-ico { flex: 0 0 22px; display: inline-flex; align-items: center; justify-content: center; height: 22px; color: var(--ox-accent, #0d6efd); font-size: 1rem; }
+.ws-asist-ico img { width: 18px; height: 18px; object-fit: contain; }
+.ws-asist-txt { display: flex; flex-direction: column; min-width: 0; }
+.ws-asist-nom { font-weight: 500; }
+.ws-asist-des { color: var(--bs-secondary-color, #6c757d); line-height: 1.25; }
