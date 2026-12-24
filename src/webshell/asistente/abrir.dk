@@ -14,7 +14,7 @@ module "Abrir un asistente de IAE: título y el chat a todo lo alto"
 
 	ref db = @@(@http_context, "&session/idp/database")
 	guid = @@(@http_context, "$request/get/_entity_id")
-	ref l = webshell.asistentes.del_usuario(db, @@(@http_context, "#session/user/uid"))
+	ref l = webshell.asistentes.del_usuario(db, @@(@http_context, "$session/user/uid"))
 	ref a = webshell.asistentes.buscar(l, guid)
 	if isnull(a) && guid != ""
 	{

@@ -15,6 +15,9 @@ module "Formulario de un asistente de IAE"
 	// Uno nuevo empieza en «Solo estos grupos» (el elemento declara everyone = 0 y active = 1 por omisión)
 	todos = parse.bool(asist.valor(doc, "everyone"))
 	activo = parse.bool(asist.valor(doc, "active"))
+	// dkl-ddm 1.9.0: en blank los campos numéricos (y bool) ya vienen en 0 y el default no se aplica (sí al crear sin el
+	// campo). Uno nuevo se muestra activo, como lo declara el elemento.
+	if @nuevo { activo = @true }
 
 	// Los grupos que lo ven, con el número de usuarios de cada uno
 	ref filas = list.create()

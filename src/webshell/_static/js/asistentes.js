@@ -16,11 +16,13 @@
 	const form = () => $('ws_asist_form');
 	const vacio = (v) => v === null || v === undefined || String(v).trim() === '';
 	let ocupado = false;
+	// Renglones de grupos guardados: clave del grupo -> sys_pk del renglón (se leen al cargar el formulario)
+	const guardados = {};
 
 	function textoError(e) {
 		const m = String((e && e.message) || 'No se pudo completar la operación.');
 		if (e && MENSAJES[e.code]) return MENSAJES[e.code];
-		if (/duplicate entry/i.test(m)) return MENSAJES[212];
+		if (/duplicate entry/i.test(m)) return /ux_webshell_assistant_group/.test(m) ? 'Ese grupo ya está en la lista de los que lo ven.' : MENSAJES[212];
 		const ref = m.match(/^La referencia '([^']+)' no se encontró por su clave/);
 		if (ref) return 'No se encontró el grupo que capturó (' + ref[1].replace(/^grupos\[(\d+)\].*$/, (x, i) => 'renglón ' + (Number(i) + 1)) + ').';
 		return m.replace(/^\{\d+\}\s*/, '');
@@ -64,11 +66,20 @@
 			active: $('chk_active').checked ? 1 : 0,
 			everyone: $('rad_todos').checked ? 1 : 0
 		};
+		// Grupos: sin repetir. Un grupo que ya estaba guardado viaja con el sys_pk de su renglón (aunque se haya quitado y
+		// vuelto a agregar): el motor empareja los renglones por su llave y así no intenta insertarlo otra vez.
 		const t = $('et_grupos');
 		const vistos = {};
-		datos.grupos = (t && t.FormRows ? t.FormRows : []).map((r) => (r.grupo && !vacio(r.grupo.groupid)) ? String(r.grupo.groupid).trim() : '')
-			.filter((g) => g !== '' && !vistos[g] && (vistos[g] = 1))
-			.map((g) => ({ grupo: { groupid: g } }));
+		datos.grupos = [];
+		(t && t.FormRows ? t.FormRows : []).forEach((r) => {
+			const g = (r.grupo && !vacio(r.grupo.groupid)) ? String(r.grupo.groupid).trim() : '';
+			if (g === '' || vistos[g]) return;
+			vistos[g] = 1;
+			const fila = { grupo: { groupid: g } };
+			const pk = guardados[g.toLowerCase()];
+			if (pk) fila.sys_pk = pk;
+			datos.grupos.push(fila);
+		});
 		return datos;
 	}
 
@@ -157,6 +168,7 @@
 		if (a) { sessionStorage.removeItem('ws_asist_aviso'); setTimeout(() => { try { Induxsoft.dialog.toast(a, { type: 'success' }); } catch (x) { } }, 50); }
 		const f = form();
 		if (f) {
+			try { JSON.parse($('et_grupos').getAttribute('data') || '[]').forEach((r) => { if (r.sys_pk && r.grupo && r.grupo.groupid) guardados[String(r.grupo.groupid).toLowerCase()] = r.sys_pk; }); } catch (x) { }
 			f.addEventListener('submit', (ev) => { ev.preventDefault(); guardar(); });
 			['rad_todos', 'rad_grupos'].forEach((id) => $(id).addEventListener('change', visible));
 		}

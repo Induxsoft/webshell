@@ -8,18 +8,18 @@ module "Asistentes de IAE del usuario (botón de la barra y página que abre un 
 	@ASIST_CHAT_URL = "https://agent.induxsoft.net/chat/@agent_id/?user_sid=@sid&context_id=v12-datos"
 	@ASIST_URL_ABRIR = "/!/webshell/asistente/@guid/"
 
-	// Los del usuario: activos y (para todos, o de alguno de sus grupos), sin repetir, en el orden del menú. Una sola
+	// Los del usuario (uid: tuser.userid, el de session/user/uid): activos y (para todos, o de alguno de sus grupos), sin repetir, en el orden del menú. Una sola
 	// consulta. Si las tablas todavía no existen (webshell anterior a 1.5.0) o algo falla, devuelve la lista vacía.
-	webshell.asistentes.del_usuario::&db, iuser
+	webshell.asistentes.del_usuario::&db, uid
 	{
 		ref l = list.create()
 		codeblock ""
 		{
 			new p
 			{
-				@"u": iuser
+				@"u": uid
 			}
-			ref l = dbr.list(db, "SELECT a.sys_guid, a.name, ifnull(a.description,'') AS description, ifnull(a.icon,'') AS icon, a.agent_id FROM webshell_assistant a WHERE ifnull(a.active,0) = 1 AND ifnull(a.sys_deleted,0) = 0 AND (ifnull(a.everyone,0) = 1 OR EXISTS (SELECT 1 FROM webshell_assistant_group g INNER JOIN user_usergroup_ ug ON ug.`groups` = g.usergroup WHERE g.assistant = a.sys_pk AND ug.users = @u)) ORDER BY ifnull(a.position,0), a.name", p)
+			ref l = dbr.list(db, "SELECT a.sys_guid, a.name, ifnull(a.description,'') AS description, ifnull(a.icon,'') AS icon, a.agent_id FROM webshell_assistant a WHERE ifnull(a.active,0) = 1 AND ifnull(a.sys_deleted,0) = 0 AND (ifnull(a.everyone,0) = 1 OR EXISTS (SELECT 1 FROM webshell_assistant_group g INNER JOIN user_usergroup_ ug ON ug.`groups` = g.usergroup INNER JOIN tuser t ON t.sys_pk = ug.users WHERE g.assistant = a.sys_pk AND t.userid = @u)) ORDER BY ifnull(a.position,0), a.name", p)
 			exception
 			{
 				do clear_exceptions()

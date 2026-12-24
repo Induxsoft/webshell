@@ -86,7 +86,7 @@ module "webShell"
 
     // Asistentes de IAE del usuario (webshell 1.5.0): una consulta; sin tablas o sin asistentes, la barra queda como siempre
     ref asistentes = list.create()
-    if not(@isPrintView) { ref asistentes = webshell.asistentes.del_usuario(database, @@(@_USER,"#uid")) }
+    if not(@isPrintView) { ref asistentes = webshell.asistentes.del_usuario(database, @@(@_USER,"$uid")) }
     n_asistentes = list.count(asistentes)
 
     // Ícono de un asistente en el menú: una imagen (dirección), o vacío para las estrellas
