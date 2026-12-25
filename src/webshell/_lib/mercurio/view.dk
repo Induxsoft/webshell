@@ -421,9 +421,22 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		ctx = "vista.json." + kind
 		if kind == "list"
 		{
-			do mview.__known(k, ctx, "columns,search,filters,group_by,group_panel,column_chooser,main,exclude,exit,hidden,footer,print_title,container,cards,design_key", errs)
+			do mview.__known(k, ctx, "columns,buttons,search,filters,group_by,group_panel,column_chooser,main,exclude,exit,hidden,footer,print_title,container,cards,design_key", errs)
 			if not(mview.has(k, "columns")) { do mview.__err(errs, ctx, "missing 'columns'") }
 			else { do mview.__fields(@@(k, "&columns"), ctx + ".columns", E, errs, "field,caption,width,minwidth,align,format,thousandssep,decs,summary,pill,const,fixed,hidden") }
+			if mview.has(k, "buttons")
+			{
+				ref bl = @@(k, "&buttons")
+				for i = 0; i < list.count(bl)
+				{
+					ref btn = list.obj(bl, i)
+					cb = ctx + ".buttons[" + str(i) + "]"
+					do mview.__known(btn, cb, "caption,title,href,op", errs)
+					if mview.opt(btn, "caption", "") == "" || mview.opt(btn, "href", "") == "" { do mview.__err(errs, cb, "needs 'caption' and 'href'") }
+					bo = mview.opt(btn, "op", "")
+					if bo != "" && not(mview.has(@@(E, "&operations"), bo)) { do mview.__err(errs, cb, "operation '" + bo + "' is not declared by element '" + @elem_name + "'") }
+				}
+			}
 			ref bus = split(mview.opt(k, "search", ""), "|")
 			for i = 0; i < list.count(bus)
 			{
@@ -504,6 +517,37 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			if not(mview.can(a)) { excluir = excluir + "," + a }
 		}
 		return uie.deleteItems(l, excluir)
+	}
+
+	// Agregar, Editar y Eliminar de un elemento sin DET, con la forma de las acciones del DET: las operaciones que declara
+	// y, si piden acción (privilegio), solo las que el usuario tiene. Las que no piden acción se muestran siempre.
+	mview.op_actions::&E, excluir
+	{
+		ref l = list.create()
+		ref ops = list.of("create", "update", "delete")
+		ref txt = list.of("Agregar", "Editar", "Eliminar")
+		ref url = list.of("./_new/", "./@_src_context_item_id/", "javascript:InduxsoftCrudlModel.Delete(@_src_context_item_id);")
+		for i = 0; i < list.count(ops)
+		{
+			op = list.str(ops, i)
+			if mview.has(@@(E, "&operations"), op) && not(isanyword(op, excluir))
+			{
+				if mview.can(mview.action(E, op))
+				{
+					new a
+					{
+						@"id": op
+						@"title": list.str(txt, i)
+						@"shorttitle": list.str(txt, i)
+						@"href": list.str(url, i)
+						@"itemtype": field.dstr(E, "title", @elem_name)
+						@"req_context_item_id": if(op == "create", 0, 1)
+					}
+					do list.add(l, a)
+				}
+			}
+		}
+		return l
 	}
 
 	// hidden de la barra a partir de una lista (send, copy, csv, print, refresh, exit, report, actions)

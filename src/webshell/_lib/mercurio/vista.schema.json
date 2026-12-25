@@ -205,6 +205,35 @@
           },
           "minItems": 1
         },
+        "buttons": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "caption",
+              "href"
+            ],
+            "properties": {
+              "caption": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string",
+                "description": "Tooltip. Default: the caption."
+              },
+              "href": {
+                "type": "string",
+                "description": "Address, absolute (/!/pack/entity/) or relative to the list."
+              },
+              "op": {
+                "type": "string",
+                "description": "Operation of the element: the button shows only if the user has its action. Without it, always."
+              }
+            }
+          },
+          "description": "Own buttons of the list, before the actions. The actions come from the DET; an element without DET gets Agregar, Editar and Eliminar from its create, update and delete operations (main and exclude then take those names)."
+        },
         "search": {
           "type": "string",
           "description": "Fields searched by the text box, joined by | (f.<a|b>__like)."

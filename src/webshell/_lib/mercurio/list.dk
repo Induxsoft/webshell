@@ -64,8 +64,41 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 	// Acciones: las del DET; las que el elemento no permite al usuario se quitan solas (mview.actions)
 	// Botones principales: los de vista.json; sin ellos, los tres primeros del DET (como uie.printV12FormBar)
 	main = mview.csv(L, "main")
-	ref acciones = mview.actions(det, "action", 0, mview.csv(L, "exclude"))
-	ref informes = mview.actions(det, "report", 0, "")
+	// Sin DET (elemento sin sys_app_item_type): Agregar, Editar y Eliminar salen de las operaciones del elemento
+	ref acciones = list.create()
+	ref informes = list.create()
+	if det == "" { ref acciones = mview.op_actions(E, mview.csv(L, "exclude")) }
+	else
+	{
+		ref acciones = mview.actions(det, "action", 0, mview.csv(L, "exclude"))
+		ref informes = mview.actions(det, "report", 0, "")
+	}
+
+	// Botones propios de la entidad (list.buttons): antes de las acciones, en el orden de vista.json
+	ref @mv_list_buttons = ifnull(@@(L, "&buttons"), list.create())
+	ref @mv_E = E
+	list_buttons::
+	{
+		for i = 0; i < list.count(@mv_list_buttons)
+		{
+			ref o = list.obj(@mv_list_buttons, i)
+			op = mview.opt(o, "op", "")
+			ve = @true
+			if op != "" { ve = mview.has(@@(@mv_E, "&operations"), op) && mview.can(mview.action(@mv_E, op)) }
+			if ve
+			{
+				cap = mview.opt(o, "caption", "")
+				#$ li{ a(class="#<@MV_BTN>" title="#<mview.opt(o,'title',cap)>" href="#<mview.opt(o,'href','./')>"){$"#<cap>"} }
+				#!
+			}
+		}
+	}
+	point pinta_list_buttons to list_buttons
+	if list.count(@mv_list_buttons) > 0 && main == ""
+	{
+		// Con botones propios la barra ya no elige sola las tres primeras acciones: se le dicen
+		for i = 0; i < list.count(acciones) && i < 3 { main = main + ifstr(i > 0, ",", "") + @@(list.obj(acciones, i), "$id") }
+	}
 
 	new barra
 	{
@@ -77,6 +110,7 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 		@"jscurrentcontext": "V12List.current"
 	}
 	if main != "" { barra<"main">: main }
+	if list.count(@mv_list_buttons) > 0 { barra<"buttons*">: pinta_list_buttons }
 	barra<"hidden*">: mview.hidden(mview.csv(L, "hidden"))
 	busca = mview.opt(L, "search", "")
 	campo = "f." + busca + "__like"
