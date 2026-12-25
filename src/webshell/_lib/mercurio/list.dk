@@ -47,6 +47,14 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 	}
 
 	ref items = ifnull(@("&./items"), list.create())
+	// EdiTable pinta las celdas como HTML (uie.dbeditable no pasa html-encode): un código como <AEI> saldría vacío. Se
+	// cambian < y > por sus entidades, como la consulta de categorías de siempre; & no, para no escapar dos veces lo que
+	// ya venga con entidades.
+	texto_items = to.json(items)
+	if contains(texto_items, "<") || contains(texto_items, ">")
+	{
+		ref items = from.json(replace(replace(texto_items, "<", "&lt;"), ">", "&gt;"))
+	}
 	new tabla
 	{
 		@"datatable*": items
