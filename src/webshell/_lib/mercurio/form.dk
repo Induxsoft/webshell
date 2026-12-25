@@ -163,11 +163,58 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 					sf = field.dstr(F, "status/field", "")
 					sv = mview.value(doc, sf)
 					etq = field.dstr(F, "status/labels/" + sv, sv)
+					if field.dstr(F, "status/caption", "") != "" { etq = field.dstr(F, "status/caption", "") + ": " + etq }
 					#$
 					div(class="d-flex justify-content-end")
 					{
 						span(class="badge rounded-pill mv-estado mv-estado-#<sv>" "data-el-field"="#<sf>" "data-el-value"="#<sv>"){$"#<etq>"}
 					}
+					#!
+					// Otros estados del documento (venta: entrega, facturación, financiero): status.badges
+					if mview.has(F, "status/badges") && not(@nuevo)
+					{
+						ref bdg = @@(F, "&status/badges")
+						#$
+						div(class="d-flex flex-wrap justify-content-end gap-1 mt-1 mv-estados")
+						{
+							#!
+							for b = 0; b < list.count(bdg)
+							{
+								ref bd = list.obj(bdg, b)
+								bf = field.dstr(bd, "field", "")
+								bv = mview.value(doc, bf)
+								btx = field.dstr(bd, "labels/" + bv, bv)
+								bcap = field.dstr(bd, "caption", "")
+								btt = field.dstr(bd, "title", bcap)
+								#$
+								small(class="badge rounded-pill text-bg-light border mv-estado-#<bf>-#<bv>" title="#<btt>" "data-el-field"="#<bf>" "data-el-value"="#<bv>")
+								{
+									b{$"#<bcap>:"}
+									$" #<btx>"
+								}
+								#!
+							}
+							#$
+						}
+						#!
+					}
+				}
+				// Pestaña de las partidas en pantalla angosta (lines.tab, «Productos» de la captura de hoy): bajo 992 px
+				// la cuadrícula y los totales se ven solo con ella; las demás pestañas, sin ellos
+				ln_tab = ""
+				if @mv_kind == "document" && mview.has(F, "lines") && mview.has(F, "tabs") { ln_tab = field.dstr(F, "lines/tab", "") }
+				if ln_tab != ""
+				{
+					#$
+					style{$"@media (max-width: 991.98px) { #mv_form.mv-ver-partidas .tab-content > .tab-pane { display: none !important; } #mv_form:not(.mv-ver-partidas) .mv-partidas, #mv_form:not(.mv-ver-partidas) .mv-totales { display: none !important; } }"}
+					script{$'document.addEventListener("DOMContentLoaded", function () {
+						var f = document.getElementById("mv_form"), b = document.getElementById("tab_lines");
+						if (!f || !b) return;
+						f.addEventListener("shown.bs.tab", function (e) { f.classList.toggle("mv-ver-partidas", e.target === b); });
+						window.addEventListener("resize", function () {
+							if (window.innerWidth >= 992 && f.classList.contains("mv-ver-partidas")) { var t = document.getElementById("tab_0"); if (t && window.bootstrap) bootstrap.Tab.getOrCreateInstance(t).show(); }
+						});
+					});'}
 					#!
 				}
 				if mview.has(F, "tabs")
@@ -183,6 +230,15 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 							li(class="nav-item" role="presentation")
 							{
 								button(class="nav-link #<ifstr(t==0,'active','')>" type="button" role="tab" id="tab_#<t>" "data-bs-toggle"="tab" "data-bs-target"="#mv_tab_#<t>"){$"#<mview.opt(list.obj(tabs,t),'caption','')>"}
+							}
+							#!
+						}
+						if ln_tab != ""
+						{
+							#$
+							li(class="nav-item d-lg-none" role="presentation")
+							{
+								button(class="nav-link" type="button" role="tab" id="tab_lines" "data-bs-toggle"="tab" "data-bs-target"="#mv_tab_lines"){$"#<ln_tab>"}
 							}
 							#!
 						}
@@ -208,6 +264,12 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 								#! do mview.sections(@@(list.obj(tabs, t), "&sections"), doc, @nuevo, E, regular, @base_path + "/" + entidad)
 								#$
 							}
+							#!
+						}
+						if ln_tab != ""
+						{
+							#$
+							div(class="tab-pane fade" id="mv_tab_lines" role="tabpanel"){$""}
 							#!
 						}
 						if uf_hay

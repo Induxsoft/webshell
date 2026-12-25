@@ -413,7 +413,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 
 	mview.__coll::&c, ctx, &E, &errs
 	{
-		do mview.__known(c, ctx, "name,caption,columns,buttons,compact,hint,height,design_key,tools", errs)
+		do mview.__known(c, ctx, "name,caption,columns,buttons,compact,hint,height,design_key,tools,tab", errs)
 		n = mview.opt(c, "name", "")
 		if n == "" { return mview.__err(errs, ctx, "missing 'name' (a collection of the element)") }
 		ref st = mview.collection(E, n)
@@ -534,6 +534,15 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 				{
 					sf = field.dstr(k, "status/field", "")
 					if isnull(mview.field(E, sf)) { do mview.__err(errs, ctx + ".status.field", "field '" + sf + "' is not declared by element '" + @elem_name + "'") }
+					if mview.has(k, "status/badges")
+					{
+						ref sbs = @@(k, "&status/badges")
+						for sb = 0; sb < list.count(sbs)
+						{
+							sbf = field.dstr(list.obj(sbs, sb), "field", "")
+							if isnull(mview.field(E, sbf)) { do mview.__err(errs, ctx + ".status.badges", "field '" + sbf + "' is not declared by element '" + @elem_name + "'") }
+						}
+					}
 				}
 			}
 		}

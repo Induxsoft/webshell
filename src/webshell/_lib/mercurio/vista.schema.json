@@ -635,6 +635,10 @@
         "caption": {
           "type": "string"
         },
+        "tab": {
+          "type": "string",
+          "description": "Document lines only: caption of a tab that shows the grid on narrow screens (below 992 px), as the screen of today (\"Productos\")."
+        },
         "columns": {
           "type": "array",
           "items": {
@@ -933,6 +937,39 @@
             "new": {
               "type": "string",
               "description": "Status value of a new document (for the buttons' when)."
+            },
+            "caption": {
+              "type": "string",
+              "description": "Caption shown before the status text (\"Administrativo: Abierto\")."
+            },
+            "badges": {
+              "type": "array",
+              "description": "Other status fields shown as chips under the main status (saved documents only).",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "field",
+                  "caption"
+                ],
+                "properties": {
+                  "field": {
+                    "$ref": "#/$defs/fieldPath"
+                  },
+                  "caption": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "labels": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
             }
           }
         },
