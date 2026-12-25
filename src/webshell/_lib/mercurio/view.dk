@@ -531,6 +531,16 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 
 	// ---------------------------------------------------------------- controles del formulario
 
+	// Formato de un número: tantos decimales como la escala que declara el DDM; sin escala, hasta 6
+	mview.numfmt::&f
+	{
+		n = field.dnum(f, "scale", 0)
+		if n <= 0 { return "0.######" }
+		s = "0."
+		for i = 0; i < n { s = s + "#" }
+		return s
+	}
+
 	// Un campo de una sección: el control sale del tipo del DDM; la etiqueta y el ancho, de vista.json
 	mview.control::&c, &doc, nuevo, &E, regular
 	{
@@ -633,7 +643,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		// zero: en un registro nuevo se ve el 0 (sin la clave, sale vacío)
 		cero = mview.flag(c, "zero", @false)
 		if num && nuevo && cero && v == "" { v = "0" }
-		if num && v != "" { v = ifstr(nuevo && not(cero) && val(v) == 0, "", format(val(v), "0.######")) }
+		if num && v != "" { v = ifstr(nuevo && not(cero) && val(v) == 0, "", format(val(v), mview.numfmt(f))) }
 		if control == "" && tipo == "string" && field.dnum(f, "size", 0) > 255 { control = "memo" }
 		if tipo == "memo" { control = "memo" }
 		if tipo == "bool" { control = "check" }
