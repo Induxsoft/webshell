@@ -4,7 +4,9 @@
 // la administración, DET08E). Se carga solo: incluye webshell.ddm (el adaptador, notificaciones.dkh, lo carga quien ejecuta, como los demás).
 // Hoy ninguna de las dos pide privilegio en el modelo (notif/model.dk y notiman/model.dk no llaman dbr.apps.action.grant):
 // la barra las muestra a todo usuario con sesión y la administración entra por el atajo XW20. Aquí: XW10 («Ver mensajes de la
-// organización») para lo recibido y XW20 para lo enviado y lo programado (sin action el servicio no las ejecuta). Anotado.
+// organización») para listar y leer lo recibido y XW20 para lo enviado y lo programado (sin action el servicio no las ejecuta).
+// Marcar como leída una notificación propia (leer) no pide privilegio, como la campana de hoy (D114): basta la sesión (el punto
+// de entrada de V12 la exige) y el where del elemento, que solo alcanza las del usuario de la sesión.
 // Todo depende del usuario de la sesión (var('user.pk'), var('user.uid')): sin sesión V12 (ddmcli) no hay renglones.
 model "webshell: notificaciones"
 {
@@ -30,7 +32,7 @@ model "webshell: notificaciones"
 		operation "update" none
 		operation "delete" none
 		operation "save" none
-		operation "leer" action "XW10" title "Leer" note "Marca la notificación como leída por el usuario de la sesión; cambia datos."
+		operation "leer" title "Leer" note "Marca como leída una notificación del usuario de la sesión (solo las propias; no pide privilegio, basta la sesión); cambia datos."
 		{
 			set "readed" = "1"
 		}
