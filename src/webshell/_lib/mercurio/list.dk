@@ -121,11 +121,17 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 	// Sin DET (elemento sin sys_app_item_type): Agregar, Editar y Eliminar salen de las operaciones del elemento
 	ref acciones = list.create()
 	ref informes = list.create()
+	// actions: false → sin acciones ni informes del DET (la lista toma el elemento de otra pantalla: ventas por salir)
+	sin_acciones = not(mview.flag(L, "actions", @true))
+	if sin_acciones { det = "-" }
 	if det == "" { ref acciones = mview.op_actions(E, mview.csv(L, "exclude")) }
 	else
 	{
-		ref acciones = mview.actions(det, "action", 0, mview.csv(L, "exclude"))
-		ref informes = mview.actions(det, "report", 0, "")
+		if not(sin_acciones)
+		{
+			ref acciones = mview.actions(det, "action", 0, mview.csv(L, "exclude"))
+			ref informes = mview.actions(det, "report", 0, "")
+		}
 	}
 
 	// Botones propios de la entidad (list.buttons): antes de las acciones, en el orden de vista.json
@@ -418,7 +424,8 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 			do mview.show_errors(errs)
 			do mview.error_box()
 			if filtros_v12 { do mview.__filtros_v12() }
-			if not(filtros_v12)
+			// "search": false → sin barra de búsqueda (la lista de hoy no la tiene y su fuente no filtra: promociones)
+			if not(filtros_v12) && mview.opt(L, "search", "") != "false"
 			{
 			#$
 			form(class="mb-1" action="./" method="GET" id="form-filter" "data-el-filter"="")

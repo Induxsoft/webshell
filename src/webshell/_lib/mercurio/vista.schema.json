@@ -300,8 +300,11 @@
           "description": "Own buttons of the list, before the actions. The actions come from the DET; an element without DET gets Agregar, Editar and Eliminar from its create, update and delete operations (main and exclude then take those names)."
         },
         "search": {
-          "type": "string",
-          "description": "Fields searched by the text box, joined by | (f.<a|b>__like)."
+          "type": [
+            "string",
+            "boolean"
+          ],
+          "description": "Fields searched by the text box, joined by | (f.<a|b>__like); false: no search box."
         },
         "search_placeholder": {
           "type": "string",
@@ -471,6 +474,10 @@
         "script": {
           "type": "string",
           "description": "Inline script of the screen."
+        },
+        "actions": {
+          "type": "boolean",
+          "description": "false: no actions nor reports of the DET in the bar (a list that borrows another screen's element)."
         }
       }
     },
