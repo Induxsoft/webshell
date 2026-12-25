@@ -35,6 +35,8 @@ module "V12 Mercurio, enlace con las vistas comunes:"
 		m<"element">: name
 		m<"pack">: @base_path
 		m<"cfg*">: @elem_cfg
+		// Definición del elemento para la vista (view.dk no incluye el motor; ver mview.element)
+		m<"def*">: elem.element(elem.model(@elem_cfg), name)
 		@http_context<"mercurio*">: m
 		if lista != "" { @list_view = "../webshell/_lib/mercurio/" + lista + ".dk" }
 		if forma != "" { @form_view = "../webshell/_lib/mercurio/" + forma + ".dk" }

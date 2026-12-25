@@ -17,8 +17,8 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 	#include "dbr.security.dkl"
 	#include "uielements.v12.dkl"
 	#include "webshell/config.dk"
-	// El motor de elementos: la vista corre en su propio programa (runscript) y no ve las funciones del controlador
-	#include "ddm-element.dkh"
+	// La vista no incluye el motor de elementos (ddm-element.dkh): Devkron vuelve a compilarlo en cada runscript, unos
+	// 25 ms por página. mview.bind deja en @http_context<"mercurio/def"> la definición del elemento ya compilada.
 
 	@MV_JS = "/$/webshell/js/"
 	@MV_VER = "?v=" + @WS_RES_VER
@@ -107,7 +107,8 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 	// ---------------------------------------------------------------- lo que declara el DDM
 
 	// El controlador (elem.crudl.bind) corre en otro programa que la vista (CRUD-L la ejecuta con runscript): deja la
-	// configuración del motor y el nombre del elemento en @http_context (mview.bind), que la vista sí recibe.
+	// configuración del motor, el nombre del elemento y su definición en @http_context (mview.bind), que la vista sí
+	// recibe. La definición es la del modelo compilado en memoria: la vista solo la lee.
 	mview.__ctx::
 	{
 		ref h = @("&http")
@@ -122,8 +123,9 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 	mview.element::
 	{
 		do mview.__ctx()
-		ref S = elem.model(@elem_cfg)
-		return elem.element(S, @elem_name)
+		ref m = @@(@("&http"), "&mercurio")
+		if not(mview.has(m, "def")) { do rise_error(500, "La vista común necesita la definición del elemento: actualice webshell/_lib/mercurio/bind.dkh") }
+		return @@(m, "&def")
 	}
 
 	// Definición de un campo del elemento (o de una estructura: colección o parte) por su ruta: «nombre»,
