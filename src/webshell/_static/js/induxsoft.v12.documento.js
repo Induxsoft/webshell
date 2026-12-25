@@ -283,8 +283,10 @@
                 var cf = row[3] || (field && field.indexOf(row[1] + '.') === 0 ? field.slice(row[1].length + 1) : null);
                 if (t) return D.focusCell(t, idx, cf, msg);
             }
-            if (!field) return;
-            var c = D.form.querySelector('[name="' + field + '"],[name^="' + field + '."]');
+            // 3) Un campo adicional (data-uf, sin name): el mensaje trae su etiqueta entre comillas
+            var c = field ? D.form.querySelector('[name="' + field + '"],[name^="' + field + '."]')
+                : Array.from(D.form.querySelectorAll('[data-uf]')).find(function (x) { return msg.indexOf("'" + D.ufLabel(x) + "'") >= 0; });
+            if (!field && !c) return;
             if (c) {
                 D.showTabOf(c);
                 if (c.classList) c.classList.add('is-invalid');
@@ -293,6 +295,13 @@
             }
             var tt = D.form.querySelector('edit-table[name="' + field + '"]');
             if (tt) D.focusCell(tt, 0, null, msg);
+        },
+
+        // Etiqueta de un control de campos adicionales (data-uf, los pinta dbr.userfields.section); '' si no lo es
+        ufLabel: function (c) {
+            if (!c.hasAttribute('data-uf')) return '';
+            var l = c.labels && c.labels[0];
+            return l ? l.textContent.trim() : c.getAttribute('data-uf');
         },
 
         showTabOf: function (el) {
@@ -317,10 +326,11 @@
         // Lo que el navegador puede revisar antes de enviar: requeridos y códigos pendientes
         check: function () {
             var f = D.form;
-            var miss = Array.from(f.querySelectorAll('[required]')).find(function (c) { return c.matches('input,select,textarea') && isEmpty(c.value) && !c.readOnly; });
+            var miss = Array.from(f.querySelectorAll('[required]')).find(function (c) { return c.matches('input,select,textarea') && isEmpty(c.value) && !c.readOnly && !(c.disabled && c.hasAttribute('data-uf')); });
             if (miss) {
                 var req = D.requires.find(function (r) { return r.fields.indexOf(miss.name) >= 0; });
-                D.showError({ code: 210, message: req ? req.message : 'Falta \'' + miss.name + '\'' });
+                var uf = D.ufLabel(miss);
+                D.showError({ code: 210, message: uf ? 'Falta capturar \'' + uf + '\'' : (req ? req.message : 'Falta \'' + miss.name + '\'') });
                 return false;
             }
             if (D.capture) {
