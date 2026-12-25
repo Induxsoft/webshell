@@ -727,6 +727,13 @@
         "script": {
           "type": "string",
           "description": "Module of the entity (<pack>/_static/js/<entity>.js), loaded before V12Document.init: only what cannot be declared."
+        },
+        "rules": {
+          "type": "array",
+          "description": "Initial values and what depends on what (D115), run by the common view (V12Document.rules) in a chain: on a new document every rule runs once, in order; afterwards a rule runs when something it uses changes, and what it changes goes on. A value typed by the user is kept (unless manual is replace). Names are those of vista.json (cliente, divisa, fecha); <ref>.<field> reads a field of the chosen record (input-key) or of the chosen option (select, data-mv-options). The DDM default (element.client.js, when a reference is chosen) stays there and is not repeated here.",
+          "items": {
+            "$ref": "#/$defs/rule"
+          }
         }
       }
     },
@@ -997,6 +1004,99 @@
           }
         }
       ]
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "type": "string",
+          "description": "Field that the rule sets, locks or fills with options."
+        },
+        "value": {
+          "type": "string",
+          "description": "Expression: numbers, 'text', names, + - * / ( ) and today(), addDays(date, days), coalesce(a, b, ...), round(x, decimals). A missing value (no client chosen yet) leaves the field as it is."
+        },
+        "on": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "More names that re-run the rule, besides those of the expression."
+        },
+        "new": {
+          "type": "boolean",
+          "description": "true: only when a new document opens."
+        },
+        "manual": {
+          "enum": [
+            "keep",
+            "replace"
+          ],
+          "default": "keep",
+          "description": "keep: once the user typed the field, the rule leaves it; replace: always."
+        },
+        "by": {
+          "type": "string",
+          "description": "Reference (input-key): key of the record that value names (default: the lookup key), e.g. sys_pk."
+        },
+        "clear": {
+          "type": "boolean",
+          "description": "true: an empty result also empties the field."
+        },
+        "lines": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Field of every captured line -> expression (for example almacen.sys_pk from centro_consumo.ialmacen)."
+        },
+        "readonly": {
+          "enum": [
+            "lines"
+          ],
+          "description": "lines: the field is locked while the document has lines."
+        },
+        "from": {
+          "type": "string",
+          "description": "options: the field (or #id) whose value filters the list."
+        },
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source",
+            "filter"
+          ],
+          "properties": {
+            "source": {
+              "type": "string",
+              "description": "Element of ?_view=buscar-<source>."
+            },
+            "filter": {
+              "type": "string",
+              "description": "Field of the source filtered by the value of from (f.<filter>=)."
+            },
+            "value": {
+              "type": "string",
+              "default": "sys_pk"
+            },
+            "text": {
+              "type": "string",
+              "default": "nombre"
+            },
+            "size": {
+              "type": "integer",
+              "default": 500
+            }
+          },
+          "description": "Cascading list: the options of field reload from the source each time from changes (country -> state -> city)."
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "description": "One rule: {field, value} sets a field; {lines} sets a field of every line; {field, readonly} locks; {field, from, options} is a cascading list."
     }
   }
 }

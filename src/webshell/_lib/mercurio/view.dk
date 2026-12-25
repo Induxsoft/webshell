@@ -87,6 +87,21 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		return s
 	}
 
+	// Objeto en una ruta (a.b); nulo si un tramo falta o no es un objeto (documento nuevo)
+	mview.obj::&doc, nombre
+	{
+		ref o = doc
+		ref partes = split(nombre, ".")
+		for i = 0; i < list.count(partes)
+		{
+			p = list.str(partes, i)
+			if not(mview.has(o, p)) { return @null }
+			if field.typeof(o, p) != 3 { return @null }
+			ref o = @@(o, "&" + p)
+		}
+		return o
+	}
+
 	// Valor de un campo como texto; una ruta (a.b) sigue los objetos
 	mview.value::&doc, nombre
 	{
@@ -408,6 +423,53 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		return 1
 	}
 
+	// rules (D115): valores iniciales y qué depende de qué. field (o cada campo de lines) debe ser del elemento o de su
+	// colección de partidas; las expresiones las revisa el navegador (V12Document.rules) y avisa en la consola.
+	mview.__rules::&lista, ctx, &E, &k, errs
+	{
+		for i = 0; i < list.count(lista)
+		{
+			cx = ctx + "[" + str(i) + "]"
+			if list.type(lista, i) != 3 { do mview.__err(errs, cx, "must be an object") }
+			else
+			{
+				ref r = list.obj(lista, i)
+				do mview.__known(r, cx, "field,value,on,new,manual,by,clear,lines,readonly,from,options,note", errs)
+				if mview.has(r, "lines")
+				{
+					ref st = @null
+					if mview.has(k, "lines") { ref st = mview.collection(E, field.dstr(k, "lines/name", "")) }
+					if isnull(st) { do mview.__err(errs, cx, "'lines' needs document.lines") }
+					else
+					{
+						ref ks = list.create_from_fields(@@(r, "&lines"))
+						for j = 0; j < list.count(ks)
+						{
+							lf = list.str(ks, j)
+							if isnull(mview.field(st, lf)) { do mview.__err(errs, cx + ".lines", "field '" + lf + "' is not declared by the lines of element '" + @elem_name + "'") }
+						}
+					}
+				}
+				else
+				{
+					fn = mview.opt(r, "field", "")
+					if fn == "" { do mview.__err(errs, cx, "missing 'field' (or 'lines')") }
+					else
+					{
+						// «#id»: un control que pinta el módulo de la entidad (país y estado del domicilio de catbas)
+						if findstr(fn, "#") != 0
+						{
+							if isnull(mview.field(E, fn)) { do mview.__err(errs, cx, "field '" + fn + "' is not declared by element '" + @elem_name + "'") }
+						}
+					}
+					if not(mview.has(r, "value")) && not(mview.has(r, "readonly")) && not(mview.has(r, "options")) { do mview.__err(errs, cx, "needs 'value', 'readonly' or 'options'") }
+					if mview.has(r, "options") && mview.opt(r, "from", "") == "" { do mview.__err(errs, cx, "'options' needs 'from'") }
+				}
+			}
+		}
+		return 1
+	}
+
 	// Revisa vista.json contra el elemento. kind: list, form, document o report. Devuelve la lista de errores.
 	mview.validate::&V, &E, kind
 	{
@@ -449,7 +511,8 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		}
 		if kind == "form" || kind == "document"
 		{
-			do mview.__known(k, ctx, "title,exit,after_save,actions,hidden,container,controls,sections,tabs,lines,totals,status,capture,buttons,script", errs)
+			do mview.__known(k, ctx, "title,exit,after_save,actions,hidden,container,controls,sections,tabs,lines,totals,status,capture,buttons,script,rules", errs)
+			if mview.has(k, "rules") { do mview.__rules(@@(k, "&rules"), ctx + ".rules", E, k, errs) }
 			if mview.has(k, "sections") { do mview.__sections(@@(k, "&sections"), ctx + ".sections", E, errs) }
 			if mview.has(k, "tabs")
 			{
@@ -667,18 +730,28 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		{
 			// Referencia del encabezado: input-key con el buscador del DDM (?_view=buscar-<elemento>). La página es ./_new/ o
 			// ./<id>/: el buscador va a la lista de la entidad (../, como client.js); con ./ caía en la lectura del registro
+			// la referencia: n completo si es la referencia (domicilio.ciudad) o sin su último tramo si es su clave
+			// (cliente.codigo, domicilio.ciudad.codigo); antes se tomaba solo el primer tramo y una referencia dentro de
+			// una parte salía con el nombre y el valor de la parte
 			ref partes = split(n, ".")
-			rn = list.str(partes, 0)
+			rn = n
+			if tipo != "ref" && list.count(partes) > 1
+			{
+				rn = list.str(partes, 0)
+				for j = 1; j < list.count(partes) - 1 { rn = rn + "." + list.str(partes, j) }
+			}
 			clave = field.dstr(c, "lookup/key", "codigo")
 			texto = field.dstr(c, "lookup/text", "nombre")
 			fuente = "../?_view=buscar-" + field.dstr(c, "lookup/source", "") + "&f." + field.dstr(c, "lookup/search", clave + "|" + texto) + "__like=@search"
 			ref actual = record.create()
-			if mview.has(doc, rn) { ref actual = @@(doc, "&" + rn) }
+			ref hallado = mview.obj(doc, rn)
+			if not(isnull(hallado)) { ref actual = hallado }
+			ikid = "ik_" + replace(rn, ".", "_")
 			#$
 			div(class="#<col>")
 			{
 				label(class="#<cls_lbl>"){$"#<cap>:"}
-				"input-key"(name="#<rn>.#<clave>" id="ik_#<rn>" "data-key"="#<clave>" "data-search"="#<clave>" "data-text"="#<texto>" "data-source"="#<fuente>" "data-value"="#<to.json(actual)>" autoselect="exact" columns="#<mview.opt(c,'columns',clave+','+texto)>" colcaptions="#<mview.opt(c,'colcaptions','Código,Nombre')>" "box-title-text"="#<cap>" "box-nodata-text"="Sin resultados" "empty-search"="true" "control-styles"="#<ifstr(regular,'',@MV_IK_SM)>"){$""}
+				"input-key"(name="#<rn>.#<clave>" id="#<ikid>" "data-key"="#<clave>" "data-search"="#<clave>" "data-text"="#<texto>" "data-source"="#<fuente>" "data-value"="#<to.json(actual)>" autoselect="exact" columns="#<mview.opt(c,'columns',clave+','+texto)>" colcaptions="#<mview.opt(c,'colcaptions','Código,Nombre')>" "box-title-text"="#<cap>" "box-nodata-text"="Sin resultados" "empty-search"="true" "control-styles"="#<ifstr(regular,'',@MV_IK_SM)>"){$""}
 			}
 			#!
 			return 1

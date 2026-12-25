@@ -142,7 +142,10 @@
 
             D._tools();
             D._sums();
-            var ready = function () { if (typeof D.hooks.ready === 'function') D.hooks.ready(D); };
+            var ready = function () {
+                if (typeof D.hooks.ready === 'function') D.hooks.ready(D);
+                if (o.rules && o.rules.length) D.rules.init(o.rules);   // vista.json rules: después del módulo de la entidad
+            };
             if (o.capture && D.table && global.V12Capture) {
                 var cap = function () { D.capture = D.attachCapture(D.table, o.capture); ready(); };
                 // element.client.js enlaza el formulario (form.__el) en DOMContentLoaded, registrado antes: esperarlo
@@ -204,18 +207,28 @@
                 for (var i = 0; i < ks.length; i++) if (!isEmpty(o[ks[i]])) { var r = {}; r[ks[i]] = o[ks[i]]; return r; }
                 return null;
             };
-            var clean = function (o) {
+            // Una referencia se reduce a su identidad; una parte del DDM (domicilio) va completa, con sus referencias
+            // reducidas (st: la estructura del elemento, de element.client; sin ella, todo objeto es referencia, como antes)
+            var clean = function (o, st) {
                 var r = {};
-                Object.keys(o).forEach(function (k) { if (k.indexOf('__') !== 0) r[k] = isObject(o[k]) ? ident(o[k]) : o[k]; });
+                Object.keys(o).forEach(function (k) {
+                    if (k.indexOf('__') === 0) return;
+                    var parte = st && st.parts && st.parts[k];
+                    if (!isObject(o[k])) r[k] = o[k];
+                    else if (parte) { r[k] = clean(o[k], parte); Object.keys(r[k]).forEach(function (j) { if (r[k][j] === null) r[k][j] = ''; }); }
+                    else r[k] = ident(o[k]);
+                });
                 return r;
             };
+            var meta = f.__el && f.__el.meta;
             var doc = f.__el ? f.__el.readDoc() : Object.fromEntries(new FormData(f));
             var out = {};
             Object.keys(doc).forEach(function (k) { if (!Array.isArray(doc[k])) out[k] = doc[k]; });
-            out = clean(out);
+            out = clean(out, meta);
             Object.keys(out).forEach(function (k) { if (out[k] === null) out[k] = ''; });
             f.querySelectorAll('edit-table[name]').forEach(function (t) {
-                var rows = (t.FormRows || t.DataArray || []).map(clean).filter(function (r) {
+                var sub = meta && meta.collections ? meta.collections[t.getAttribute('name')] : null;
+                var rows = (t.FormRows || t.DataArray || []).map(function (r) { return clean(r, sub); }).filter(function (r) {
                     return Object.keys(r).some(function (k) { return k !== 'sys_pk' && k !== 'sys_guid' && k !== 'sys_recver' && !isEmpty(r[k]); });
                 });
                 out[t.getAttribute('name')] = rows;
@@ -630,6 +643,304 @@
         // Para pruebas y otros módulos
         _request: request, _baseOf: baseOf
     };
+
+    // ------------------------------------------------------------------ reglas de la pantalla (vista.json rules, D115)
+    // Lo que una pantalla declara en vista.json (document.rules o form.rules), en inglés, y la vista ejecuta en cadena:
+    //   {"field": "fentrega", "value": "fecha"}                      valor de un campo a partir de otros (una expresión)
+    //   {"field": "agente", "value": "1", "by": "sys_pk", "new": true} solo al abrir un documento nuevo (una referencia, por su clave)
+    //   {"field": "tipocambio", "value": "divisa.tcambio", "manual": "replace"}   también si ya se escribió a mano
+    //   {"lines": {"almacen.sys_pk": "centro_consumo.ialmacen"}}     un campo de cada partida capturada
+    //   {"field": "divisa", "readonly": "lines"}                     bloqueado mientras haya partidas
+    //   {"field": "domicilio.ciudad", "from": "domicilio.estado",
+    //    "options": {"source": "catbas.sel_ciudad", "filter": "estado", "value": "sys_pk", "text": "nombre"}}   lista en cascada
+    // Qué depende de qué sale de la expresión (los nombres que usa) y de "on". Al abrir un documento nuevo corren todas,
+    // en orden; después, cada una cuando cambia algo de lo que depende, y lo que cambia sigue la cadena. Lo escrito a mano
+    // se respeta (salvo "manual": "replace"). Nombres: el de vista.json (cliente, divisa, fecha); «ref.campo» lee un campo
+    // del registro elegido (input-key) o de la opción elegida (select, data-mv-options). Expresiones: números, 'texto',
+    // nombres, + - * / ( ) y las funciones today(), addDays(fecha, días), coalesce(a, b, …) y round(x, decimales).
+    // El default del DDM (element.client.js, al elegir una referencia) sigue siendo de element.client: no se repite aquí.
+    var RU = {
+        list: [], touched: {}, quiet: 0, lockers: [],
+        hoy: function () { var h = new Date(); return h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2, '0') + '-' + String(h.getDate()).padStart(2, '0'); },
+        // Control de un nombre: input-key ik_<nombre>, [name=nombre], [name=nombre.sys_pk] o #id
+        control: function (n) {
+            var f = D.form; if (!f || !n) return null;
+            if (n.charAt(0) === '#') return document.getElementById(n.slice(1));
+            var ik = document.getElementById('ik_' + n.replace(/\./g, '_'));
+            if (ik && ik.tagName === 'INPUT-KEY') return ik;
+            return f.querySelector('[name="' + n + '"]:not([type=hidden])') || f.querySelector('[name="' + n + '.sys_pk"]') || f.querySelector('[name="' + n + '"]');
+        },
+        // El registro detrás del control: lo elegido en un input-key o la opción elegida de un select
+        item: function (c) {
+            if (!c) return null;
+            if (c.tagName === 'INPUT-KEY') { var v = typeof c.getValue === 'function' ? c.getValue() : null; return v && typeof v === 'object' && Object.keys(v).length ? v : null; }
+            if (c.tagName === 'SELECT') {
+                var ops = []; try { ops = JSON.parse(c.getAttribute('data-mv-options') || '[]'); } catch (e) { ops = []; }
+                var ks = ['sys_pk', 'value', 'id', 'serie', 'codigo'];
+                for (var i = 0; i < ks.length; i++) { var o = ops.find(function (x) { return x && x[ks[i]] != null && String(x[ks[i]]) === String(c.value); }); if (o) return o; }
+                return null;
+            }
+            return null;
+        },
+        value: function (c) {
+            if (!c) return null;
+            if (c.type === 'checkbox') return c.checked ? 1 : 0;
+            if (c.tagName === 'INPUT-KEY') { var it = RU.item(c); return it ? it[(c.getAttribute('data-key') || 'codigo').toLowerCase()] : null; }
+            return isEmpty(c.value) ? null : c.value;
+        },
+        // nombre (con puntos) → [clave del control, valor]
+        resolve: function (name) {
+            var ps = name.split('.');
+            for (var i = ps.length; i >= 1; i--) {
+                var k = ps.slice(0, i).join('.'), c = RU.control(k);
+                if (!c) continue;
+                if (i === ps.length) return [k, RU.value(c)];
+                var x = RU.item(c);
+                for (var j = i; j < ps.length && x != null; j++) x = isObject(x) ? x[ps[j]] : null;
+                return [k, x === undefined ? null : x];
+            }
+            return [null, null];
+        },
+        // ---- expresiones
+        parse: function (src) {
+            var s = String(src), i = 0, t = [];
+            while (i < s.length) {
+                var ch = s[i];
+                if (/\s/.test(ch)) { i++; continue; }
+                var m = /^(\d+(\.\d+)?)/.exec(s.slice(i));
+                if (m) { t.push({ k: 'n', v: Number(m[1]) }); i += m[1].length; continue; }
+                m = /^([A-Za-z_][A-Za-z0-9_.]*)/.exec(s.slice(i));
+                if (m) { t.push({ k: 'i', v: m[1] }); i += m[1].length; continue; }
+                if (ch === "'") { var j = s.indexOf("'", i + 1); if (j < 0) throw new Error('falta una comilla en ' + s); t.push({ k: 's', v: s.slice(i + 1, j) }); i = j + 1; continue; }
+                if ('+-*/(),'.indexOf(ch) >= 0) { t.push({ k: ch }); i++; continue; }
+                throw new Error('no se entiende «' + ch + '» en ' + s);
+            }
+            var p = 0, deps = [];
+            var peek = function () { return t[p] || { k: '' }; };
+            var expr = function () { var a = term(); while (peek().k === '+' || peek().k === '-') { var op = t[p++].k; a = { op: op, a: a, b: term() }; } return a; };
+            var term = function () { var a = fac(); while (peek().k === '*' || peek().k === '/') { var op = t[p++].k; a = { op: op, a: a, b: fac() }; } return a; };
+            var fac = function () {
+                var x = t[p++] || { k: '' };
+                if (x.k === 'n' || x.k === 's') return { lit: x.v };
+                if (x.k === '-') return { op: '-', a: { lit: 0 }, b: fac() };
+                if (x.k === '(') { var e = expr(); if ((t[p++] || {}).k !== ')') throw new Error('falta ) en ' + s); return e; }
+                if (x.k === 'i') {
+                    if (peek().k === '(') {
+                        p++; var args = [];
+                        if (peek().k !== ')') { args.push(expr()); while (peek().k === ',') { p++; args.push(expr()); } }
+                        if ((t[p++] || {}).k !== ')') throw new Error('falta ) en ' + s);
+                        return { fn: x.v.toLowerCase(), args: args };
+                    }
+                    deps.push(x.v);
+                    return { id: x.v };
+                }
+                throw new Error('expresión incompleta: ' + s);
+            };
+            var tree = expr();
+            if (p < t.length) throw new Error('sobra texto en ' + s);
+            return { tree: tree, deps: deps };
+        },
+        eval: function (n) {
+            if ('lit' in n) return n.lit;
+            if (n.id) return RU.resolve(n.id)[1];
+            if (n.fn) {
+                var a = n.args.map(RU.eval);
+                switch (n.fn) {
+                    case 'today': return RU.hoy();
+                    case 'coalesce': for (var i = 0; i < a.length; i++) if (!isEmpty(a[i])) return a[i]; return null;
+                    case 'round': if (isEmpty(a[0]) || isNaN(Number(a[0]))) return null; var f = Math.pow(10, Number(a[1] || 0)); return Math.round((Number(a[0]) + Number.EPSILON) * f) / f;
+                    case 'adddays':
+                        if (isEmpty(a[0])) return null;
+                        var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(a[0])); if (!m) return null;
+                        var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + (Number(a[1]) || 0));
+                        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+                }
+                throw new Error('función desconocida: ' + n.fn);
+            }
+            var x = RU.eval(n.a), y = RU.eval(n.b);
+            if (isEmpty(x) || isEmpty(y)) return null;
+            if (n.op === '+' && (isNaN(Number(x)) || isNaN(Number(y)))) return String(x) + String(y);
+            x = Number(x); y = Number(y);
+            return n.op === '+' ? x + y : n.op === '-' ? x - y : n.op === '*' ? x * y : (y === 0 ? null : x / y);
+        },
+        // ---- escribir
+        editable: function (c) { return c && !c.disabled && !c.readOnly && c.getAttribute('disabled') !== 'true' && !c.hasAttribute('data-el-readonly'); },
+        fire: function (c) {
+            RU.quiet++;
+            try { c.dispatchEvent(new Event('input', { bubbles: true })); c.dispatchEvent(new Event('change', { bubbles: true })); }
+            finally { RU.quiet--; }
+        },
+        set: async function (r, c, v) {
+            if (c.tagName === 'INPUT-KEY') {
+                var key = (c.getAttribute('data-key') || 'codigo').toLowerCase();
+                if (isObject(v)) { RU.quiet++; try { c.setValue(v); } finally { RU.quiet--; } return true; }
+                if (isEmpty(v)) { var cur = RU.item(c); if (!cur) return false; RU.quiet++; try { c.setValue({}); } finally { RU.quiet--; } return true; }
+                var it = RU.item(c);
+                if (it && String(it[r.by || key]) === String(v)) return false;
+                var src = String(c.getAttribute('data-source') || '').split('&f.')[0];
+                if (!src) return false;
+                var l = await request(src + '&f.' + encodeURIComponent(r.by || key) + '=' + encodeURIComponent(v) + '&size=1', 'GET');
+                var x = (Array.isArray(l) ? l : []).find(function (o) { return String(o[r.by || key]) === String(v); });
+                if (!x) return false;
+                RU.quiet++; try { c.setValue(x); } finally { RU.quiet--; }
+                return true;
+            }
+            if (c.tagName === 'SELECT') {
+                var want = isObject(v) ? (v.sys_pk != null ? v.sys_pk : v.codigo) : v;
+                if (isEmpty(want)) return false;
+                var op = Array.prototype.find.call(c.options, function (o) { return String(o.value) === String(want); });
+                if (!op) {
+                    var ops = []; try { ops = JSON.parse(c.getAttribute('data-mv-options') || '[]'); } catch (e) { }
+                    var hit = ops.find(function (o) { return o && Object.keys(o).some(function (k) { return !isObject(o[k]) && o[k] != null && String(o[k]).toLowerCase() === String(want).toLowerCase(); }); });
+                    if (hit) op = Array.prototype.find.call(c.options, function (o) { return ['sys_pk', 'value', 'id', 'serie', 'codigo'].some(function (k) { return hit[k] != null && String(hit[k]) === o.value; }); });
+                }
+                if (!op || op.value === c.value) return false;
+                c.value = op.value; RU.fire(c); return true;
+            }
+            if (c.type === 'checkbox') { var b = !!Number(v); if (c.checked === b) return false; c.checked = b; RU.fire(c); return true; }
+            var s = v == null ? '' : String(v);
+            if (c.type === 'date' && s.length > 10) s = s.slice(0, 10);
+            if (String(c.value) === s) return false;
+            c.value = s; RU.fire(c); return true;
+        },
+        // ---- correr
+        apply: async function (r, depth) {
+            if ((depth || 0) > 12) return;
+            try {
+                if (r.lines) return RU.applyLines(r);
+                if (r.options) return await RU.applyOptions(r, depth);
+                if (r.readonly) return RU.lock(r);
+                var c = RU.control(r.field);
+                if (!c || !RU.editable(c)) return;
+                if (RU.touched[r.field] && r.manual !== 'replace') return;
+                var v = r.__x ? RU.eval(r.__x.tree) : null;
+                if (v === null && r.__x && !r.clear) return;   // falta un dato: no se toca
+                if (await RU.set(r, c, v)) await RU.changed(r.field, (depth || 0) + 1);
+            } catch (e) { console.error('V12Document.rules', r, e); }
+        },
+        applyLines: function (r) {
+            var cap = D.capture; if (!cap || !cap.rows) return;
+            var vals = {};
+            Object.keys(r.lines).forEach(function (f) { var v = RU.eval(r.__lx[f].tree); if (v !== null) vals[f] = v; });
+            if (!Object.keys(vals).length) return;
+            cap.rows().forEach(function (row) { if (row && V12Capture.get(row, cap._c.o.codeField)) cap.setFields(row, vals); });
+        },
+        applyOptions: async function (r, depth) {
+            var c = RU.control(r.field); if (!c || c.tagName !== 'SELECT') return;
+            var o = r.options, padre = RU.resolve(r.from)[1];
+            var seq = r.__seq = (r.__seq || 0) + 1;
+            var l = [];
+            if (!isEmpty(padre)) {
+                // la página es ./_new/ o ./<id>/: el buscador va a la lista de la entidad (../), como los input-key
+                l = await request('../?_view=buscar-' + encodeURIComponent(o.source) + '&size=' + (o.size || 500) + '&f.' + encodeURIComponent(o.filter) + '=' + encodeURIComponent(padre), 'GET');
+                l = Array.isArray(l) ? l : [];
+            }
+            if (seq !== r.__seq) return;   // cambió otra vez mientras llegaba
+            var vf = o.value || 'sys_pk', tf = o.text || 'nombre', keep = c.value;
+            c.replaceChildren.apply(c, l.map(function (x) { return new Option(x[tf] == null ? '' : String(x[tf]), x[vf]); }));
+            c.setAttribute('data-mv-options', JSON.stringify(l));
+            if (l.some(function (x) { return String(x[vf]) === String(keep); })) c.value = keep;
+            if (c.value !== keep) { RU.fire(c); await RU.changed(r.field, (depth || 0) + 1); }
+        },
+        lock: function (r) {
+            var c = RU.control(r.field); if (!c) return;
+            var hay = false, cap = D.capture;
+            if (r.readonly === 'lines' && cap && cap.rows) hay = cap.rows().some(function (row) { return row && V12Capture.get(row, cap._c.o.codeField); });
+            // __mvBase: lo que dejó el motor (element.client.js decide disabled por estado y operación); al liberar se vuelve a eso
+            var base = c.hasAttribute('data-mv-locked') ? !!c.__mvBase : c.disabled;
+            if (hay) { c.__mvBase = base; c.disabled = true; c.setAttribute('data-mv-locked', ''); }
+            else if (c.hasAttribute('data-mv-locked')) { c.disabled = base; c.removeAttribute('data-mv-locked'); }
+        },
+        changed: async function (key, depth) {
+            for (var i = 0; i < RU.list.length; i++) {
+                var r = RU.list[i];
+                if (r.__deps.indexOf(key) >= 0 && r.field !== key) await RU.apply(r, depth);
+            }
+        },
+        // clave del control de cada nombre que usa la regla
+        keyOf: function (name) { var x = RU.resolve(name)[0]; if (x) return x; var ps = name.split('.'); return ps[0]; },
+        init: function (rules) {
+            var nuevo = !Number(D.form.getAttribute('data-el-id') || 0);
+            RU.list = (rules || []).map(function (r0) {
+                var r = Object.assign({}, r0), deps = [];
+                try {
+                    if (r.value != null) { r.__x = RU.parse(r.value); deps = deps.concat(r.__x.deps); }
+                    if (r.lines) { r.__lx = {}; Object.keys(r.lines).forEach(function (f) { r.__lx[f] = RU.parse(r.lines[f]); deps = deps.concat(r.__lx[f].deps); }); }
+                    if (r.from) deps.push(r.from);
+                } catch (e) { console.error('V12Document.rules: ' + e.message); }
+                r.__deps = deps.concat(r.on || []).map(RU.keyOf);
+                return r;
+            });
+            // lo que cambia la persona: marca lo escrito a mano y sigue la cadena
+            var fromUser = function (ev) {
+                if (RU.quiet) return;
+                var el = ev.target; if (!el) return;
+                var n = el.name ? el.name.replace(/\.sys_pk$/, '') : (el.id ? '#' + el.id : '');
+                if (!n) return;
+                RU.list.forEach(function (r) { if (r.field === n || r.field === el.name) RU.touched[r.field] = true; });
+                if (ev.type === 'change') RU.changed(n, 0);
+            };
+            D.form.addEventListener('change', fromUser);
+            D.form.addEventListener('input', function (ev) { if (RU.quiet) return; var el = ev.target; if (el && el.name) RU.list.forEach(function (r) { if (r.field === el.name) RU.touched[r.field] = true; }); });
+            // input-key: change_event (elegir en el buscador o escribir el código)
+            D.form.querySelectorAll('input-key[id^="ik_"]').forEach(function (ik) {
+                var n = ik.id.slice(3).replace(/_/g, '.');
+                var k = RU.keyOf(ik.id.slice(3));
+                var prev = ik.change_event;
+                var clave = function () { var it = RU.item(ik); return it ? JSON.stringify(it[(ik.getAttribute('data-key') || 'codigo').toLowerCase()]) : ''; };
+                var ultimo = clave();
+                ik.change_event = function (v) {
+                    var r0 = typeof prev === 'function' ? prev(v) : undefined;
+                    // el input-key vuelve a avisar al salir con el mismo registro: solo cuenta si cambió
+                    var ahora = clave();
+                    if (ahora === ultimo) return r0;
+                    ultimo = ahora;
+                    if (!RU.quiet) RU.list.forEach(function (r) { if (r.field === k || r.field === n) RU.touched[r.field] = true; });
+                    setTimeout(function () { RU.changed(k, 0); }, 0);
+                    return r0;
+                };
+            });
+            // bloqueos por partidas: con cada cambio de la tabla
+            var locks = RU.list.filter(function (r) { return r.readonly; });
+            if (locks.length) {
+                var again = function () { setTimeout(function () { locks.forEach(RU.lock); }, 0); };
+                if (D.table) ['fieldupdated', 'rowdeleted', 'rowadded'].forEach(function (evn) {
+                    var hook = function () {
+                        if (!D.table.Events) return setTimeout(hook, 50);
+                        var prev = D.table.Events[evn];
+                        D.table.Events[evn] = function (e) { again(); if (typeof prev === 'function') return prev(e); };
+                    };
+                    hook();
+                });
+                D.form.addEventListener('change', again);
+                D.form.addEventListener('focusin', again);
+                // el motor recalcula disabled de los select en cada recálculo (gates) y avisa con el-recalc: lo que acaba de
+                // poner es la base; el bloqueo se aplica encima, en el mismo momento
+                D.form.addEventListener('el-recalc', function () {
+                    locks.forEach(function (r) {
+                        var c = RU.control(r.field);
+                        if (c && c.hasAttribute('data-mv-locked')) { c.__mvBase = c.disabled; c.removeAttribute('data-mv-locked'); }
+                        RU.lock(r);
+                    });
+                });
+                again();
+            }
+            // al abrir: un documento nuevo corre todas en orden; uno guardado, solo los bloqueos y las listas en cascada
+            (async function () {
+                RU.ready = false;
+                for (var i = 0; i < RU.list.length; i++) {
+                    var r = RU.list[i];
+                    if (nuevo || r.options || r.readonly) {
+                        if (r.options && !nuevo) { await RU.applyOptions(r, 0); continue; }
+                        await RU.apply(r, 0);
+                    }
+                }
+                RU.ready = true;
+                document.dispatchEvent(new CustomEvent('v12rulesready'));
+            })();
+        }
+    };
+    D.rules = RU;
 
     // ------------------------------------------------------------------ lista
 

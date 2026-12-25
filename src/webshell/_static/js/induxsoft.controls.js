@@ -3157,10 +3157,18 @@ class InputKey extends HTMLElement
         const ds = (this.getAttribute('data-search') ?? '').toLowerCase();
         return fields.map((f, i) => {
             const field = f.trim();
-            const v = r0[field];
+            const v = this._ik2Val(r0, field);
             const num = typeof v === 'number';
             return { field, title: (titles[i] ?? field).trim(), type: field.toLowerCase() === ds ? 'code' : (num ? 'number-auto' : 'text') };
         });
+    }
+    /** Valor de una columna: el campo, o una ruta con puntos (divisa.codigo) si el renglón trae objetos (buscadores del DDM). */
+    _ik2Val(dt, f)
+    {
+        if (!dt || !f) return undefined;
+        if (f in dt) return dt[f];
+        if (f.indexOf('.') < 0) return dt[f];
+        return f.split('.').reduce((o, k) => (o && typeof o === 'object') ? o[k] : undefined, dt);
     }
     _ik2Formato(v, col)
     {
@@ -3195,7 +3203,7 @@ class InputKey extends HTMLElement
         this.data.forEach(dt => {
             const row = this.createFullElement('tr', { class: 'row_table', value: `${dt[dk]}`, tabindex: `0` });
             this._ik2EventosFilaLegado(row);
-            vis.forEach(c => { const cell = this.createFullElement('td', { class: 'border-1 p-1 ps-2 pe-2' }); cell.textContent = this._ik2Formato(dt[c.field], c); const al = this._ik2Alinear(c); if (al) cell.style.textAlign = al; row.appendChild(cell); });
+            vis.forEach(c => { const cell = this.createFullElement('td', { class: 'border-1 p-1 ps-2 pe-2' }); cell.textContent = this._ik2Formato(this._ik2Val(dt, c.field), c); const al = this._ik2Alinear(c); if (al) cell.style.textAlign = al; row.appendChild(cell); });
             this.body_tables_container2.appendChild(row);
         });
         return this.body_tables_container2;
@@ -3285,11 +3293,11 @@ class InputKey extends HTMLElement
             const tr = this.createFullElement('tr', { class: 'row_table', value: `${dt[dk]}`, tabindex: '-1', role: 'row', id: 'ik2_r' + i, 'aria-selected': 'false', 'data-i': String(i) });
             cols.forEach(c => {
                 const td = this.createFullElement('td', { role: 'gridcell' });
-                const num = c.type === 'money' || c.type === 'number' || (c.type === 'number-auto' && typeof dt[c.field] === 'number');
+                const num = c.type === 'money' || c.type === 'number' || (c.type === 'number-auto' && typeof this._ik2Val(dt, c.field) === 'number');
                 if (num) td.classList.add('ik2-num');
                 if (c.type === 'code') td.classList.add('ik2-cod');
                 const al = this._ik2Alinear(c); if (al && c.align) td.style.textAlign = al;
-                const txt = this._ik2Formato(dt[c.field], c);
+                const txt = this._ik2Formato(this._ik2Val(dt, c.field), c);
                 if (num) td.textContent = txt; else InputKey._ik2Resaltar(td, txt, q);
                 tr.appendChild(td);
             });

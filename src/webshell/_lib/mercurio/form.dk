@@ -154,7 +154,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 			#$
 			form(id="mv_form" class="px-1 mv-#<@mv_kind>" action="./" method="POST" autocomplete="off" novalidate=""
 				"data-el-element"="#<@elem_name>" "data-el-id"="#<mview.value(doc,'sys_pk')>" "data-mv-after"="#<despues>"
-				"data-mv-requires"="#<mview.requires_json(E)>")
+				"data-mv-requires"="#<mview.requires_json(E)>" "data-mv-decimales"="#<str(field.dnum(doc,'_listas/decimales',0))>")
 			{
 				input(type="hidden" name="sys_recver" value="#<mview.value(doc,'sys_recver')>")
 				#!
@@ -262,7 +262,11 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 								{
 									ref x = list.obj(tot, i)
 									tf = mview.opt(x, "field", "")
-									nd = val(mview.opt(x, "decs", "2"))
+									// sin decs: los decimales de la configuración que manda el controlador (_listas/decimales,
+									// FXCA001 en ventas), como la pantalla de hoy; si no los manda, 2
+									dd = field.dnum(doc, "_listas/decimales", 0)
+									if dd <= 0 { dd = 2 }
+									nd = val(str(mview.opt(x, "decs", str(dd))))
 									fmt = "#,0" + ifstr(nd > 0, ".", "")
 									for z = 0; z < nd { fmt = fmt + "0" }
 									if not(mview.has(x, "sum"))
@@ -333,8 +337,11 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 			if @mv_kind == "document" && mview.has(F, "capture") { cap = to.json(@@(F, "&capture")) }
 			lin = ""
 			if @mv_kind == "document" && mview.has(F, "lines") { lin = field.dstr(F, "lines/name", "") }
+			// rules de vista.json (D115): las ejecuta V12Document.rules
+			reglas = "null"
+			if mview.has(F, "rules") { reglas = to.json(@@(F, "&rules")) }
 			#$
-			script{$'V12Document.init({ form: "mv_form", lines: "#<lin>", capture: #<cap> });'}
+			script{$'V12Document.init({ form: "mv_form", lines: "#<lin>", capture: #<cap>, rules: #<reglas> });'}
 		}
 	}
 	#! do @context.end()
