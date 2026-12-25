@@ -840,6 +840,58 @@
         "report"
       ],
       "properties": {
+        "date_params": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "from": {
+              "type": "string"
+            },
+            "to": {
+              "type": "string"
+            },
+            "cutoff": {
+              "type": "string"
+            }
+          },
+          "description": "Names in the URL of the period (default finicio, ffinal) and of the cutoff date (default fil_fcorte)."
+        },
+        "filters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "param"
+            ],
+            "properties": {
+              "param": {
+                "type": "string",
+                "description": "Parameter of the DDM report."
+              },
+              "name": {
+                "type": "string",
+                "description": "Name in the URL. Default: p.<param>."
+              },
+              "caption": {
+                "type": "string"
+              },
+              "list": {
+                "type": "string",
+                "description": "Shows a select with this list of the response (rows with sys_pk and descripcion), set by the controller."
+              },
+              "hidden": {
+                "type": "boolean",
+                "description": "The parameter is taken from the URL but not shown."
+              },
+              "all": {
+                "type": "string",
+                "description": "Text of the option without filter (value *). Default: Todos."
+              }
+            }
+          },
+          "description": "Filters shown, in this order. Default: every parameter that is not a date, as an input."
+        },
         "report": {
           "type": "string",
           "description": "Name of a report of the DDM."
