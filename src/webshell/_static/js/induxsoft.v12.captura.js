@@ -239,7 +239,7 @@
       ik.setAttribute('data-text', L.text);
       ik.setAttribute('data-source', this._url(L.source || '', '@search', true));
       ik.setAttribute('columns', L.columns);
-      if (L.captions) ik.setAttribute('captions', L.captions);
+      if (L.captions) ik.setAttribute('colcaptions', L.captions);   // input-key lee colcaptions (con captions salían los nombres de los campos)
       ik.setAttribute('autoselect', 'exact');
       ik.setAttribute('empty-search', 'true');
       ik.setAttribute('hidden-input', 'false');

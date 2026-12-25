@@ -595,12 +595,13 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		}
 		if tipo == "ref" || mview.has(c, "lookup")
 		{
-			// Referencia del encabezado: input-key con el buscador del DDM (?_view=buscar-<elemento>)
+			// Referencia del encabezado: input-key con el buscador del DDM (?_view=buscar-<elemento>). La página es ./_new/ o
+			// ./<id>/: el buscador va a la lista de la entidad (../, como client.js); con ./ caía en la lectura del registro
 			ref partes = split(n, ".")
 			rn = list.str(partes, 0)
 			clave = field.dstr(c, "lookup/key", "codigo")
 			texto = field.dstr(c, "lookup/text", "nombre")
-			fuente = "./?_view=buscar-" + field.dstr(c, "lookup/source", "") + "&f." + field.dstr(c, "lookup/search", clave + "|" + texto) + "__like=@search"
+			fuente = "../?_view=buscar-" + field.dstr(c, "lookup/source", "") + "&f." + field.dstr(c, "lookup/search", clave + "|" + texto) + "__like=@search"
 			ref actual = record.create()
 			if mview.has(doc, rn) { ref actual = @@(doc, "&" + rn) }
 			#$
