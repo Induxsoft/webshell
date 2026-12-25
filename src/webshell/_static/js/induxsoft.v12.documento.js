@@ -957,6 +957,11 @@
                 if (global.customElements && customElements.whenDefined) customElements.whenDefined('edit-table').then(set); else set();
             }
         },
+        // Exportar la lista a CSV (botón de vista.json list.csv), con la fila de totales, como las listas de hoy
+        csv: function (name) {
+            var t = L.table;
+            if (t && typeof t.downloadCSV === 'function') t.downloadCSV(name || 'lista.csv', { includeSummary: true });
+        },
         current: function () {
             var t = L.table;
             var r = t && t.DataArray && typeof t.CurrentRowIndex === 'function' ? t.DataArray[t.CurrentRowIndex()] : null;

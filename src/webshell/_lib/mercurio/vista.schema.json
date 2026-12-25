@@ -76,9 +76,6 @@
     "listColumn": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "field"
-      ],
       "properties": {
         "field": {
           "$ref": "#/$defs/fieldPath"
@@ -136,16 +133,28 @@
         },
         "hidden": {
           "type": "boolean"
+        },
+        "extra": {
+          "type": "boolean",
+          "description": "Column that is not a field of the element: the list of the controller brings it (texts, constants, amounts already calculated). Not validated."
+        },
+        "summary_label": {
+          "type": "string",
+          "description": "Text of the summary, {value} = the value (EdiTable summary-label)."
+        },
+        "decs_param": {
+          "type": "string",
+          "description": "Name of the request parameter with the decimals (e.g. decimals, from FXCA001)."
+        },
+        "groupable": {
+          "type": "boolean"
         }
       }
     },
     "filter": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "field",
-        "options"
-      ],
+      "required": [],
       "properties": {
         "field": {
           "$ref": "#/$defs/fieldPath"
@@ -183,6 +192,40 @@
               }
             }
           }
+        },
+        "name": {
+          "type": "string",
+          "description": "Own parameter name (the one the list of today uses, e.g. fil_doc_vnt). Without it, f.<field><op>."
+        },
+        "list": {
+          "type": "string",
+          "description": "Key of the list response with the options (e.g. list_doc_vnt)."
+        },
+        "value": {
+          "type": "string",
+          "description": "Field of each option of 'list' with the value. Default: value."
+        },
+        "text": {
+          "type": "string",
+          "description": "Field of each option of 'list' with the text. Default: caption."
+        },
+        "all_value": {
+          "type": "string",
+          "description": "Value of the first option (all). Default: empty."
+        },
+        "default": {
+          "type": "string",
+          "description": "Selected value when the parameter is absent."
+        },
+        "no_all": {
+          "type": "boolean",
+          "description": "Without the first option (all)."
+        },
+        "title": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
         }
       }
     },
@@ -295,6 +338,90 @@
         },
         "design_key": {
           "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "default": "items",
+          "description": "Key of the response with the rows (the lists of today send them in data)."
+        },
+        "period": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "field_filter": {
+              "$ref": "#/$defs/filter"
+            },
+            "lastdays": {
+              "type": "string"
+            }
+          },
+          "description": "Period with filter-date-range (fdr_mode, fdr_year, fdr_month, fdr_range, fdr_from, fdr_to) and, optionally, a select of the date field. The controller applies them."
+        },
+        "filters_menu": {
+          "type": "boolean",
+          "description": "Secondary filters in the Filtros menu of webshell (v12-filtros-mas); uses the layout of the lists of documents."
+        },
+        "form_id": {
+          "type": "string",
+          "default": "form-filter"
+        },
+        "lookup_filter": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "source"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            },
+            "key": {
+              "type": "string"
+            },
+            "search": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            },
+            "columns": {
+              "type": "string"
+            },
+            "captions": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "value_from": {
+              "type": "string"
+            }
+          },
+          "description": "Filter by one record with an input-key; the hidden parameter 'name' takes its key (-1 = all)."
+        },
+        "clear_filters": {
+          "type": "boolean",
+          "description": "Button to remove all filters when one is active."
+        },
+        "search_param": {
+          "type": "string",
+          "description": "Own parameter name of the search box (e.g. fil_text)."
+        },
+        "csv": {
+          "type": "string",
+          "description": "File name: shows the button to export the list to CSV."
+        },
+        "limit_warning": {
+          "type": "string",
+          "description": "Warning when the rows reach max_rows of the response; # = max_rows."
+        },
+        "table": {
+          "type": "object",
+          "description": "EdiTable attributes as they are (tableheight, control_styles)."
         }
       }
     },

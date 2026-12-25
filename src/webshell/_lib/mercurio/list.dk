@@ -23,30 +23,52 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 	det = mview.det(V, E)
 	table_id = "tbl_" + entidad
 
-	// Columnas: arreglo de vista.json → registro de uie.dbeditable (caption y formato; el tipo sale del DDM)
+	// Columnas: arreglo de vista.json → registro de uie.dbeditable (caption y formato; el tipo sale del DDM). Una columna
+	// «extra» no es campo del elemento (la trae la lista del controlador: textos, constantes, importes ya calculados).
+	// decs_param: los decimales salen de ese parámetro de la petición (p. ej. «decimals», la configuración FXCA001)
 	new cols {}
 	ref lc = ifnull(@@(L, "&columns"), list.create())
 	for i = 0; i < list.count(lc)
 	{
 		ref c = list.obj(lc, i)
+		extra = mview.flag(c, "extra", @false)
 		ref f = mview.field(E, mview.opt(c, "field", ""))
-		if not(isnull(f)) && not(mview.flag(c, "hidden", @false))
+		if (extra || not(isnull(f))) && not(mview.flag(c, "hidden", @false))
 		{
 			ref d = from.json(to.json(c))
 			do field.remove(d, "field")
-			if not(field.exist(d, "caption")) { d<"caption">: mview.ftitle(f, @@(c, "$field")) }
-			if field.dstr(f, "type", "") == "decimal" && not(field.exist(d, "decs"))
+			do field.remove(d, "extra")
+			if field.exist(d, "summary_label")
 			{
-				d<"format">: @true
-				d<"thousandssep">: @true
-				d<"decs">: 2
-				if not(field.exist(d, "align")) { d<"align">: "end" }
+				d<"summary-label">: @@(d, "$summary_label")
+				do field.remove(d, "summary_label")
+			}
+			if field.exist(d, "decs_param")
+			{
+				d<"decs">: field.dnum(@("&parameters"), @@(d, "$decs_param"), 2)
+				do field.remove(d, "decs_param")
+			}
+			if not(field.exist(d, "caption"))
+			{
+				if extra { d<"caption">: @@(c, "$field") }
+				else { d<"caption">: mview.ftitle(f, @@(c, "$field")) }
+			}
+			if not(extra)
+			{
+				if field.dstr(f, "type", "") == "decimal" && not(field.exist(d, "decs"))
+				{
+					d<"format">: @true
+					d<"thousandssep">: @true
+					d<"decs">: 2
+					if not(field.exist(d, "align")) { d<"align">: "end" }
+				}
 			}
 			cols<@@(c, "$field") + "*">: d
 		}
 	}
 
-	ref items = ifnull(@("&./items"), list.create())
+	// source: la llave de la respuesta con los renglones (la lista de hoy los manda en «data»)
+	ref items = ifnull(@("&./" + mview.opt(L, "source", "items")), list.create())
 	// EdiTable pinta las celdas como HTML (uie.dbeditable no pasa html-encode): un código como <AEI> saldría vacío. Se
 	// cambian < y > por sus entidades, como la consulta de categorías de siempre; & no, para no escapar dos veces lo que
 	// ya venga con entidades.
@@ -64,6 +86,17 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 	if mview.flag(L, "column_chooser", @false) { tabla<"column-chooser">: @true }
 	if mview.flag(L, "group_panel", @false) { tabla<"group-panel">: @true }
 	if mview.has(L, "design_key") { tabla<"design-key">: mview.opt(L, "design_key", "") }
+	// table: atributos de EdiTable tal cual (tableheight, control_styles…)
+	if mview.has(L, "table")
+	{
+		ref tx = @@(L, "&table")
+		ref tks = list.create_from_fields(tx)
+		for i = 0; i < list.count(tks)
+		{
+			tk = list.str(tks, i)
+			tabla<tk>: field.dstr(tx, tk, "")
+		}
+	}
 	gb = mview.csv(L, "group_by")
 	if gb != "" { tabla<"group-by">: gb }
 	pie = mview.opt(L, "footer", "Se muestran los primeros # registros: use la búsqueda.")
@@ -124,6 +157,201 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 	campo = "f." + busca + "__like"
 	ref titles = ifnull(@("&./titles"), record.create())
 
+	// Filtros con la forma de las listas de documentos de hoy (ventas/venta/list.dk): periodo con filter-date-range y
+	// el campo de fecha que elige, filtros con nombre propio y opciones de una lista de la respuesta, filtro por un
+	// registro (input-key), botón para quitar los filtros, búsqueda con nombre propio y CSV. Los nombres de los
+	// parámetros son los de hoy (las direcciones guardadas siguen sirviendo). Solo si vista.json trae «period» o
+	// «filters_menu»; si no, la barra de filtros de siempre.
+	ref @mv_L = L
+	@mv_form = mview.opt(L, "form_id", "form-filter")
+	mview.__pval::nombre, pred
+	{
+		ref P = @("&parameters")
+		if not(field.exist(P, nombre)) { return pred }
+		t = field.typeof(P, nombre)
+		if t == 2 { return str(@@(P, "#" + nombre)) }
+		v = trim(field.dstr(P, nombre, ""))
+		if v == "" { return pred }
+		return v
+	}
+	mview.__fselect::&x
+	{
+		nombre = mview.opt(x, "name", "")
+		if nombre == "" { nombre = "f." + mview.opt(x, "field", "") + mview.opt(x, "op", "") }
+		todos = mview.opt(x, "all_value", "")
+		sel = mview.__pval(nombre, mview.opt(x, "default", todos))
+		vf = mview.opt(x, "value", "value")
+		tf = mview.opt(x, "text", "caption")
+		ref ops = ifnull(@@(x, "&options"), list.create())
+		if mview.has(x, "list") { ref ops = ifnull(@("&./" + mview.opt(x, "list", "")), list.create()) }
+		tit = mview.opt(x, "title", mview.opt(x, "caption", ""))
+		onch = "document.querySelector('#" + @mv_form + "').submit();"
+		#$
+		select(class="induxsoft-form-select" name="#<nombre>" id="#<mview.opt(x,'id',replace(nombre,'.','_'))>" title="#<tit>" onchange="#<onch>")
+		{
+			#!
+			if not(mview.flag(x, "no_all", @false))
+			{
+				#$ option(value="#<todos>" "#<ifstr(sel==todos,'selected','')>"=""){$"#<mview.opt(x,'caption','')>"}
+				#!
+			}
+			for j = 0; j < list.count(ops)
+			{
+				ref op = list.obj(ops, j)
+				ov = ""
+				if field.exist(op, vf)
+				{
+					if field.typeof(op, vf) == 2 { ov = str(@@(op, "#" + vf)) }
+					else { ov = field.dstr(op, vf, "") }
+				}
+				ot = ov
+				if field.exist(op, tf) { ot = field.dstr(op, tf, ov) }
+				#$ option(value="#<ov>" "#<ifstr(sel==ov,'selected','')>"=""){$"#<ot>"}
+				#!
+			}
+			#$
+		}
+		#!
+		return sel != mview.opt(x, "default", todos) && sel != todos
+	}
+	mview.__filtros_v12::
+	{
+		ref L = @mv_L
+		ref P = @("&parameters")
+		nf = 0
+		#$
+		form(action="./" method="GET" id="#<@mv_form>" class="mb-1")
+		{
+			#!
+			if mview.has(L, "period")
+			{
+				ref pe = @@(L, "&period")
+				hoy = date_str(now(), "yyyy-MM-dd")
+				y = val(left(hoy, 4))
+				anios = ""
+				for i = 0; i <= 10 { anios = anios + ifstr(i > 0, ",", "") + str(y - i) }
+				mes = val(substring(hoy, 5, 2))
+				new sel
+				{
+					@"fdr_mode": mview.__pval("fdr_mode", "month")
+					@"fdr_year": val(mview.__pval("fdr_year", str(y)))
+					@"fdr_month": val(mview.__pval("fdr_month", str(mes)))
+					@"fdr_range": val(mview.__pval("fdr_range", "30"))
+					@"fdr_from": mview.__pval("fdr_from", "")
+					@"fdr_to": mview.__pval("fdr_to", "")
+				}
+				#$
+				div(class="d-flex flex-wrap align-items-center gap-1")
+				{
+					#!
+					if mview.has(pe, "field_filter")
+					{
+						#$ div{ #! do mview.__fselect(@@(pe, "&field_filter")) } #$
+						#!
+					}
+					#$
+					div(class="flex-grow-1")
+					{
+						"filter-date-range"(
+							"form"="##<@mv_form>"
+							"auto-submit"="true"
+							"custom-range"="true"
+							"selection"='#<to.json(sel)>'
+							"mode-field"="fdr_mode"
+							"year-field"="fdr_year"
+							"month-field"="fdr_month"
+							"range-field"="fdr_range"
+							"from-field"="fdr_from"
+							"to-field"="fdr_to"
+							"lastdays-options"="#<mview.opt(pe,'lastdays','15,30,45,60,90')>"
+							"years-options"="#<anios>"
+							"month-names"="Enero,Febrero,Marzo,Abril,Mayo,Junio,Julio,Agosto,Septiembre,Octubre,Noviembre,Diciembre"
+							"label-months"="Ver por cada mes"
+							"label-days"="Últ. @lastdays días"
+							"label-custom"="Personalizado"
+							"label-from"="Desde:"
+							"label-to"="Hasta:"
+						){$""}
+					}
+				}
+				#!
+			}
+			#$
+			div(class="d-flex align-items-center gap-2 flex-wrap w-100 py-1")
+			{
+				div(id="mv_filtros" class="#<ifstr(mview.flag(L,'filters_menu',@false),'v12-filtros-mas ','')>d-flex gap-2 flex-wrap align-items-center")
+				{
+					#!
+					ref fil = ifnull(@@(L, "&filters"), list.create())
+					for i = 0; i < list.count(fil)
+					{
+						#$ div{ #! if mview.__fselect(list.obj(fil, i)) { nf = nf + 1 } } #$
+						#!
+					}
+					if mview.has(L, "lookup_filter")
+					{
+						ref lk = @@(L, "&lookup_filter")
+						nombre = mview.opt(lk, "name", "")
+						v = mview.__pval(nombre, "-1")
+						if val(v) <= 0 { v = "-1" }
+						else { nf = nf + 1 }
+						ref dv = ifnull(@("&./" + mview.opt(lk, "value_from", "")), record.create())
+						#$
+						div(class="mv-fil-lookup" style="min-width:14rem")
+						{
+							input(type="hidden" name="#<nombre>" id="#<nombre>" value="#<v>"){}
+							"input-key"(id="ik_#<nombre>" "data-key"="#<mview.opt(lk,'key','sys_pk')>" "data-search"="#<mview.opt(lk,'search','codigo')>" "data-text"="#<mview.opt(lk,'text','nombre')>" "data-source"="#<mview.opt(lk,'source','')>" "data-value"="#<to.json(dv)>" columns="#<mview.opt(lk,'columns','codigo,nombre')>" colcaptions="#<mview.opt(lk,'captions','Código,Nombre')>" "box-title-text"="#<mview.opt(lk,'title','')>" title="#<mview.opt(lk,'title','')>"){$""}
+						}
+						script{$'
+							document.addEventListener("DOMContentLoaded", () => {
+								const ik = document.getElementById("ik_#<nombre>");
+								if (ik) ik.change_event = (data) => {
+									const k = "#<mview.opt(lk,"key","sys_pk")>";
+									const v = (data && data[k]) ? String(data[k]) : "-1";
+									const h = document.getElementById("#<nombre>");
+									if (h.value === v) return;
+									h.value = v;
+									document.getElementById("#<@mv_form>").submit();
+								};
+							});
+						'}
+						#!
+					}
+					if mview.flag(L, "clear_filters", @false) && nf > 0
+					{
+						#$
+						a(href="./" class="btn btn-sm btn-outline-secondary mv-btn-icono" title="Quitar todos los filtros" "aria-label"="Quitar todos los filtros")
+						{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 1.5A.5.5 0 0 1 2 1h12a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-.128.334L10 8.692V13.5a.5.5 0 0 1-.342.474l-3 1A.5.5 0 0 1 6 14.5V8.692L1.628 3.834A.5.5 0 0 1 1.5 3.5zm1 .5v1.308l4.372 4.858A.5.5 0 0 1 7 8.5v5.306l2-.666V8.5a.5.5 0 0 1 .128-.334L13.5 3.308V2z"/><path d="M14.854 1.146a.5.5 0 0 1 0 .708l-13 13a.5.5 0 0 1-.708-.708l13-13a.5.5 0 0 1 .708 0"/></svg>'}
+						#!
+					}
+					#$
+				}
+				div(class="flex-grow-1")
+				{
+					#!
+					sp = mview.opt(L, "search_param", "")
+					if sp == "" { sp = "f." + mview.opt(L, "search", "") + "__like" }
+					#$
+					"filter-text"("id"="mv_fil_text" "text-field"="#<sp>" "placeholder"="#<mview.opt(L,'search_placeholder','Buscar ...')>" "form"="##<@mv_form>" "value"="#<field.dstr(P,sp,'')>" "auto-submit"="true" "class"="w-100"){$""}
+				}
+				#!
+				if mview.has(L, "csv")
+				{
+					#$
+					button(type="button" class="btn btn-sm btn-outline-secondary mv-btn-icono" title="Exportar la lista a CSV (se abre en Excel)" "aria-label"="Exportar la lista a CSV" onclick="V12List.csv('#<mview.opt(L,'csv','lista.csv')>')")
+					{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"/></svg>'}
+					#!
+				}
+				#$
+			}
+			style{$'.mv-btn-icono { display:inline-flex; align-items:center; justify-content:center; padding:.25rem .45rem; line-height:1; }'}
+		}
+		#!
+		return 1
+	}
+	point pinta_filtros_v12 to mview.__filtros_v12
+	filtros_v12 = mview.has(L, "period") || mview.flag(L, "filters_menu", @false)
+
 	#$ div(class="#<mview.opt(L,'container','container')>" id="view")
 	{
 		section(id="top_area")
@@ -131,6 +359,9 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 			#! do uie.printV12FormBar(barra)
 			do mview.show_errors(errs)
 			do mview.error_box()
+			if filtros_v12 { do pinta_filtros_v12() }
+			if not(filtros_v12)
+			{
 			#$
 			form(class="mb-1" action="./" method="GET" id="form-filter" "data-el-filter"="")
 			{
@@ -169,6 +400,9 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 					}
 				}
 			}
+			#!
+			}
+			#$
 		}
 		section(id="work_area")
 		{
@@ -196,7 +430,15 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 					}
 				}
 			}
-			#! do uie.dbeditable(tabla, table_id)
+			#!
+			// limit_warning: aviso cuando la lista llega al tope de renglones de la respuesta (max_rows; # = el tope)
+			max_rows = @("#./max_rows")
+			if mview.has(L, "limit_warning") && max_rows > 0 && list.count(items) >= max_rows
+			{
+				#$ div(class="alert alert-warning py-1 px-2 my-1 small hide-on-print" id="mv_aviso_limite" role="status"){$"#<replace(mview.opt(L,'limit_warning',''),'#',str(max_rows))>"}
+				#!
+			}
+			do uie.dbeditable(tabla, table_id)
 			#$
 			div(class="show-on-print"){p(class="fixed-bottom text-center my-1"){"#<@@(titles,'$footer')>"}}
 		}
