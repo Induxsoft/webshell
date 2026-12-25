@@ -139,6 +139,8 @@
                 });
             });
 
+            D._tools();
+            D._sums();
             var ready = function () { if (typeof D.hooks.ready === 'function') D.hooks.ready(D); };
             if (o.capture && D.table && global.V12Capture) {
                 var cap = function () { D.capture = D.attachCapture(D.table, o.capture); ready(); };
@@ -179,7 +181,7 @@
                 },
                 keepOnChange: c.keep || ['cantidad', 'notas'],
                 initialQty: c.initial_quantity != null ? c.initial_quantity : 1,
-                isIncluded: c.included_field ? function (row) { return !isEmpty(row[c.included_field]); } : undefined,
+                isIncluded: c.included_field ? function (row) { return !isEmpty(V12Capture.get(row, c.included_field)); } : undefined,
                 readerStorageKey: 'v12.reader.' + (t.getAttribute('name') || ''),
                 onPendingChange: function (l) { D.form.classList.toggle('mv-pendientes', !!(l && l.length)); }
             };
@@ -396,6 +398,191 @@
             D.dirty = false;
             if (target === '_top' && global.top) global.top.location.href = url;
             else global.location.href = url;
+        },
+
+        // ------------------------------------------------------------ herramientas para los módulos de las entidades
+        // Ventana con Induxsoft.dialog (o <dialog> nativo): o = {title, element, buttons:[{text, value, primary}], size}.
+        // Devuelve una promesa con el valor del botón (cancelValue / Esc: null).
+        dialog: function (o) {
+            o = o || {};
+            var dl = global.Induxsoft && Induxsoft.dialog;
+            if (dl && typeof dl.open === 'function') {
+                var bs = (o.buttons || [{ text: 'Cerrar', value: null }]).map(function (b) { return { text: b.text, value: b.value, variant: b.primary ? 'primary' : 'secondary' }; });
+                var h = dl.open({ title: o.title, element: o.element, buttons: bs, size: o.size, closable: true, cancelValue: null });
+                if (o.onOpen) setTimeout(function () { o.onOpen(h); }, 0);
+                return h.result;
+            }
+            return new Promise(function (res) {
+                var d = document.createElement('dialog');
+                d.className = 'mv-dialogo';
+                var h5 = document.createElement('h5'); h5.textContent = o.title || ''; d.appendChild(h5);
+                if (o.element) d.appendChild(o.element);
+                var pie = document.createElement('div'); pie.className = 'text-end mt-2';
+                (o.buttons || [{ text: 'Cerrar', value: null }]).forEach(function (b) {
+                    var x = document.createElement('button'); x.type = 'button'; x.className = 'btn btn-sm ' + (b.primary ? 'btn-primary' : 'btn-secondary') + ' ms-1';
+                    x.textContent = b.text; x.addEventListener('click', function () { d.close(); d.remove(); res(b.value === undefined ? null : b.value); });
+                    pie.appendChild(x);
+                });
+                d.appendChild(pie);
+                d.addEventListener('cancel', function () { d.remove(); res(null); });
+                document.body.appendChild(d); d.showModal();
+                if (o.onOpen) o.onOpen({ element: d, close: function (v) { d.close(); d.remove(); res(v === undefined ? null : v); } });
+            });
+        },
+
+        // Elegir un renglón de un servicio (?_view=…): o = {title, url (con o sin «search=»), columns, captions, initial
+        // (búsqueda inicial; '%' = todos), min (letras mínimas)}. Solo teclado: escribir, flechas, Enter elige, Esc cierra.
+        choose: function (o) {
+            o = o || {};
+            var cols = String(o.columns || 'codigo,descripcion').split(','), caps = String(o.captions || o.columns || '').split(',');
+            var box = document.createElement('div');
+            box.className = 'mv-elegir';
+            var inp = document.createElement('input');
+            inp.type = 'search'; inp.className = 'form-control form-control-sm rounded-0 mb-1'; inp.placeholder = o.placeholder || 'Buscar…';
+            inp.value = o.initial && o.initial !== '%' ? o.initial : '';
+            var msg = document.createElement('div'); msg.className = 'small text-muted mb-1';
+            var wrap = document.createElement('div'); wrap.style.maxHeight = '50vh'; wrap.style.overflow = 'auto';
+            var tb = document.createElement('table'); tb.className = 'table table-sm table-hover mb-0 mv-elegir-tabla';
+            var th = document.createElement('tr');
+            cols.forEach(function (c, i) { var x = document.createElement('th'); x.textContent = caps[i] || c; th.appendChild(x); });
+            var thead = document.createElement('thead'); thead.appendChild(th); tb.appendChild(thead);
+            var tbody = document.createElement('tbody'); tb.appendChild(tbody);
+            wrap.appendChild(tb); box.appendChild(inp); box.appendChild(msg); box.appendChild(wrap);
+            var items = [], sel = -1, seq = 0, handle = null, timer = null;
+            var mark = function (i) {
+                sel = Math.max(-1, Math.min(items.length - 1, i));
+                Array.prototype.forEach.call(tbody.children, function (tr, k) { tr.classList.toggle('table-active', k === sel); if (k === sel) tr.scrollIntoView({ block: 'nearest' }); });
+            };
+            var pick = function (i) { if (i >= 0 && items[i] && handle) handle.close(items[i]); };
+            var load = async function (text) {
+                var q = text === '' && o.initial === '%' ? '%' : text;
+                if (q.length < (o.min || 0) && q !== '%') { items = []; tbody.innerHTML = ''; msg.textContent = 'Escriba para buscar.'; return; }
+                var my = ++seq;
+                msg.textContent = 'Buscando…';
+                var url = o.url + (o.url.indexOf('?') >= 0 ? '&' : '?') + 'search=' + encodeURIComponent(q);
+                var l;
+                try { l = await request(url, 'GET'); } catch (e) { if (my === seq) msg.textContent = (e && e.message) || 'No se pudo consultar.'; return; }
+                if (my !== seq) return;
+                items = Array.isArray(l) ? l : (l ? [l] : []);
+                tbody.innerHTML = '';
+                items.forEach(function (it, k) {
+                    var tr = document.createElement('tr'); tr.style.cursor = 'pointer';
+                    cols.forEach(function (c) { var td = document.createElement('td'); var v = it[c]; td.textContent = v == null ? '' : String(v); tr.appendChild(td); });
+                    tr.addEventListener('click', function () { mark(k); });
+                    tr.addEventListener('dblclick', function () { pick(k); });
+                    tbody.appendChild(tr);
+                });
+                msg.textContent = items.length ? (items.length + ' encontrado(s). Flechas para elegir y Enter.') : 'Sin resultados.';
+                mark(items.length ? 0 : -1);
+            };
+            inp.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { load(inp.value.trim()); }, 250); });
+            inp.addEventListener('keydown', function (ev) {
+                if (ev.key === 'ArrowDown') { ev.preventDefault(); mark(sel + 1); }
+                else if (ev.key === 'ArrowUp') { ev.preventDefault(); mark(sel - 1); }
+                else if (ev.key === 'Enter') { ev.preventDefault(); if (sel >= 0) pick(sel); else load(inp.value.trim()); }
+            });
+            return D.dialog({
+                title: o.title || 'Elegir', element: box, size: 'lg',
+                buttons: [{ text: 'Cancelar', value: null }],
+                onOpen: function (h) { handle = h; inp.focus(); load(inp.value.trim()); }
+            });
+        },
+
+        // Descuento global sobre las partidas (compras, ventas, inventario): reparte un porcentaje o un importe en el campo
+        // field (importe de descuento) de cada partida con código, en proporción a base(row) (cantidad × precio); el
+        // centavo que sobra va a la partida mayor. limit(row) = lo que ya descuenta otra cosa (promoción). Pregunta con
+        // una ventana; devuelve true si lo aplicó.
+        globalDiscount: async function (o) {
+            o = o || {};
+            var cap = D.capture;
+            if (!cap) return false;
+            var dec = o.decimals == null ? 2 : o.decimals;
+            var round = function (v) { var f = Math.pow(10, dec); return Math.round((Number(v) + Number.EPSILON) * f) / f; };
+            var field = o.field || 'descuento1';
+            var base = o.base || function (r) { return Number(r.cantidad || 0) * Number(r.precio || 0); };
+            var other = o.other || function () { return 0; };
+            var rows = cap.rows().filter(function (r) { return r && V12Capture.get(r, cap._c.o.codeField) && !(cap._c.isIncluded(r) && o.included === false); });
+            if (!rows.length) { cap.say('No hay partidas a las cuales aplicar el descuento.', 'warn'); return false; }
+            var box = document.createElement('div');
+            box.innerHTML = '<div class="d-flex gap-2 align-items-end"><div><label class="form-label small mb-0">Descuento</label>' +
+                '<input type="number" min="0" step="any" class="form-control form-control-sm rounded-0" name="mv_dg_valor"></div>' +
+                '<div><select class="form-select form-select-sm rounded-0" name="mv_dg_modo"><option value="pct">%</option><option value="imp">Importe</option></select></div></div>' +
+                '<div class="small text-muted mt-2">Reemplaza el descuento de todas las partidas; no cambia las promociones.</div><div class="small text-danger mt-1" data-mv-dg-error></div>';
+            var val = box.querySelector('[name=mv_dg_valor]'), modo = box.querySelector('[name=mv_dg_modo]'), err = box.querySelector('[data-mv-dg-error]');
+            var plan = function () {
+                var v = Number(val.value), m = modo.value;
+                if (val.value === '' || isNaN(v) || v < 0) return { error: 'El descuento global no puede ser menor que 0.' };
+                var fs = rows.map(function (r) { return { r: r, base: base(r), otro: Number(other(r) || 0) }; });
+                var total = fs.reduce(function (t, f) { return t + f.base; }, 0);
+                if (m === 'pct') {
+                    if (v > 100) return { error: 'El porcentaje no puede ser mayor que 100.' };
+                    fs.forEach(function (f) { f.d = round(f.base * v / 100); });
+                } else {
+                    v = round(v);
+                    if (v > round(total)) return { error: 'El importe no puede ser mayor que el subtotal del documento.' };
+                    var suma = 0, mayor = fs[0];
+                    fs.forEach(function (f) { f.d = total > 0 ? round(v * f.base / total) : 0; suma += f.d; if (f.base > mayor.base) mayor = f; });
+                    mayor.d = round(mayor.d + (v - suma));
+                }
+                var ex = fs.find(function (f) { return f.d + f.otro > round(f.base); });
+                if (ex) return { error: 'El descuento más la promoción excede el subtotal de ' + (V12Capture.get(ex.r, cap._c.o.descField) || V12Capture.get(ex.r, cap._c.o.codeField)) + '.' };
+                return { filas: fs };
+            };
+            var handle = null;
+            val.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); var p = plan(); if (p.error) err.textContent = p.error; else handle.close('ok'); } });
+            var r = await D.dialog({
+                title: 'Descuento global', element: box, size: 'sm',
+                buttons: [{ text: 'Cancelar', value: null }, { text: 'Aplicar', value: 'ok', primary: true }],
+                onOpen: function (h) {
+                    handle = h; val.focus();
+                    // Aplicar no cierra si hay error
+                    if (h.on) h.on('hide', function (ev) { if (ev && ev.detail && ev.detail.value === 'ok') { var p = plan(); if (p.error) { err.textContent = p.error; ev.preventDefault(); } } });
+                }
+            });
+            if (r !== 'ok') return false;
+            var p = plan();
+            if (p.error) { cap.say(p.error, 'error'); return false; }
+            p.filas.forEach(function (f) { var v = {}; v[field] = f.d; cap.setFields(f.r, v); });
+            D.dirty = true;
+            cap.say('Descuento global aplicado a ' + p.filas.length + ' partida(s).');
+            return true;
+        },
+
+        // Menú «Más ▾» de la barra de herramientas de las partidas (lines.tools con menu: true)
+        // Totales que suman varios campos (vista.json totals[].sum): element.client pinta cada campo en su <span hidden>
+        // y aquí se vuelve a sumar en el visible, con el formato del renglón (#,0.00)
+        _sums: function () {
+            var nf = function (t) { var v = parseFloat(String(t || '').replace(/[^0-9.\-]/g, '')); return isNaN(v) ? 0 : v; };
+            Array.prototype.forEach.call(document.querySelectorAll('[data-mv-sum]'), function (td) {
+                var out = td.querySelector('[data-mv-sum-value]');
+                var parts = td.querySelectorAll('[data-el-field]');
+                var m = /\.(0+)$/.exec(td.getAttribute('data-mv-sum') || '');
+                var dec = m ? m[1].length : 0;
+                var upd = function () {
+                    var t = 0;
+                    Array.prototype.forEach.call(parts, function (x) { t += nf(x.textContent); });
+                    out.textContent = t.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+                };
+                var mo = new MutationObserver(upd);
+                Array.prototype.forEach.call(parts, function (x) { mo.observe(x, { childList: true, characterData: true, subtree: true }); });
+            });
+        },
+        _tools: function () {
+            document.querySelectorAll('[data-mv-menu]').forEach(function (b) {
+                var l = document.getElementById(b.getAttribute('data-mv-menu'));
+                if (!l) return;
+                var cerrar = function () { l.hidden = true; b.setAttribute('aria-expanded', 'false'); };
+                b.addEventListener('click', function (ev) { ev.stopPropagation(); l.hidden = !l.hidden; b.setAttribute('aria-expanded', l.hidden ? 'false' : 'true'); if (!l.hidden) { var x = l.querySelector('button:not([hidden]):not([disabled])'); if (x) x.focus(); } });
+                l.addEventListener('click', cerrar);
+                l.addEventListener('keydown', function (ev) {
+                    var bs = Array.prototype.filter.call(l.querySelectorAll('button'), function (x) { return !x.hidden && !x.disabled; });
+                    var i = bs.indexOf(document.activeElement);
+                    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); cerrar(); b.focus(); }
+                    else if (ev.key === 'ArrowDown') { ev.preventDefault(); if (bs.length) bs[(i + 1) % bs.length].focus(); }
+                    else if (ev.key === 'ArrowUp') { ev.preventDefault(); if (bs.length) bs[(i - 1 + bs.length) % bs.length].focus(); }
+                });
+                document.addEventListener('click', function (ev) { if (!l.hidden && !l.contains(ev.target)) cerrar(); });
+            });
         },
 
         // Para pruebas y otros módulos

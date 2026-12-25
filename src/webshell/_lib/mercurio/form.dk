@@ -85,7 +85,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 				}
 				if ve && not(mview.has(o, "save")) && mview.has(o, "click")
 				{
-					#$ button(type="button" class="#<@MV_BTN>" title="#<mview.opt(o,'title',cap)>" "data-mv-op"="#<op>" onclick="#<mview.opt(o,'click','')>(this)"){$"#<cap>"}
+					#$ button(type="button" class="#<@MV_BTN>" "#<ifstr(mview.opt(o,'id','')!='','id','')>"="#<mview.opt(o,'id','')>" title="#<mview.opt(o,'title',cap)>" "data-mv-op"="#<op>" onclick="#<mview.opt(o,'click','')>(this)"){$"#<cap>"}
 					#!
 				}
 				if ve && not(mview.has(o, "save")) && not(mview.has(o, "click")) && mview.has(o, "then")
@@ -195,7 +195,9 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 					#$
 					div(class="mv-partidas mt-2")
 					{
-						#! do mview.grid(ln, doc, E, @base_path + "/" + entidad)
+						#!
+						if mview.has(ln, "tools") { do mview.tools(@@(ln, "&tools"), E) }
+						do mview.grid(ln, doc, E, @base_path + "/" + entidad)
 						#$
 					}
 					#!
@@ -218,13 +220,42 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 									nd = val(mview.opt(x, "decs", "2"))
 									fmt = "#,0" + ifstr(nd > 0, ".", "")
 									for z = 0; z < nd { fmt = fmt + "0" }
-									#$
-									tr
+									if not(mview.has(x, "sum"))
 									{
-										th(class="fw-normal"){$"#<mview.opt(x,'caption',tf)>"}
-										td(class="text-end" "data-el-field"="#<tf>" "data-el-format"="#<fmt>"){$"#<format(val(mview.value(doc,tf)),fmt)>"}
+										#$
+										tr
+										{
+											th(class="fw-normal"){$"#<mview.opt(x,'caption',tf)>"}
+											td(class="text-end" "data-el-field"="#<tf>" "data-el-format"="#<fmt>"){$"#<format(val(mview.value(doc,tf)),fmt)>"}
+										}
+										#!
 									}
-									#!
+									if mview.has(x, "sum")
+									{
+										// suma de varios campos (p. ej. impuesto1..4): element.client actualiza los ocultos y
+										// V12Document vuelve a sumar
+										ref sm = @@(x, "&sum")
+										suma = 0
+										for z = 0; z < list.count(sm) { suma = suma + val(mview.value(doc, list.str(sm, z))) }
+										#$
+										tr
+										{
+											th(class="fw-normal"){$"#<mview.opt(x,'caption',tf)>"}
+											td(class="text-end" "data-mv-sum"="#<fmt>")
+											{
+												span("data-mv-sum-value"=""){$"#<format(suma,fmt)>"}
+												#!
+												for z = 0; z < list.count(sm)
+												{
+													sf = list.str(sm, z)
+													#$ span(hidden="" "data-el-field"="#<sf>" "data-el-format"="#<fmt>"){$"#<format(val(mview.value(doc,sf)),fmt)>"}
+													#!
+												}
+												#$
+											}
+										}
+										#!
+									}
 								}
 								#$
 							}

@@ -335,6 +335,9 @@
       b.forEach((v, k) => { if (!a.has(k) || !same(a.get(k), v)) changed.push([k, v]); });
       a.forEach((v, k) => { if (!b.has(k) && !blank(v)) changed.push([k, '']); });
       changed.forEach(([k, v]) => et.UpdateDataMember(idx, k, v, true));
+      // las claves internas (__…) no se pintan ni se envían, pero sí viven en el renglón (p. ej. __reqlote)
+      const live = this.rows[idx];
+      if (live && work) Object.keys(work).forEach((k) => { if (k.startsWith('__')) live[k] = work[k]; });
       if (changed.length) this.paint(idx, before);
       return changed.length;
     }
@@ -518,6 +521,8 @@
       if (t) t.forEach((n, f) => { if (n > req.tick && f !== o.codeField && f !== o.descField) keep[f] = get(before, f); });
       if (req.keep) Object.assign(keep, req.keep);
       if (changed) (o.clearOnChange || []).forEach((f) => set(work, f, ''));
+      // otro producto en el renglón: su precio (el de fillRow y después el de lista, fetchPrice), no el del anterior
+      if (changed && o.priceField && !(o.priceField in keep)) set(work, o.priceField, '');
       const pv = (k) => (product[k] !== undefined ? product[k] : product[String(k).toLowerCase()]);
       set(work, o.codeField, pv(o.lookup.key) ?? req.text);
       if (o.descField && pv(o.descKey) !== undefined) set(work, o.descField, pv(o.descKey));
@@ -538,7 +543,28 @@
       this._pendingChanged();
       if (this.msg && this.msg.getAttribute('data-kind') === 'warn' && !this.pending().some((p) => p.state !== 'searching')) this.say('');
       this._notify(idx);
+      // precio de lista del cliente al poner el producto (como addProduct de hoy), a su renglón aunque el cursor siga
+      if (o.fetchPrice && o.priceField && !(o.priceField in keep)) this._reprice(row, true);
       return true;
+    }
+    // Esc mientras el buscador todavía carga (servidor lento): la ventana se cierra en cuanto abre, como si el Esc
+    // hubiera llegado a ella; así no se pierde la tecla ni queda una ventana abierta que nadie pidió.
+    _escLoading() {
+      const pick = this._picking;
+      if (!pick || !this.ik || this.ik.IsOpen) return;
+      pick.cancel(null);                                   // _pick sigue como si se hubiera cancelado (busy = false)
+      const ik = this.ik, t0 = Date.now();
+      const back = this.cur();
+      const tick = () => {
+        if (this._picking && this._picking !== pick) return;   // otro buscador: ese es del usuario
+        if (ik.IsOpen) {
+          ik.close();
+          if (back) this.focusCell(back.row, back.field);
+          return;
+        }
+        if (Date.now() - t0 < 30000) setTimeout(tick, 50);
+      };
+      tick();
     }
     // Buscador (InputKey 2, pick). auto=true: lo abrió un código que no entró; Esc deja el renglón como estaba.
     async _pick(row, field, text, req, auto, backField) {
@@ -546,11 +572,13 @@
       const o = this.o;
       const back = { row, field: backField || field };
       this.busy = true;
+      const pick = this._picking = {};
       this._ikCache = (auto && req && Array.isArray(req.list)) ? req.list : null;
       let rec = null;
-      try { rec = await this.ik.pick(text || '', { autoselect: false }); }
+      const cancel = new Promise((r) => { pick.cancel = r; });
+      try { rec = await Promise.race([this.ik.pick(text || '', { autoselect: false }), cancel]); }
       catch (e) { console.error('V12Capture: buscador', e); }
-      finally { this.busy = false; this._ikCache = null; }
+      finally { this.busy = false; this._ikCache = null; if (this._picking === pick) this._picking = null; }
       if (this.detached) return;
       const idx = this.rows.indexOf(row);
       if (idx < 0) return;
@@ -583,11 +611,12 @@
       if (ef && ef.has(d.field)) { ef.delete(d.field); try { this.et.ClearCellError(idx, d.field); } catch (x) { } }
       const o = this.o;
       if (o.priceField && d.field === o.priceField) this.manualPrice.add(row);
-      this._calc(idx);
-      this._rowsChanged();
+      // lo que calc cambió (p. ej. impuestos de la partida) se avisa a element.client para que recalcule el encabezado
+      if (this._calc(idx)) this._notify(idx);
+      else this._rowsChanged();
       if (o.fetchPrice && o.priceField && (d.field === o.qtyField || (o.unitField && d.field === o.unitField)) && this.hasProduct(row) && !this.manualPrice.has(row)) this._reprice(row);
     }
-    async _reprice(row) {
+    async _reprice(row, quiet) {
       const o = this.o;
       const ask = { qty: get(row, o.qtyField), unit: o.unitField ? get(row, o.unitField) : undefined, tick: this.tick };
       let price;
@@ -602,7 +631,7 @@
       set(work, o.priceField, Number(price));
       if (typeof o.calc === 'function') { try { o.calc(work); } catch (e) { } }
       this.commit(idx, before, work);
-      this.say('El precio del renglón ' + (idx + 1) + ' cambió de ' + old + ' a ' + Number(price) + '.', 'warn');
+      if (!quiet) this.say('El precio del renglón ' + (idx + 1) + ' cambió de ' + old + ' a ' + Number(price) + '.', 'warn');
       this._notify(idx);
     }
 
@@ -618,7 +647,7 @@
       if (et._f8Pend) return;                         // tecleo rápido en curso: EdiTable repite las teclas en el editor
       const c = this.cur();
       if (!c) return;
-      if (this.busy) { this._stop(e); return; }
+      if (this.busy) { this._stop(e); if (e.key === 'Escape') this._escLoading(); return; }
       this._last = { row: c.row, field: c.field };
       const k = e.key;
       const ctrl = (e.ctrlKey || e.metaKey) && !e.altKey;
@@ -853,6 +882,57 @@
       return this.focusCell(idx, field);
     }
 
+    // ---------------------------------------------------------------- partidas desde el módulo de la entidad
+    // Lo que agrega o cambia un módulo propio (lote, serie, promociones, partidas de otro documento): por el objeto de la
+    // partida, solo las celdas que cambian, y element.client recalcula con rowchange (receta §1: nada de _printRows).
+    current() {
+      const c = this.cur();
+      if (c && c.row && this.hasCode(c.row)) return { index: c.idx, row: c.row, field: c.field };
+      const i = this.et.CurrentRowIndex ? this.et.CurrentRowIndex() : -1;
+      const r = i >= 0 ? this.rows[i] : null;
+      return r && this.hasCode(r) ? { index: i, row: r, field: null } : null;
+    }
+    setFields(row, values, quiet) {
+      const idx = this.indexOf(row);
+      if (idx < 0 || !this.rows[idx]) return 0;
+      const before = clone(this.rows[idx]), work = clone(this.rows[idx]);
+      Object.entries(values || {}).forEach(([f, v]) => set(work, f, v));
+      if (typeof this.o.calc === 'function') { try { this.o.calc(work); } catch (e) { console.error('V12Capture.calc', e); } }
+      const n = this.commit(idx, before, work);
+      if (n && !quiet) this._notify(idx);
+      return n;
+    }
+    addRows(list) {
+      const et = this.et;
+      let i = 0;
+      const out = [];
+      (list || []).forEach((src) => {
+        while (i < this.rows.length && this.hasCode(this.rows[i])) i++;
+        if (i >= et.TRCount()) { const n0 = et.TRCount(); et.InsertRow(undefined, true); if (et.TRCount() <= n0) return; }
+        const row = this.ensureRow(i);
+        const before = clone(row), work = clone(row);
+        leaves(src, '', new Map()).forEach((v, k) => set(work, k, v));
+        Object.keys(src).filter((k) => k.startsWith('__')).forEach((k) => { row[k] = src[k]; });
+        this.commit(i, before, work);
+        this.paint(i);
+        this._notify(i);
+        out.push(this.rows[i]);
+        i++;
+      });
+      return out;
+    }
+    removeRows(pred) {
+      let n = 0;
+      for (let i = this.rows.length - 1; i >= 0; i--) {
+        const r = this.rows[i];
+        if (!r || !pred(r, i)) continue;
+        this.state.delete(r);
+        try { this.et.DeleteRow(i); n++; } catch (e) { }
+      }
+      if (n) this._rowsChanged();
+      return n;
+    }
+
     // ---------------------------------------------------------------- Lector
     _readStored() {
       const k = this.o.readerStorageKey;
@@ -895,6 +975,11 @@
       isReader: () => c.reader,
       paste: (text, at) => c.paste(text, at),
       say: (t, k) => c.say(t, k),
+      current: () => c.current(),
+      setFields: (row, values, quiet) => c.setFields(row, values, quiet),
+      addRows: (list) => c.addRows(list),
+      removeRows: (pred) => c.removeRows(pred),
+      rows: () => c.rows,
       detach: () => { c.detach(); if (et.__v12cap === c) et.__v12cap = null; },
       _c: c
     };

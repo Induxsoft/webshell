@@ -447,6 +447,10 @@
         },
         "readonly": {
           "type": "string"
+        },
+        "extra": {
+          "type": "boolean",
+          "description": "true: a column that is not a field of the element (for example lot or serial that a hook reads from the input); type defaults to Text."
         }
       }
     },
@@ -494,6 +498,13 @@
         },
         "design_key": {
           "type": "string"
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/button"
+          },
+          "description": "Toolbar above the grid (documents): buttons that call a function of the entity module (click), with when, new, saved, op and id like the header buttons; menu: true puts them in «Más ▾» (lot, serial, include a document, global discount…)."
         }
       }
     },
@@ -570,6 +581,14 @@
             "saved": {
               "type": "boolean",
               "description": "true: only on a saved document."
+            },
+            "id": {
+              "type": "string",
+              "description": "Optional id of the button, so the entity module can change its text or hide it."
+            },
+            "menu": {
+              "type": "boolean",
+              "description": "lines.tools only: true puts the button in the «Más ▾» menu of the lines toolbar."
             }
           },
           "description": "A button. op: operation of the element whose action (privilege) the user must have. One of: save (save the document with these values, then go to then), click (function of the entity module, receives the button), then alone (go to that address), or op alone (run the operation)."
@@ -711,6 +730,12 @@
               },
               "decs": {
                 "type": "string"
+              },
+              "sum": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/fieldPath"
+                }
               }
             }
           }
