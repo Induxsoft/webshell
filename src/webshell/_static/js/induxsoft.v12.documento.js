@@ -236,6 +236,37 @@
             var box = $('mv_error');
             if (box) { box.textContent = text; box.hidden = false; box.scrollIntoView({ block: 'nearest' }); }
             D.focusFor(raw);
+            if (e && e.code === 212) D.explainDuplicate(raw, box);
+        },
+
+        // Clave repetida (212): el motor dice el sys_pk del registro que ya la tiene, no el campo. Se lee ese registro y se
+        // nombran los campos del formulario que traen el mismo valor (como el mensaje de hoy: qué campo y qué valor).
+        explainDuplicate: async function (raw, box) {
+            var m = /sys_pk (\d+)/.exec(raw);
+            if (!m || !box || !D.form) return;
+            try {
+                var r = await fetch(D.base + m[1] + '/', { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                if (!r.ok) return;
+                var j = await r.json(), plano = {};
+                (function junta(o, n) {
+                    if (!isObject(o) || n > 3) return;
+                    Object.keys(o).forEach(function (k) {
+                        if (isObject(o[k])) junta(o[k], n + 1);
+                        else if (!(k.toLowerCase() in plano) && o[k] !== null && o[k] !== undefined) plano[k.toLowerCase()] = String(o[k]);
+                    });
+                })(j, 0);
+                var hay = [], primero = null;
+                D.form.querySelectorAll('input[name]:not([type=hidden]):not([type=checkbox]),textarea[name]').forEach(function (c) {
+                    var v = String(c.value || '').trim(), k = c.name.split('.').pop().toLowerCase();
+                    if (v === '' || !(k in plano) || plano[k].trim().toLowerCase() !== v.toLowerCase()) return;
+                    var l = D.form.querySelector('label[for="' + c.id + '"]');
+                    hay.push((l ? l.textContent.replace(/:\s*$/, '').trim() : c.name) + ' «' + v + '»');
+                    if (!primero) primero = c;
+                });
+                if (!hay.length || box.hidden) return;
+                box.textContent = 'Ya existe otro registro con ' + hay.join(' y ') + '.';
+                if (primero) { D.showTabOf(primero); primero.classList.add('is-invalid'); primero.focus(); }
+            } catch (x) { /* se queda el mensaje general */ }
         },
 
         focusFor: function (msg) {

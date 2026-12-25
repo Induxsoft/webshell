@@ -77,6 +77,9 @@ module "V12 Mercurio, catálogo con las vistas comunes:"
 		pide = trim(field.dstr(params, "order", ""))
 		if pide == "" { pide = field.dstr(elem.element(elem.model(@elem_cfg), @elem_name), "order", "") }
 		ref campos = split(pide + ",sys_pk", ",")
+		// el desempate (sys_pk ascendente, al final) no entra si el orden ya trae sys_pk: con «-sys_pk» (impuesto) lo
+		// sustituía y la lista salía al revés que hoy
+		con_pk = @false
 		for i = 0; i < list.count(campos)
 		{
 			c = trim(list.str(campos, i))
@@ -94,7 +97,12 @@ module "V12 Mercurio, catálogo con las vistas comunes:"
 				}
 				if contains(c, ":desc") { o<"dir">: "desc" }
 				o<"field">: replace(replace(@@(o, "$field"), ":desc", ""), ":asc", "")
-				if @@(o, "$field") != "sys_pk" || i == list.count(campos) - 1 { do list.add(orden, o) }
+				if @@(o, "$field") != "sys_pk" { do list.add(orden, o) }
+				if @@(o, "$field") == "sys_pk" && not(con_pk)
+				{
+					do list.add(orden, o)
+					con_pk = @true
+				}
 			}
 		}
 		ref todo = @null
