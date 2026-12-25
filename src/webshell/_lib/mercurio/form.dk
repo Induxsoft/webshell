@@ -167,6 +167,8 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 				if @mv_kind == "document" && mview.has(F, "lines")
 				{
 					ref ln = @@(F, "&lines")
+					// La columna del código la atiende V12Capture (su buscador): no va como Lookup de EdiTable
+					if mview.has(F, "capture") { ln<"__capture_code">: field.dstr(@@(F, "&capture"), "code", "producto.codigo") }
 					#$
 					div(class="mv-partidas mt-2")
 					{

@@ -661,6 +661,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 						if not(isnull(f))
 						{
 							tipo = mview.__coltype(c, f)
+							if @@(c, "$field") == field.dstr(def, "__capture_code", "") { tipo = "Text" }
 							decs = mview.__th(c, "decs")
 							if decs == "" && field.dstr(f, "type", "") == "decimal" && tipo != "Lookup" { decs = "2" }
 							#$

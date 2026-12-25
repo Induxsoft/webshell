@@ -24,9 +24,11 @@ module "V12 Mercurio, reportes del DDM:"
 	// dbr.vars.dkl: lo incluye el punto de entrada de V12 (crudl o element.v12.entry.dkh)
 
 	// vista.json de la entidad (como mview.load de view.dk, que aquí no está: el controlador corre antes que la vista)
-	mview.report.__load::
+	mview.report.__load::&params
 	{
-		ruta = @base_path + "/" + @("$parameters/_entities_type") + "/vista.json"
+		ent = field.dstr(params, "_entities_type", "")
+		if ent == "" && isset("@entity_name") { ent = @entity_name }
+		ruta = @base_path + "/" + ent + "/vista.json"
 		if not(file.exists(ruta)) { do rise_error(500, ruta + ": file not found") }
 		return from.json(file.rtext(ruta))
 	}
@@ -82,7 +84,7 @@ module "V12 Mercurio, reportes del DDM:"
 	// GET /!/<paquete>/<entidad>/<informe>/: corre el informe y lo deja como lo pide rpt.tabla (lista, titles y fechas)
 	mview.report.read::&db, &params
 	{
-		ref V = mview.report.__load()
+		ref V = mview.report.__load(params)
 		ref D = mview.report.def(V, field.dstr(params, "_entity_id", ""))
 		nombre = field.dstr(D, "report", "")
 		@elem_cfg<"db*">: db
@@ -90,8 +92,8 @@ module "V12 Mercurio, reportes del DDM:"
 		@elem_cfg<"qname">: dbr.str(db, "SELECT CONCAT(@@hostname, ':', @@port, '/', DATABASE())", @null)
 		// Primero la definición (parámetros), sin ejecutar: elem.report con los parámetros de la petición
 		ref S = elem.model(@elem_cfg)
-		ref rep = @null
-		if field.exist(@@(S, "&reports"), nombre) { ref rep = @@(S, "&reports/" + nombre) }
+		ref VW = elem.__views_mem(@elem_cfg, S)
+		ref rep = elem.__views_find(VW, "reports", nombre)
 		if isnull(rep) { do rise_error(404, "El informe " + nombre + " no está en el DDM") }
 		ref p = mview.report.params(rep, params)
 		ref r = elem.report(@elem_cfg, nombre, p)
@@ -116,28 +118,42 @@ module "V12 Mercurio, reportes del DDM:"
 		ng = list.count(gs)
 		ref filas = list.create()
 		ref rows = ifnull(@@(d, "&rows"), list.create())
+		// Nivel de detalle: el mayor (los niveles empiezan en 1)
+		nmax = 0
+		for i = 0; i < list.count(rows)
+		{
+			if field.dnum(list.obj(rows, i), "level", 0) > nmax { nmax = field.dnum(list.obj(rows, i), "level", 0) }
+		}
 		for i = 0; i < list.count(rows)
 		{
 			ref f = list.obj(rows, i)
-			usar = @true
-			if field.exist(f, "subtotal") { usar = not(parse.bool(field.dstr(f, "subtotal", "0"))) }
-			if ng > 0 && field.exist(f, "level") { usar = usar && field.dnum(f, "level", 0) == ng - 1 }
+			usar = field.dnum(f, "level", 0) == nmax
+			if field.exist(f, "subtotal")
+			{
+				if parse.bool(field.dstr(f, "subtotal", "0")) { usar = @false }
+			}
 			if usar
 			{
-				if ng > 0 && field.exist(f, "labels")
+				for g = 0; g < ng
 				{
-					for g = 0; g < ng
+					ref gd = list.obj(gs, g)
+					// Grupo con nombre (report of element): su etiqueta y, si la clave es una referencia, sus campos
+					// (grupo_codigo, grupo_nombre…). Grupo con cols (from sql): las columnas ya vienen en el renglón.
+					if field.dstr(gd, "by", field.dstr(gd, "name", "")) != "" && field.exist(f, "labels")
 					{
-						gn = field.dstr(list.obj(gs, g), "name", "g" + str(g))
-						f<gn>: list.str(@@(f, "&labels"), g)
-						if list.type(@@(f, "&keys"), g) == 3
+						gn = field.dstr(gd, "by", field.dstr(gd, "name", "g" + str(g)))
+						if list.count(@@(f, "&labels")) > g { f<gn>: list.str(@@(f, "&labels"), g) }
+						if list.count(@@(f, "&keys")) > g
 						{
-							ref kv = list.obj(@@(f, "&keys"), g)
-							ref kk = list.create_from_fields(kv)
-							for z = 0; z < list.count(kk)
+							if list.type(@@(f, "&keys"), g) == 3
 							{
-								kn = list.str(kk, z)
-								if field.typeof(kv, kn) == 1 || field.typeof(kv, kn) == 2 { f<gn + "_" + kn>: field.dstr(kv, kn, "") }
+								ref kv = list.obj(@@(f, "&keys"), g)
+								ref kk = list.create_from_fields(kv)
+								for z = 0; z < list.count(kk)
+								{
+									kn = list.str(kk, z)
+									if field.typeof(kv, kn) == 1 || field.typeof(kv, kn) == 2 { f<gn + "_" + kn>: field.dstr(kv, kn, "") }
+								}
 							}
 						}
 					}
@@ -166,14 +182,35 @@ module "V12 Mercurio, reportes del DDM:"
 	mview.report.columns::&d, &rep, &D
 	{
 		new cols {}
+		ref tipos = record.create()
+		ref sc = ifnull(@@(d, "&columns"), list.create())
+		for i = 0; i < list.count(sc)
+		{
+			ref x = list.obj(sc, i)
+			tipos<field.dstr(x, "name", "")>: tolower(field.dstr(x, "type", "string"))
+		}
 		ref gs = ifnull(@@(d, "&groups"), list.create())
 		for i = 0; i < list.count(gs)
 		{
 			ref g = list.obj(gs, i)
-			new c {}
-			c<"caption">: field.dstr(g, "title", field.dstr(g, "name", ""))
-			c<"kind">: "text"
-			cols<field.dstr(g, "name", "g" + str(i)) + "*">: c
+			if field.exist(g, "cols") && field.dstr(g, "by", field.dstr(g, "name", "")) == ""
+			{
+				ref gc = @@(g, "&cols")
+				for j = 0; j < list.count(gc)
+				{
+					new c {}
+					c<"caption">: list.str(gc, j)
+					c<"kind">: ifstr(isanyword(field.dstr(tipos, list.str(gc, j), ""), "date,datetime"), "date", "text")
+					cols<list.str(gc, j) + "*">: c
+				}
+			}
+			else
+			{
+				new c {}
+				c<"caption">: field.dstr(g, "title", field.dstr(g, "name", ""))
+				c<"kind">: "text"
+				cols<field.dstr(g, "by", field.dstr(g, "name", "g" + str(i))) + "*">: c
+			}
 		}
 		ref ms = ifnull(@@(d, "&measures"), list.create())
 		for i = 0; i < list.count(ms)
@@ -181,32 +218,19 @@ module "V12 Mercurio, reportes del DDM:"
 			ref m = list.obj(ms, i)
 			new c {}
 			c<"caption">: field.dstr(m, "title", field.dstr(m, "name", ""))
-			c<"kind">: ifstr(contains(field.dstr(m, "expr", ""), "count("), "int", "qty")
+			c<"kind">: ifstr(field.dstr(m, "fn", "") == "count", "int", "amount")
 			cols<field.dstr(m, "name", "m" + str(i)) + "*">: c
 		}
-		if list.count(gs) == 0 && list.count(ms) == 0 && field.exist(d, "columns")
-		{
-			ref sc = @@(d, "&columns")
-			for i = 0; i < list.count(sc)
-			{
-				ref x = list.obj(sc, i)
-				t = tolower(field.dstr(x, "type", "string"))
-				new c {}
-				c<"caption">: field.dstr(x, "name", "")
-				c<"kind">: ifstr(isanyword(t, "int,decimal,double,float,money,number"), "qty", ifstr(t == "date" || t == "datetime", "date", "text"))
-				cols<field.dstr(x, "name", "") + "*">: c
-			}
-		}
 		if not(field.exist(D, "columns")) { return cols }
-		// vista.json manda en orden y textos
+		// vista.json: reemplaza caption, kind, width… de cada columna; hidden quita la columna; las que no estén en el
+		// informe se agregan al final
 		ref vc = @@(D, "&columns")
 		ref vk = list.create_from_fields(vc)
-		new out {}
 		for i = 0; i < list.count(vk)
 		{
 			k = list.str(vk, i)
-			ref c = record.create()
-			if field.exist(cols, k) { ref c = @@(cols, "&" + k) }
+			if not(field.exist(cols, k)) { cols<k + "*">: record.create() }
+			ref c = @@(cols, "&" + k)
 			ref o = @@(vc, "&" + k)
 			ref ok = list.create_from_fields(o)
 			for j = 0; j < list.count(ok)
@@ -216,8 +240,8 @@ module "V12 Mercurio, reportes del DDM:"
 				if field.typeof(o, kk) == 1 { c<kk>: @@(o, "$" + kk) }
 				if field.typeof(o, kk) == 3 { c<kk>: ifstr(to.json(@@(o, "&" + kk)) == "true", "1", "0") }
 			}
-			out<k + "*">: c
+			if field.dstr(c, "hidden", "0") == "1" { do field.remove(cols, k) }
 		}
-		return out
+		return cols
 	}
 }

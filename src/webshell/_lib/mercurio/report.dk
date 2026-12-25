@@ -9,6 +9,7 @@ module "V12 Mercurio, vista común de reportes (report del DDM → rpt.tabla)"
 	*/
 	#include "view.dk"
 	#include "../rpt.tabla.dk"
+	#include "report.dkh"
 	do @context.begin(@crud_context)
 
 	ref V = mview.load()
@@ -51,7 +52,8 @@ module "V12 Mercurio, vista común de reportes (report del DDM → rpt.tabla)"
 			new fx {}
 			fx<"name">: "p." + field.dstr(x, "name", "")
 			fx<"caption">: field.dstr(x, "title", field.dstr(x, "name", ""))
-			fx<"type">: ifstr(k == "number", "number", "text")
+			t = field.dstr(x, "type", "string")
+			fx<"type">: ifstr(isanyword(t, "int,decimal,number"), "number", ifstr(t == "date", "date", "text"))
 			do list.add(filtros, fx)
 		}
 	}
