@@ -103,12 +103,69 @@ module "V12 Mercurio, catálogo con las vistas comunes:"
 		return mview.from_form(id)
 	}
 
+	// Lista de más de 500 renglones: el motor entrega 500 por página como máximo; se piden las necesarias y se juntan
+	// hasta el tope o hasta agotar total. sys_pk desempata para que ningún renglón se repita ni falte entre páginas.
+	mview.__long_list::&db, &params, tope
+	{
+		@elem_cfg<"db*">: db
+		ref orden = list.create()
+		pide = trim(field.dstr(params, "order", ""))
+		if pide == "" { pide = field.dstr(elem.element(elem.model(@elem_cfg), @elem_name), "order", "") }
+		ref campos = split(pide + ",sys_pk", ",")
+		for i = 0; i < list.count(campos)
+		{
+			c = trim(list.str(campos, i))
+			if c != ""
+			{
+				new o
+				{
+					@"field": c
+					@"dir": "asc"
+				}
+				if findstr(c, "-") == 0
+				{
+					o<"field">: trim(substring(c, 1, length(c) - 1))
+					o<"dir">: "desc"
+				}
+				if contains(c, ":desc") { o<"dir">: "desc" }
+				o<"field">: replace(replace(@@(o, "$field"), ":desc", ""), ":asc", "")
+				if @@(o, "$field") != "sys_pk" || i == list.count(campos) - 1 { do list.add(orden, o) }
+			}
+		}
+		ref todo = @null
+		ref items = @null
+		hay = @true
+		for n = 1; hay
+		{
+			new p
+			{
+				@"filter*": elem.crudl.filtros(params)
+				@"order*": orden
+				@"page": n
+				@"size": 500
+			}
+			ref res = elem.run(@elem_cfg, @elem_name, "list", p, @null)
+			if @@(res, "#ok") != 1 { return elem.crudl.respuesta(res) }
+			ref pagina = @@(res, "&data/items")
+			if n == 1
+			{
+				ref todo = res
+				ref items = pagina
+			}
+			else
+			{
+				for i = 0; i < list.count(pagina) && list.count(items) < tope { do list.add(items, list.obj(pagina, i)) }
+			}
+			hay = list.count(pagina) == 500 && list.count(items) < tope && list.count(items) < @@(res, "#data/total")
+		}
+		return elem.crudl.respuesta(todo)
+	}
+
 	// La lista en pantalla: tantos renglones como hoy (dbr.vars.max_rows_list) y ?s= como la búsqueda de vista.json
 	mview.catalog_list::&db, &params
 	{
 		if elem.crudl.es_html() && trim(field.dstr(params, "_view", "")) == ""
 		{
-			if not(field.exist(params, "size")) { params<"size">: str(dbr.vars.max_rows_list(db)) }
 			s = trim(field.dstr(params, "s", ""))
 			ruta = @base_path + "/" + @@(params, "$_entities_type") + "/vista.json"
 			if s != "" && file.exists(ruta)
@@ -116,6 +173,12 @@ module "V12 Mercurio, catálogo con las vistas comunes:"
 				ref V = from.json(file.rtext(ruta))
 				campo = "f." + field.dstr(V, "list/search", "") + "__like"
 				if campo != "f.__like" && not(field.exist(params, campo)) { params<campo>: s }
+			}
+			if not(field.exist(params, "size")) && not(field.exist(params, "page"))
+			{
+				tope = dbr.vars.max_rows_list(db)
+				if tope > 500 { return mview.__long_list(db, params, tope) }
+				params<"size">: str(tope)
 			}
 		}
 		return elem.crudl.list(db, params)
