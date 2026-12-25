@@ -27,6 +27,22 @@ module "V12 Mercurio, enlace con las vistas comunes:"
 		return elem.crudl.blank(db, params)
 	}
 
+	// Entidad que solo muestra informes (report) del DDM, sin elemento: solo toma GET ./<informe>/. Las demás operaciones y
+	// la vista de lista quedan como las tenga el controlador. Necesita report.dkh incluido antes.
+	mview.bind_reports::
+	{
+		ref @elem_cfg = elem.crudl.config(@elem_models)
+		@elem_name = ""
+		new m {}
+		m<"element">: ""
+		m<"pack">: @base_path
+		m<"cfg*">: @elem_cfg
+		@http_context<"mercurio*">: m
+		point @read to mview.report.read
+		@form_view = "../webshell/_lib/mercurio/report.dk"
+		return 1
+	}
+
 	mview.bind::name, lista, forma
 	{
 		do elem.crudl.bind(name)

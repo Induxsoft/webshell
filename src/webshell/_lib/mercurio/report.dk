@@ -51,13 +51,43 @@ module "V12 Mercurio, vista común de reportes (report del DDM → rpt.tabla)"
 		if k != "range" && k != "date"
 		{
 			new fx {}
-			fx<"name">: "p." + field.dstr(x, "name", "")
+			fx<"name">: mview.report.fparam(D, field.dstr(x, "name", ""))
 			fx<"caption">: field.dstr(x, "title", field.dstr(x, "name", ""))
 			t = field.dstr(x, "type", "string")
 			fx<"type">: ifstr(isanyword(t, "int,decimal,number"), "number", ifstr(t == "date", "date", "text"))
 			do list.add(filtros, fx)
 		}
 	}
+	// filters de vista.json: esos, en ese orden. Con list, un select con esa lista de la respuesta (sys_pk, descripcion)
+	if field.exist(D, "filters")
+	{
+		ref auto = filtros
+		ref filtros = list.create()
+		ref fv = @@(D, "&filters")
+		for i = 0; i < list.count(fv)
+		{
+			ref o = list.obj(fv, i)
+			n = mview.report.fparam(D, field.dstr(o, "param", ""))
+			oculto = mview.flag(o, "hidden", @false)
+			new fx {}
+			for j = 0; j < list.count(auto)
+			{
+				if field.dstr(list.obj(auto, j), "name", "") == n { ref fx = list.obj(auto, j) }
+			}
+			fx<"name">: n
+			if field.exist(o, "caption") { fx<"caption">: field.dstr(o, "caption", "") }
+			if field.exist(o, "list")
+			{
+				fx<"type">: "select"
+				fx<"data">: field.dstr(o, "list", "")
+				if field.exist(o, "all") { fx<"all">: field.dstr(o, "all", "") }
+			}
+			if not(oculto) { do list.add(filtros, fx) }
+		}
+	}
+	def<"finicio_name">: mview.report.dparam(D, "from")
+	def<"ffinal_name">: mview.report.dparam(D, "to")
+	def<"fcorte_name">: mview.report.dparam(D, "cutoff")
 	def<"fechas">: mview.opt(D, "dates", fechas)
 	if list.count(filtros) > 0 { def<"filters*">: filtros }
 

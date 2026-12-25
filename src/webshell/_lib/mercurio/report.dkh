@@ -45,9 +45,35 @@ module "V12 Mercurio, reportes del DDM:"
 		return R
 	}
 
-	// Parámetros de la petición (los de rpt.tabla) → parámetros del informe
-	mview.report.params::&rep, &params
+	// Nombre en la dirección del inicio y el fin del periodo y de la fecha de corte: date_params {from, to, cutoff} de
+	// vista.json; por omisión, los de rpt.tabla
+	mview.report.dparam::&D, cual
 	{
+		pred = ifstr(cual == "from", "finicio", ifstr(cual == "to", "ffinal", "fil_fcorte"))
+		if not(field.exist(D, "date_params")) { return pred }
+		return field.dstr(@@(D, "&date_params"), cual, pred)
+	}
+
+	// Nombre en la dirección de un filtro: filters[].name de vista.json; por omisión, p.<parámetro>
+	mview.report.fparam::&D, n
+	{
+		if field.exist(D, "filters")
+		{
+			ref fl = @@(D, "&filters")
+			for i = 0; i < list.count(fl)
+			{
+				if field.dstr(list.obj(fl, i), "param", "") == n { return field.dstr(list.obj(fl, i), "name", "p." + n) }
+			}
+		}
+		return "p." + n
+	}
+
+	// Parámetros de la petición (los de rpt.tabla) → parámetros del informe
+	mview.report.params::&rep, &params, &D
+	{
+		n_ini = mview.report.dparam(D, "from")
+		n_fin = mview.report.dparam(D, "to")
+		n_corte = mview.report.dparam(D, "cutoff")
 		new p {}
 		ref ps = ifnull(@@(rep, "&params"), list.create())
 		for i = 0; i < list.count(ps)
@@ -57,11 +83,11 @@ module "V12 Mercurio, reportes del DDM:"
 			k = field.dstr(x, "kind", "")
 			if k == "range"
 			{
-				if field.dstr(params, "finicio", "") != "" && field.dstr(params, "ffinal", "") != ""
+				if field.dstr(params, n_ini, "") != "" && field.dstr(params, n_fin, "") != ""
 				{
 					new per {}
-					per<"from">: field.dstr(params, "finicio", "")
-					per<"to">: field.dstr(params, "ffinal", "")
+					per<"from">: field.dstr(params, n_ini, "")
+					per<"to">: field.dstr(params, n_fin, "")
 					p<n + "*">: per
 				}
 			}
@@ -69,11 +95,11 @@ module "V12 Mercurio, reportes del DDM:"
 			{
 				if k == "date"
 				{
-					if field.dstr(params, "fil_fcorte", "") != "" { p<n>: field.dstr(params, "fil_fcorte", "") }
+					if field.dstr(params, n_corte, "") != "" { p<n>: field.dstr(params, n_corte, "") }
 				}
 				else
 				{
-					v = trim(field.dstr(params, "p." + n, ""))
+					v = trim(field.dstr(params, mview.report.fparam(D, n), ""))
 					if v != "" && v != "*" { p<n>: v }
 				}
 			}
@@ -95,7 +121,7 @@ module "V12 Mercurio, reportes del DDM:"
 		ref VW = elem.__views_mem(@elem_cfg, S)
 		ref rep = elem.__views_find(VW, "reports", nombre)
 		if isnull(rep) { do rise_error(404, "El informe " + nombre + " no está en el DDM") }
-		ref p = mview.report.params(rep, params)
+		ref p = mview.report.params(rep, params, D)
 		ref r = elem.report(@elem_cfg, nombre, p)
 		if @@(r, "#ok") != 1 { return elem.crudl.respuesta(r) }
 		ref d = @@(r, "&data")
@@ -107,10 +133,10 @@ module "V12 Mercurio, reportes del DDM:"
 			n = @@(x, "$name")
 			if field.dstr(x, "kind", "") == "range"
 			{
-				params<"finicio">: elem.crudl.__p10(field.dstr(d, "params/" + n + "/from", ""))
-				params<"ffinal">: elem.crudl.__p10(field.dstr(d, "params/" + n + "/to", ""))
+				params<mview.report.dparam(D, "from")>: elem.crudl.__p10(field.dstr(d, "params/" + n + "/from", ""))
+				params<mview.report.dparam(D, "to")>: elem.crudl.__p10(field.dstr(d, "params/" + n + "/to", ""))
 			}
-			if field.dstr(x, "kind", "") == "date" { params<"fil_fcorte">: elem.crudl.__p10(field.dstr(d, "params/" + n, "")) }
+			if field.dstr(x, "kind", "") == "date" { params<mview.report.dparam(D, "cutoff")>: elem.crudl.__p10(field.dstr(d, "params/" + n, "")) }
 		}
 		// Renglones de detalle: los del último nivel (rpt.tabla calcula sus subtotales). Cada grupo queda como campo
 		// con su etiqueta; si su clave es una referencia, también sus campos (grupo.codigo, grupo.nombre…)
@@ -242,6 +268,19 @@ module "V12 Mercurio, reportes del DDM:"
 			}
 			if field.dstr(c, "hidden", "0") == "1" { do field.remove(cols, k) }
 		}
-		return cols
+		// El orden de vista.json manda; lo que no nombra va después, en el orden del informe
+		new orden {}
+		for i = 0; i < list.count(vk)
+		{
+			k = list.str(vk, i)
+			if field.exist(cols, k) { orden<k + "*">: @@(cols, "&" + k) }
+		}
+		ref ck = list.create_from_fields(cols)
+		for i = 0; i < list.count(ck)
+		{
+			k = list.str(ck, i)
+			if not(field.exist(orden, k)) { orden<k + "*">: @@(cols, "&" + k) }
+		}
+		return orden
 	}
 }
