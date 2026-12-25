@@ -238,6 +238,11 @@
           "type": "string",
           "description": "Fields searched by the text box, joined by | (f.<a|b>__like)."
         },
+        "search_placeholder": {
+          "type": "string",
+          "default": "Buscar ...",
+          "description": "Text shown in the empty search box."
+        },
         "filters": {
           "type": "array",
           "items": {

@@ -421,7 +421,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		ctx = "vista.json." + kind
 		if kind == "list"
 		{
-			do mview.__known(k, ctx, "columns,buttons,search,filters,group_by,group_panel,column_chooser,main,exclude,exit,hidden,footer,print_title,container,cards,design_key", errs)
+			do mview.__known(k, ctx, "columns,buttons,search,search_placeholder,filters,group_by,group_panel,column_chooser,main,exclude,exit,hidden,footer,print_title,container,cards,design_key", errs)
 			if not(mview.has(k, "columns")) { do mview.__err(errs, ctx, "missing 'columns'") }
 			else { do mview.__fields(@@(k, "&columns"), ctx + ".columns", E, errs, "field,caption,width,minwidth,align,format,thousandssep,decs,summary,pill,const,fixed,hidden") }
 			if mview.has(k, "buttons")

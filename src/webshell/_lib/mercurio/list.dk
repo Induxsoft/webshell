@@ -165,7 +165,7 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 					#$
 					div(class="flex-grow-1")
 					{
-						"filter-text"(class="w-100" id="search" "text-field"="#<campo>" value="#<field.dstr(@('&parameters'),campo,'')>" placeholder="Buscar ..." "form"="#form-filter" "auto-submit"="true"){""}
+						"filter-text"(class="w-100" id="search" "text-field"="#<campo>" value="#<field.dstr(@('&parameters'),campo,'')>" placeholder="#<mview.opt(L,'search_placeholder','Buscar ...')>" "form"="#form-filter" "auto-submit"="true"){""}
 					}
 				}
 			}
