@@ -212,13 +212,13 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 					#!
 				}
 				// Pestaña de las partidas en pantalla angosta (lines.tab, «Productos» de la captura de hoy): bajo 992 px
-				// la cuadrícula y los totales se ven solo con ella; las demás pestañas, sin ellos
+				// la cuadrícula se ve solo con ella (los totales siempre, como hoy); las demás pestañas, sin ella
 				ln_tab = ""
 				if @mv_kind == "document" && mview.has(F, "lines") && mview.has(F, "tabs") { ln_tab = field.dstr(F, "lines/tab", "") }
 				if ln_tab != ""
 				{
 					#$
-					style{$"@media (max-width: 991.98px) { #mv_form.mv-ver-partidas .tab-content > .tab-pane { display: none !important; } #mv_form:not(.mv-ver-partidas) .mv-partidas, #mv_form:not(.mv-ver-partidas) .mv-totales { display: none !important; } }"}
+					style{$"@media (max-width: 991.98px) { #mv_form.mv-ver-partidas .tab-content > .tab-pane { display: none !important; } #mv_form:not(.mv-ver-partidas) .mv-partidas { display: none !important; } }"}
 					script{$'document.addEventListener("DOMContentLoaded", function () {
 						var f = document.getElementById("mv_form"), b = document.getElementById("tab_lines");
 						if (!f || !b) return;
