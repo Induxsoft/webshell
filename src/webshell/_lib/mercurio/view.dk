@@ -654,7 +654,10 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 						#$ option(value="#<ov>" "#<ifstr(ov==sel,'selected','')>"=""){$"#<mview.value(op,tf)>"}
 						#!
 					}
+					// sin opciones, Devkron escribiría <select … />: el navegador deja el select abierto y se traga el </div>
+					// (los campos siguientes quedan dentro de este bloque; el domicilio de catbas los repetía)
 					#$
+					$""
 				}
 			}
 			#!
