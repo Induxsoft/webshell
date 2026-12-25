@@ -146,11 +146,16 @@
     }
 
     // ---------------------------------------------------------------- armado
-    function about(el, title, logo) {
+    // Si el logotipo configurado no carga (p. ej. el de un paquete que no está instalado), se usa el de V12
+    function logoFallback(img, def) {
+        if (def) img.addEventListener('error', function () { img.src = def; }, { once: true });
+    }
+    function about(el, title, logo, def) {
         var user = d.querySelector('#nav_user a:first-child');
         var box = d.createElement('div');
         box.className = 'ws-about';
         box.innerHTML = '<div class="ws-about-brand"><img alt=""><span></span></div><dl><dt>Servicio</dt><dd></dd><dt>Usuario</dt><dd></dd><dt>Versión del entorno</dt><dd></dd></dl><p></p>';
+        logoFallback(box.querySelector('img'), def);
         box.querySelector('img').src = logo;
         box.querySelector('span').textContent = title;
         var dd = box.querySelectorAll('dd');
@@ -170,7 +175,7 @@
         var nav = d.getElementById('nav_main'), by = function (id) { return d.getElementById(id); };
         var tabs = merge(data.files || []), rt = ribbonTabs(tabs);
         if (!rt.length) throw new Error('sin pestañas');
-        var logo = nav.querySelector('#nav_brand img').getAttribute('src'), title = nav.querySelector('.text-logo').textContent.trim();
+        var brand = nav.querySelector('#nav_brand img'), logo = brand.getAttribute('src'), logoDef = brand.getAttribute('data-fallback'), title = nav.querySelector('.text-logo').textContent.trim();
         var dark = d.documentElement.getAttribute('data-et-theme') === 'oscuro';
         var help = by('btn_navbar_help'), user = nav.querySelector('#nav_user a:first-child'), exit = nav.querySelector('#nav_user a[href*="logout="]');
 
@@ -182,7 +187,7 @@
             id: 'v12.webshell', title: title, appMark: { src: logo }, theme: dark ? 'oscuro' : 'claro', density: 'normal',
             embedded: true, corners: 'square', tables: { auto: false },
             backstage: { title: 'Aplicación', items: [
-                { id: 'ws-about', label: 'Acerca de', icon: 'informacion', position: 'bottom', page: { type: 'custom', render: function (el) { about(el, title, logo); } } }
+                { id: 'ws-about', label: 'Acerca de', icon: 'informacion', position: 'bottom', page: { type: 'custom', render: function (el) { about(el, title, logo, logoDef); } } }
             ].concat(appItems(tabs), [
                 { id: 'ws-user', label: 'Mi usuario', icon: 'usuario', command: 'v12.user', position: 'bottom' },
                 { id: 'ws-help', label: 'Ayuda', icon: 'ayuda', command: 'v12.help', position: 'bottom', visible: !!help && !help.classList.contains('d-none') },
@@ -211,6 +216,7 @@
         user.prepend(InduxsoftOffice.icon('usuario', 16));
         var mark = host.querySelector('.ox-app-mark');
         mark.title = 'Inicio';
+        if (mark.querySelector('img')) logoFallback(mark.querySelector('img'), logoDef);
         mark.addEventListener('click', function () { WebShellTabs.home(); });
         var line = by('loading_line');
         if (line) host.appendChild(line);

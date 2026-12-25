@@ -108,7 +108,7 @@ module "webShell"
         {
             div(class="flex-grow-1 d-flex gap-2 align-items-center" id="nav_brand")
             {
-                a(href="/"){ img(src="#<webshell_logo>"){$""} }
+                a(href="/"){ img(src="#<webshell_logo>" "data-fallback"="#<@ICON_V12>" onerror="this.onerror=null;this.src='#<@ICON_V12>'"){$""} }
                 small(class="text-logo"){$"#<webshell_title>"}
             }
             #!

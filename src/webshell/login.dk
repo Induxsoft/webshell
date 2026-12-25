@@ -207,7 +207,7 @@ module "login"
 		{
 			#$
 			figure(class="figure w-100 p-2 m-0" title="" id="fig-login") {
-				img(class="figure-img img-fluid mx-auto d-block" src="#<login_img>" alt="Logotipo" id="img-login"){$""}
+				img(class="figure-img img-fluid mx-auto d-block" src="#<login_img>" alt="Logotipo" id="img-login" onerror="this.parentNode.remove()"){$""}
 				// figcaption(class="figure-caption"){$""}
 			}
 		}
