@@ -163,21 +163,33 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 					sf = field.dstr(F, "status/field", "")
 					sv = mview.value(doc, sf)
 					etq = field.dstr(F, "status/labels/" + sv, sv)
-					if field.dstr(F, "status/caption", "") != "" { etq = field.dstr(F, "status/caption", "") + ": " + etq }
+					scap = field.dstr(F, "status/caption", "")
+					stit = ifstr(scap != "", "Estado " + tolower(scap), "Estado")
+					// Insignias con borde y texto del tema (en Bootstrap 5.0, .badge sin color de fondo pinta el texto en blanco)
 					#$
-					div(class="d-flex justify-content-end")
+					style{$".mv-chip { display:inline-block; border:1px solid rgba(128,128,128,.45); border-radius:.25rem; padding:.05rem .4rem; font-size:.78rem; line-height:1.4; color:inherit; background:transparent; white-space:nowrap; }"}
+					div(class="d-flex flex-wrap gap-1 mt-1 mv-estados")
 					{
-						span(class="badge rounded-pill mv-estado mv-estado-#<sv>" "data-el-field"="#<sf>" "data-el-value"="#<sv>"){$"#<etq>"}
-					}
-					#!
-					// Otros estados del documento (venta: entrega, facturación, financiero): status.badges
-					if mview.has(F, "status/badges") && not(@nuevo)
-					{
-						ref bdg = @@(F, "&status/badges")
-						#$
-						div(class="d-flex flex-wrap justify-content-end gap-1 mt-1 mv-estados")
+						#!
+						if scap != ""
 						{
+							#$
+							small(class="mv-chip mv-estado mv-estado-#<sv>" title="#<stit>" "data-el-field"="#<sf>" "data-el-value"="#<sv>")
+							{
+								b{$"#<scap>:"}
+								$" #<etq>"
+							}
 							#!
+						}
+						else
+						{
+							#$ small(class="mv-chip mv-estado mv-estado-#<sv>" title="#<stit>" "data-el-field"="#<sf>" "data-el-value"="#<sv>"){$"#<etq>"}
+							#!
+						}
+						// Otros estados del documento (venta: entrega, facturación, financiero): status.badges
+						if mview.has(F, "status/badges") && not(@nuevo)
+						{
+							ref bdg = @@(F, "&status/badges")
 							for b = 0; b < list.count(bdg)
 							{
 								ref bd = list.obj(bdg, b)
@@ -187,17 +199,17 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 								bcap = field.dstr(bd, "caption", "")
 								btt = field.dstr(bd, "title", bcap)
 								#$
-								small(class="badge rounded-pill text-bg-light border mv-estado-#<bf>-#<bv>" title="#<btt>" "data-el-field"="#<bf>" "data-el-value"="#<bv>")
+								small(class="mv-chip mv-estado-#<bf>-#<bv>" title="#<btt>" "data-el-field"="#<bf>" "data-el-value"="#<bv>")
 								{
 									b{$"#<bcap>:"}
 									$" #<btx>"
 								}
 								#!
 							}
-							#$
 						}
-						#!
+						#$
 					}
+					#!
 				}
 				// Pestaña de las partidas en pantalla angosta (lines.tab, «Productos» de la captura de hoy): bajo 992 px
 				// la cuadrícula y los totales se ven solo con ella; las demás pestañas, sin ellos
