@@ -227,10 +227,10 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 			{
 				ref pe = @@(L, "&period")
 				hoy = date_str(now(), "yyyy-MM-dd")
-				y = val(left(hoy, 4))
+				y = val(date_str(now(), "yyyy"))
 				anios = ""
 				for i = 0; i <= 10 { anios = anios + ifstr(i > 0, ",", "") + str(y - i) }
-				mes = val(substring(hoy, 5, 2))
+				mes = val(date_str(now(), "MM"))
 				new sel
 				{
 					@"fdr_mode": mview.__pval("fdr_mode", "month")
@@ -349,7 +349,6 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 		#!
 		return 1
 	}
-	point pinta_filtros_v12 to mview.__filtros_v12
 	filtros_v12 = mview.has(L, "period") || mview.flag(L, "filters_menu", @false)
 
 	#$ div(class="#<mview.opt(L,'container','container')>" id="view")
@@ -359,7 +358,7 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 			#! do uie.printV12FormBar(barra)
 			do mview.show_errors(errs)
 			do mview.error_box()
-			if filtros_v12 { do pinta_filtros_v12() }
+			if filtros_v12 { do mview.__filtros_v12() }
 			if not(filtros_v12)
 			{
 			#$
