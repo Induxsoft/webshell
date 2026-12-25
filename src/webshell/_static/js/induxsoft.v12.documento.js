@@ -58,7 +58,8 @@
         try {
             r = await fetch(url, {
                 method: method || 'GET', credentials: 'same-origin',
-                headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+                // X-V12-View: la petición sale de una vista común (catalog.dkh la manda al elemento del DDM, no al model.dk de hoy)
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-V12-View': '1' },
                 body: body ? JSON.stringify(body) : undefined
             });
         } catch (x) { throw { code: 0, message: 'No hay conexión con el servidor. Lo capturado sigue en la pantalla: inténtelo de nuevo.' }; }
