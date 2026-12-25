@@ -18,7 +18,7 @@ model "webshell: común"
 	}
 
 	//* ======================================== [ BUSCADORES ]
-	element "webshell.sel_grupo" of "usergroup" readonly title "Buscador de grupos de usuarios"
+	element "webshell.sel_grupo" of "usergroup" readonly title "Buscador de grupos de usuarios (escritorio)"
 	{
 		note "Grupos de usuarios de V12 (clave, descripción y cuántos usuarios tiene cada uno). Solo consulta; sin acción: lo usa la captura de los grupos que ven un asistente."
 		key "groupid"
@@ -30,7 +30,7 @@ model "webshell: común"
 
 	element "webshell.sel_usuario" of "tuser" readonly title "Buscador de usuarios"
 	{
-		note "Usuarios de V12 que no están dados de baja: clave (userid) y nombre. Solo consulta; sin acción: lo usan la captura de las páginas de inicio por usuario, los destinatarios de las notificaciones y los miembros de una conversación."
+		note "Usuarios de V12 que no están dados de baja: clave (userid) y nombre. Solo consulta; sin acción: lo usan la captura de las páginas de inicio por usuario, los destinatarios de las notificaciones y los miembros de una conversación. Solo sirve para elegir; para consultar o modificar use dbext.usuario."
 		key "userid"
 		expose "userid, username"
 		where "ifnull(sys_deleted, 0) = 0"
