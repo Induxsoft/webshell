@@ -1,0 +1,132 @@
+#!
+/*
+	V12 Mercurio: controlador completo de un catálogo con las vistas comunes (lista y formulario). Es todo lo que lleva
+	el controller.dk de la entidad:
+		#include "../../webshell/_lib/mercurio/catalog.dkh"
+		@elem_models = "_ddm/<grupo>.ddm"
+		do mview.catalog("<paquete>.<elemento>")
+	Incluye el motor y bind.dkh y enciende los eventos pre_/pos_/ext_ (@elem_events; para apagarlos, @elem_events = 0 antes).
+
+	Quién atiende cada petición (se decide aquí, antes de enlazar):
+	- Pantalla (Accept text/html en GET), vistas del motor (?_view=client.js, meta, buscar-…), filtros f.<campo>, las
+	  operaciones ./<id>/<operación>/ y el guardado que manda la página de captura: el elemento del DDM.
+	- Todo lo demás (lista con ?s=, lectura, alta, cambio y borrado en JSON, y los envíos de otros paquetes, atajos y API):
+	  el model.dk de la entidad, sin tocar nada, con los parámetros y la respuesta de hoy. Por eso model.dk se queda.
+	  Una entidad sin model.dk responde siempre con el motor ({ok, data}).
+	El guardado de la pantalla nueva lleva los mismos campos que uno de hoy; se reconoce porque sale de su propia página
+	(Referer <lista>/_new/ o <lista>/<id>/) y no trae X-Requested-With, que definitive.rest sí manda.
+	CRUD-L incluye model.dk antes que controller.dk: los @list, @read, @create… de hoy ya están puestos cuando esto corre.
+	El entry-point del paquete no debe cambiar _entities_type cuando llega ?_view= o ./<id>/<operación>/.
+*/
+#include "ddm-element.dkh"
+#include "element.v12.dkh"
+#include "element.crudl.dkh"
+#include "bind.dkh"
+module "V12 Mercurio, catálogo con las vistas comunes:"
+{
+	mview.__header::name
+	{
+		return trim(field.dstr(@http_context, "request/headers/" + name, ""))
+	}
+
+	// Ruta sin servidor, parámetros ni diagonal final
+	mview.__path::url
+	{
+		if url == "" { return "" }
+		p = list.str(split(list.str(split(url, "?"), 0), "#"), 0)
+		k = findstr(p, "://")
+		if k >= 0
+		{
+			p = substring(p, k + 3, length(p) - k - 3)
+			k = findstr(p, "/")
+			if k < 0 { return "" }
+			p = substring(p, k, length(p) - k)
+		}
+		while length(p) > 1 && right(p, 1) == "/" { p = substring(p, 0, length(p) - 1) }
+		return tolower(p)
+	}
+
+	// Quita el último segmento de una ruta: /!/p/e/5 -> /!/p/e
+	mview.__parent::p
+	{
+		ref s = split(p, "/")
+		out = ""
+		for i = 0; i < list.count(s) - 1
+		{
+			if i > 0 { out = out + "/" }
+			out = out + list.str(s, i)
+		}
+		return out
+	}
+
+	// ¿La petición sale de la página de captura de esta misma entidad (<lista>/_new/ o <lista>/<id>/)?
+	mview.from_form::id
+	{
+		if mview.__header("HTTP_X_REQUESTED_WITH") != "" { return @false }
+		de = mview.__path(mview.__header("HTTP_REFERER"))
+		if de == "" { return @false }
+		base = mview.__path(mview.__header("REQUEST_URI"))
+		if id != "" { base = mview.__parent(base) }
+		return mview.__parent(de) == base
+	}
+
+	// Vistas que atiende elem.crudl.list
+	mview.engine_view::v
+	{
+		if isanyword(v, "meta,client.js,chart.js") { return @true }
+		if findstr(v, "buscar-") == 0 { return @true }
+		if findstr(v, "lista-") == 0 { return @true }
+		if findstr(v, "informe-") == 0 { return @true }
+		if findstr(v, "tablero-") == 0 { return @true }
+		return @false
+	}
+
+	// ¿Le toca al elemento (verdadero) o al model.dk de hoy (falso)?
+	mview.for_element::&get
+	{
+		if not(file.exists(path.concat(@entity_path, "model.dk"))) { return @true }
+		metodo = toupper(mview.__header("REQUEST_METHOD"))
+		v = trim(field.dstr(get, "_view", ""))
+		id = trim(field.dstr(get, "_entity_id", ""))
+		if metodo == "GET"
+		{
+			if elem.crudl.es_html() { return @true }
+			if id != "" { return findstr(v, "archivo-") == 0 }
+			if v != "" { return mview.engine_view(v) }
+			ref ks = list.create_from_fields(get)
+			for i = 0; i < list.count(ks) { if findstr(list.str(ks, i), "f.") == 0 { return @true } }
+			return @false
+		}
+		if metodo == "DELETE" { return @false }
+		// ./<id>/<operación>/ (borrar desde el formulario y las operaciones propias)
+		if id != "" && v != "" { return @true }
+		return mview.from_form(id)
+	}
+
+	// La lista en pantalla: tantos renglones como hoy (dbr.vars.max_rows_list) y ?s= como la búsqueda de vista.json
+	mview.catalog_list::&db, &params
+	{
+		if elem.crudl.es_html() && trim(field.dstr(params, "_view", "")) == ""
+		{
+			if not(field.exist(params, "size")) { params<"size">: str(dbr.vars.max_rows_list(db)) }
+			s = trim(field.dstr(params, "s", ""))
+			ruta = @base_path + "/" + @@(params, "$_entities_type") + "/vista.json"
+			if s != "" && file.exists(ruta)
+			{
+				ref V = from.json(file.rtext(ruta))
+				campo = "f." + field.dstr(V, "list/search", "") + "__like"
+				if campo != "f.__like" && not(field.exist(params, campo)) { params<campo>: s }
+			}
+		}
+		return elem.crudl.list(db, params)
+	}
+
+	mview.catalog::name
+	{
+		if not(isset("@elem_events")) { @elem_events = 1 }
+		if not(mview.for_element(@@(@http_context, "&request/get"))) { return 0 }
+		do mview.bind(name, "list", "form")
+		point @list to mview.catalog_list
+		return 1
+	}
+}
