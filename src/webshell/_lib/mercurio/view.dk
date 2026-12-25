@@ -369,7 +369,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			else
 			{
 				do mview.__known(c, cx, permitidas, errs)
-				if not(mview.flag(c, "break", @false))
+				if not(mview.flag(c, "break", @false)) && not(mview.flag(c, "extra", @false))
 				{
 					fn = mview.opt(c, "field", "")
 					if fn == "" { do mview.__err(errs, cx, "missing 'field'") }
@@ -398,13 +398,13 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 
 	mview.__coll::&c, ctx, &E, &errs
 	{
-		do mview.__known(c, ctx, "name,caption,columns,buttons,compact,hint,height,design_key", errs)
+		do mview.__known(c, ctx, "name,caption,columns,buttons,compact,hint,height,design_key,tools", errs)
 		n = mview.opt(c, "name", "")
 		if n == "" { return mview.__err(errs, ctx, "missing 'name' (a collection of the element)") }
 		ref st = mview.collection(E, n)
 		if isnull(st) { return mview.__err(errs, ctx, "'" + n + "' is not a collection of element '" + @elem_name + "'") }
 		if not(mview.has(c, "columns")) { return mview.__err(errs, ctx, "missing 'columns'") }
-		do mview.__fields(@@(c, "&columns"), ctx + ".columns", st, errs, "field,caption,type,width,minwidth,align,fixed,decs,summary,summary-label,lookup,columns,colcaptions,box-title-text,options,template,chooser,readonly")
+		do mview.__fields(@@(c, "&columns"), ctx + ".columns", st, errs, "field,caption,type,width,minwidth,align,fixed,decs,summary,summary-label,lookup,columns,colcaptions,box-title-text,options,template,chooser,readonly,extra")
 		return 1
 	}
 
@@ -466,7 +466,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			{
 				if not(mview.has(k, "lines")) { do mview.__err(errs, ctx, "missing 'lines' (the collection captured as a grid)") }
 				else { do mview.__coll(@@(k, "&lines"), ctx + ".lines", E, errs) }
-				if mview.has(k, "totals") { do mview.__fields(@@(k, "&totals"), ctx + ".totals", E, errs, "field,caption,decs") }
+				if mview.has(k, "totals") { do mview.__fields(@@(k, "&totals"), ctx + ".totals", E, errs, "field,caption,decs,sum") }
 				if mview.has(k, "status")
 				{
 					sf = field.dstr(k, "status/field", "")
@@ -769,6 +769,63 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		return @true
 	}
 
+	// Barra de herramientas de las partidas (lines.tools): botones que llaman una función del módulo propio de la entidad
+	// (click, recibe el botón), con when, new, saved y op como los de la barra; menu: true los pone en «Más ▾»; id
+	// opcional para que el módulo los cambie (texto, hidden). Sirve a cualquier documento con partidas.
+	mview.__tool::&o, &E, enmenu
+	{
+		if not(mview.__boton_ve(o, mview.opt(o, "op", ""), E)) { return 0 }
+		bid = mview.opt(o, "id", "")
+		cap = mview.opt(o, "caption", "")
+		cls = ifstr(enmenu, "mv-menu-item", "btn btn-sm btn-light border rounded-0")
+		rol = ifstr(enmenu, "menuitem", "")
+		#$ button(type="button" class="#<cls>" "#<ifstr(bid!='','id','')>"="#<bid>" "#<ifstr(rol!='','role','')>"="#<rol>" title="#<mview.opt(o,'title',cap)>" onclick="#<mview.opt(o,'click','')>(this)"){$"#<cap>"}
+		#!
+		return 1
+	}
+
+	mview.tools::&tools, &E
+	{
+		hay_menu = @false
+		for i = 0; i < list.count(tools)
+		{
+			if mview.flag(list.obj(tools, i), "menu", @false) { hay_menu = @true }
+		}
+		#$
+		style{$".mv-herramientas .mv-menu{position:relative}.mv-menu-lista{position:absolute;z-index:1050;min-width:15rem;right:0;background:var(--bs-body-bg,#fff);border:1px solid var(--bs-border-color,#ccc);box-shadow:0 .25rem .75rem rgba(0,0,0,.15);padding:.25rem 0}.mv-menu-lista:not([hidden]){display:flex;flex-direction:column}.mv-menu-item{border:0;background:none;text-align:left;padding:.3rem .9rem;font-size:.875rem;color:inherit}.mv-menu-item:hover,.mv-menu-item:focus{background:var(--bs-tertiary-bg,#eee)}"}
+		div(class="mv-herramientas d-flex flex-wrap gap-1 mb-1" role="toolbar" "aria-label"="Herramientas de las partidas")
+		{
+			#!
+			for i = 0; i < list.count(tools)
+			{
+				ref o = list.obj(tools, i)
+				if not(mview.flag(o, "menu", @false)) { do mview.__tool(o, E, @false) }
+			}
+			if hay_menu
+			{
+				#$
+				div(class="mv-menu")
+				{
+					button(type="button" class="btn btn-sm btn-light border rounded-0" "data-mv-menu"="mv_menu_mas" "aria-haspopup"="true" "aria-expanded"="false" title="Más acciones"){$"Más ▾"}
+					div(class="mv-menu-lista" id="mv_menu_mas" role="menu" hidden="")
+					{
+						#!
+						for i = 0; i < list.count(tools)
+						{
+							ref o = list.obj(tools, i)
+							if mview.flag(o, "menu", @false) { do mview.__tool(o, E, @true) }
+						}
+						#$
+					}
+				}
+				#!
+			}
+			#$
+		}
+		#!
+		return 1
+	}
+
 	mview.controls::&lista, &doc, nuevo, &E, regular
 	{
 		for i = 0; i < list.count(lista)
@@ -839,6 +896,8 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 					{
 						ref c = list.obj(cols, i)
 						ref f = mview.field(st, @@(c, "$field"))
+						// extra: columna que no es campo del elemento (lote o serie que lee un gancho de la entrada)
+						if isnull(f) && mview.flag(c, "extra", @false) { ref f = record.create() }
 						if not(isnull(f))
 						{
 							tipo = mview.__coltype(c, f)
