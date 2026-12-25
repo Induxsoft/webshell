@@ -148,6 +148,22 @@
         },
         "groupable": {
           "type": "boolean"
+        },
+        "when": {
+          "type": "string",
+          "description": "Field of the response: the column shows only when it is 1 or true."
+        },
+        "template": {
+          "type": "string"
+        },
+        "chooser": {
+          "type": [
+            "string",
+            "boolean"
+          ]
+        },
+        "textalign": {
+          "type": "string"
         }
       }
     },
@@ -253,10 +269,6 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": [
-              "caption",
-              "href"
-            ],
             "properties": {
               "caption": {
                 "type": "string"
@@ -272,8 +284,18 @@
               "op": {
                 "type": "string",
                 "description": "Operation of the element: the button shows only if the user has its action. Without it, always."
+              },
+              "click": {
+                "type": "string",
+                "description": "JavaScript run on click (instead of href)."
+              },
+              "id": {
+                "type": "string"
               }
-            }
+            },
+            "required": [
+              "caption"
+            ]
           },
           "description": "Own buttons of the list, before the actions. The actions come from the DET; an element without DET gets Agregar, Editar and Eliminar from its create, update and delete operations (main and exclude then take those names)."
         },
@@ -353,6 +375,15 @@
             },
             "lastdays": {
               "type": "string"
+            },
+            "mode": {
+              "enum": [
+                "month",
+                "range",
+                "year",
+                "lastdays"
+              ],
+              "description": "Mode when the list opens without dates; range opens on the current month."
             }
           },
           "description": "Period with filter-date-range (fdr_mode, fdr_year, fdr_month, fdr_range, fdr_from, fdr_to) and, optionally, a select of the date field. The controller applies them."
@@ -399,6 +430,9 @@
             },
             "value_from": {
               "type": "string"
+            },
+            "when": {
+              "type": "string"
             }
           },
           "description": "Filter by one record with an input-key; the hidden parameter 'name' takes its key (-1 = all)."
@@ -422,6 +456,21 @@
         "table": {
           "type": "object",
           "description": "EdiTable attributes as they are (tableheight, control_styles)."
+        },
+        "table_id": {
+          "type": "string",
+          "description": "Id of the table, when the screen's own script looks for it."
+        },
+        "scripts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Scripts of the screen, loaded after the list."
+        },
+        "script": {
+          "type": "string",
+          "description": "Inline script of the screen."
         }
       }
     },

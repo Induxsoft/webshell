@@ -483,9 +483,9 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		ctx = "vista.json." + kind
 		if kind == "list"
 		{
-			do mview.__known(k, ctx, "columns,buttons,search,search_placeholder,filters,group_by,group_panel,column_chooser,main,exclude,exit,hidden,footer,print_title,container,cards,design_key,source,period,filters_menu,form_id,lookup_filter,clear_filters,search_param,csv,limit_warning,table", errs)
+			do mview.__known(k, ctx, "columns,buttons,search,search_placeholder,filters,group_by,group_panel,column_chooser,main,exclude,exit,hidden,footer,print_title,container,cards,design_key,source,period,filters_menu,form_id,lookup_filter,clear_filters,search_param,csv,limit_warning,table,table_id,scripts,script", errs)
 			if not(mview.has(k, "columns")) { do mview.__err(errs, ctx, "missing 'columns'") }
-			else { do mview.__fields(@@(k, "&columns"), ctx + ".columns", E, errs, "field,caption,width,minwidth,align,format,thousandssep,decs,summary,pill,const,fixed,hidden,extra,summary_label,decs_param,groupable") }
+			else { do mview.__fields(@@(k, "&columns"), ctx + ".columns", E, errs, "field,caption,width,minwidth,align,format,thousandssep,decs,summary,pill,const,fixed,hidden,extra,summary_label,decs_param,groupable,when,template,chooser,textalign") }
 			if mview.has(k, "buttons")
 			{
 				ref bl = @@(k, "&buttons")
@@ -493,8 +493,8 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 				{
 					ref btn = list.obj(bl, i)
 					cb = ctx + ".buttons[" + str(i) + "]"
-					do mview.__known(btn, cb, "caption,title,href,op", errs)
-					if mview.opt(btn, "caption", "") == "" || mview.opt(btn, "href", "") == "" { do mview.__err(errs, cb, "needs 'caption' and 'href'") }
+					do mview.__known(btn, cb, "caption,title,href,op,click,id", errs)
+					if mview.opt(btn, "caption", "") == "" || (mview.opt(btn, "href", "") == "" && mview.opt(btn, "click", "") == "") { do mview.__err(errs, cb, "needs 'caption' and 'href' or 'click'") }
 					bo = mview.opt(btn, "op", "")
 					if bo != "" && not(mview.has(@@(E, "&operations"), bo)) { do mview.__err(errs, cb, "operation '" + bo + "' is not declared by element '" + @elem_name + "'") }
 				}

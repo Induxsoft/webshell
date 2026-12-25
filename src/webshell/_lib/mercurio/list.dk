@@ -22,21 +22,34 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 	do mview.title(titulo)
 	det = mview.det(V, E)
 	table_id = "tbl_" + entidad
+	// table_id: el id de la tabla cuando el código de la pantalla lo busca (ventas por salir: ventas_x_salir)
+	if mview.opt(L, "table_id", "") != "" { table_id = mview.opt(L, "table_id", "") }
 
 	// Columnas: arreglo de vista.json → registro de uie.dbeditable (caption y formato; el tipo sale del DDM). Una columna
 	// «extra» no es campo del elemento (la trae la lista del controlador: textos, constantes, importes ya calculados).
 	// decs_param: los decimales salen de ese parámetro de la petición (p. ej. «decimals», la configuración FXCA001)
 	new cols {}
+	// ¿La respuesta trae el campo en 1 o verdadero? (when de columnas y del buscador de la barra)
+	mview.__when::campo
+	{
+		w = trim(str(@("$./" + campo)))
+		return w == "1" || tolower(w) == "true"
+	}
 	ref lc = ifnull(@@(L, "&columns"), list.create())
 	for i = 0; i < list.count(lc)
 	{
 		ref c = list.obj(lc, i)
 		extra = mview.flag(c, "extra", @false)
 		ref f = mview.field(E, mview.opt(c, "field", ""))
-		if (extra || not(isnull(f))) && not(mview.flag(c, "hidden", @false))
+		// when: la columna sale solo si la respuesta trae ese campo en 1 o verdadero (ubicación en ventas por salir)
+		cw = mview.opt(c, "when", "")
+		ve_col = @true
+		if cw != "" { ve_col = mview.__when(cw) }
+		if (extra || not(isnull(f))) && not(mview.flag(c, "hidden", @false)) && ve_col
 		{
 			ref d = from.json(to.json(c))
 			do field.remove(d, "field")
+			do field.remove(d, "when")
 			do field.remove(d, "extra")
 			if field.exist(d, "summary_label")
 			{
@@ -129,8 +142,19 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 			if ve
 			{
 				cap = mview.opt(o, "caption", "")
-				#$ li{ a(class="#<@MV_BTN>" title="#<mview.opt(o,'title',cap)>" href="#<mview.opt(o,'href','./')>"){$"#<cap>"} }
-				#!
+				bclick = mview.opt(o, "click", "")
+				btit = mview.opt(o, "title", cap)
+				bid = mview.opt(o, "id", "")
+				if bclick != ""
+				{
+					#$ li{ button(type="button" class="#<@MV_BTN>" id="#<bid>" title="#<btit>" onclick="#<bclick>"){$"#<cap>"} }
+					#!
+				}
+				else
+				{
+					#$ li{ a(class="#<@MV_BTN>" title="#<btit>" href="#<mview.opt(o,'href','./')>"){$"#<cap>"} }
+					#!
+				}
 			}
 		}
 	}
@@ -231,14 +255,35 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 				anios = ""
 				for i = 0; i <= 10 { anios = anios + ifstr(i > 0, ",", "") + str(y - i) }
 				mes = val(date_str(now(), "MM"))
+				// mode: el modo con que abre (month por omisión; range abre en el mes actual, como ventas por salir)
+				modo0 = mview.opt(pe, "mode", "month")
+				desde0 = ""
+				hasta0 = ""
+				if modo0 == "range"
+				{
+					desde0 = date_str(now(), "yyyy-MM") + "-01"
+					dm = 31
+					if mes == 4 || mes == 6 || mes == 9 || mes == 11 { dm = 30 }
+					if mes == 2
+					{
+						dm = 28
+						if (mod(y, 4) == 0 && mod(y, 100) != 0) || mod(y, 400) == 0 { dm = 29 }
+					}
+					hasta0 = date_str(now(), "yyyy-MM") + "-" + str(dm)
+					if mview.__pval("fdr_from", "") != "" || mview.__pval("fdr_to", "") != ""
+					{
+						desde0 = ""
+						hasta0 = ""
+					}
+				}
 				new sel
 				{
-					@"fdr_mode": mview.__pval("fdr_mode", "month")
+					@"fdr_mode": mview.__pval("fdr_mode", modo0)
 					@"fdr_year": val(mview.__pval("fdr_year", str(y)))
 					@"fdr_month": val(mview.__pval("fdr_month", str(mes)))
 					@"fdr_range": val(mview.__pval("fdr_range", "30"))
-					@"fdr_from": mview.__pval("fdr_from", "")
-					@"fdr_to": mview.__pval("fdr_to", "")
+					@"fdr_from": mview.__pval("fdr_from", desde0)
+					@"fdr_to": mview.__pval("fdr_to", hasta0)
 				}
 				#$
 				div(class="d-flex flex-wrap align-items-center gap-1")
@@ -288,7 +333,12 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 						#$ div{ #! if mview.__fselect(list.obj(fil, i)) { nf = nf + 1 } } #$
 						#!
 					}
-					if mview.has(L, "lookup_filter")
+					lk_ve = mview.has(L, "lookup_filter")
+					if lk_ve
+					{
+						if mview.opt(@@(L, "&lookup_filter"), "when", "") != "" { lk_ve = mview.__when(mview.opt(@@(L, "&lookup_filter"), "when", "")) }
+					}
+					if lk_ve
 					{
 						ref lk = @@(L, "&lookup_filter")
 						nombre = mview.opt(lk, "name", "")
@@ -326,15 +376,24 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 					}
 					#$
 				}
-				div(class="flex-grow-1")
-				{
-					#!
-					sp = mview.opt(L, "search_param", "")
-					if sp == "" { sp = "f." + mview.opt(L, "search", "") + "__like" }
-					#$
-					"filter-text"("id"="mv_fil_text" "text-field"="#<sp>" "placeholder"="#<mview.opt(L,'search_placeholder','Buscar ...')>" "form"="##<@mv_form>" "value"="#<field.dstr(P,sp,'')>" "auto-submit"="true" "class"="w-100"){$""}
-				}
 				#!
+				// Búsqueda de texto: solo si vista.json la pide (search_param o search)
+				sp = mview.opt(L, "search_param", "")
+				if sp == "" && mview.opt(L, "search", "") != "" { sp = "f." + mview.opt(L, "search", "") + "__like" }
+				if sp != ""
+				{
+					#$
+					div(class="flex-grow-1")
+					{
+						"filter-text"("id"="mv_fil_text" "text-field"="#<sp>" "placeholder"="#<mview.opt(L,'search_placeholder','Buscar ...')>" "form"="##<@mv_form>" "value"="#<field.dstr(P,sp,'')>" "auto-submit"="true" "class"="w-100"){$""}
+					}
+					#!
+				}
+				else
+				{
+					#$ div(class="flex-grow-1"){$""}
+					#!
+				}
 				if mview.has(L, "csv")
 				{
 					#$
@@ -445,6 +504,22 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 		{
 			script(src="#<@MV_JS>induxsoft.v12.documento.js#<@MV_VER>"){$""}
 			script{$'V12List.init({ table: "#<table_id>", cards: "#<mview.opt(L,"cards","")>", deleteAction: "#<mview.action(E,"delete")>" });'}
+			#!
+			// scripts y script: el código propio de la pantalla (ventas por salir: ventaxsalir.js y «procesar seleccionados»)
+			ref lscr = ifnull(@@(L, "&scripts"), list.create())
+			for i = 0; i < list.count(lscr)
+			{
+				ssrc = list.str(lscr, i)
+				#$ script(src="#<ssrc>"){$""}
+				#!
+			}
+			if mview.opt(L, "script", "") != ""
+			{
+				scod = mview.opt(L, "script", "")
+				#$ script{$"#<scod>"}
+				#!
+			}
+			#$
 		}
 	}
 	#! do @context.end()
