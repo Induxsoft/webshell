@@ -47,6 +47,9 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 
 	// Botones: los de vista.json (save, delete o {op, caption}); por omisión, Guardar
 	ref @mv_botones = ifnull(@@(F, "&buttons"), list.of("save"))
+	@mv_estado = ""
+	if mview.has(F, "status") { @mv_estado = mview.value(doc, field.dstr(F, "status/field", "")) }
+	if @mv_estado == "" && mview.has(F, "status") { @mv_estado = field.dstr(F, "status/new", "") }
 	ref @mv_E = E
 	botones::
 	{
@@ -70,9 +73,29 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 			{
 				ref o = list.obj(@mv_botones, i)
 				op = mview.opt(o, "op", "")
-				if mview.has(@@(@mv_E, "&operations"), op) && mview.can(mview.action(@mv_E, op)) && not(@nuevo)
+				cap = mview.opt(o, "caption", op)
+				// Botón de documento (Mercurio, venta): when = estados en que se ve, new = solo en nuevo, saved = solo
+				// guardado, save = guardar con esos valores, then = a dónde ir después ({id}), click = función
+				// del módulo propio de la entidad. op = la operación del DDM cuyo privilegio se pide.
+				ve = mview.__boton_ve(o, op, @mv_E)
+				if ve && mview.has(o, "save") && @puede_guardar
 				{
-					#$ button(type="button" class="#<@MV_BTN>" title="#<mview.opt(o,'caption',op)>" "data-el-op"="#<op>" onclick="V12Document.run('#<op>')"){$"#<mview.opt(o,'caption',op)>"}
+					#$ button(type="button" class="#<@MV_BTN>" title="#<mview.opt(o,'title',cap)>" "data-mv-save"="" onclick="V12Document.save(#<to.json(@@(o,'&save'))>, '#<mview.opt(o,'then','')>')"){$"#<cap>"}
+					#!
+				}
+				if ve && not(mview.has(o, "save")) && mview.has(o, "click")
+				{
+					#$ button(type="button" class="#<@MV_BTN>" title="#<mview.opt(o,'title',cap)>" "data-mv-op"="#<op>" onclick="#<mview.opt(o,'click','')>(this)"){$"#<cap>"}
+					#!
+				}
+				if ve && not(mview.has(o, "save")) && not(mview.has(o, "click")) && mview.has(o, "then")
+				{
+					#$ button(type="button" class="#<@MV_BTN>" title="#<mview.opt(o,'title',cap)>" "data-mv-op"="#<op>" onclick="V12Document.goto('#<mview.opt(o,'then','')>')"){$"#<cap>"}
+					#!
+				}
+				if ve && not(mview.has(o, "save")) && not(mview.has(o, "click")) && not(mview.has(o, "then")) && op != "" && not(@nuevo)
+				{
+					#$ button(type="button" class="#<@MV_BTN>" title="#<cap>" "data-el-op"="#<op>" onclick="V12Document.run('#<op>')"){$"#<cap>"}
 					#!
 				}
 			}
@@ -224,6 +247,12 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 			#$
 			script(src="#<@MV_JS>induxsoft.v12.documento.js#<@MV_VER>"){$""}
 			#!
+			// Módulo propio de la entidad (<paquete>/_static/js/<entidad>.js): lo que no se puede declarar
+			if mview.has(F, "script")
+			{
+				#$ script(src="#<mview.opt(F,'script','')>#<@MV_VER>"){$""}
+				#!
+			}
 			cap = "null"
 			if @mv_kind == "document" && mview.has(F, "capture") { cap = to.json(@@(F, "&capture")) }
 			lin = ""

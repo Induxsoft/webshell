@@ -168,7 +168,15 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			}
 			else
 			{
-				if not(mview.has(@@(o, "&refs"), ultimo)) { return @null }
+				if not(mview.has(@@(o, "&refs"), ultimo))
+				{
+					// un input del elemento (dato de la operación que no es columna, como la serie del alta)
+					if not(mview.has(@@(o, "&inputs"), ultimo)) { return @null }
+					d<"name">: ultimo
+					d<"type">: field.dstr(o, "inputs/" + ultimo + "/type", "string")
+					d<"input">: 1
+					return d
+				}
 				// la referencia completa: su clave
 				d<"name">: ultimo
 				d<"type">: "ref"
@@ -369,7 +377,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			ref sec = list.obj(secs, s)
 			cs = ctx + "[" + str(s) + "]"
 			do mview.__known(sec, cs, "caption,fields,collection,class", errs)
-			if mview.has(sec, "fields") { do mview.__fields(@@(sec, "&fields"), cs + ".fields", E, errs, "field,caption,col,rows,placeholder,break,control,main,lookup,columns,colcaptions,hint") }
+			if mview.has(sec, "fields") { do mview.__fields(@@(sec, "&fields"), cs + ".fields", E, errs, "field,caption,col,rows,placeholder,break,control,main,lookup,columns,colcaptions,hint,list,value,text,options,default,empty,empty_text") }
 			if mview.has(sec, "collection") { do mview.__coll(@@(sec, "&collection"), cs + ".collection", E, errs) }
 		}
 		return 1
@@ -415,7 +423,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		}
 		if kind == "form" || kind == "document"
 		{
-			do mview.__known(k, ctx, "title,exit,after_save,actions,hidden,container,controls,sections,tabs,lines,totals,status,capture,buttons", errs)
+			do mview.__known(k, ctx, "title,exit,after_save,actions,hidden,container,controls,sections,tabs,lines,totals,status,capture,buttons,script", errs)
 			if mview.has(k, "sections") { do mview.__sections(@@(k, "&sections"), ctx + ".sections", E, errs) }
 			if mview.has(k, "tabs")
 			{
@@ -534,6 +542,57 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		max = ""
 		if tipo == "string" && field.dnum(f, "size", 0) > 0 { max = str(field.dnum(f, "size", 0)) }
 		nota = mview.opt(c, "placeholder", "")
+		if control == "hidden"
+		{
+			#$ input(type="hidden" name="#<n>" id="#<id>" value="#<mview.value(doc,n)>")
+			#!
+			return 1
+		}
+		if control == "select"
+		{
+			// Lista de opciones: options de vista.json [{value, caption}] o, con list, una lista que manda el controlador
+			// en el documento (_listas/<list>, con value y text: los campos de cada renglón). Una referencia se elige por
+			// su sys_pk (name = <referencia>.sys_pk).
+			nm = n
+			if tipo == "ref" { nm = n + ".sys_pk" }
+			ref opl = ifnull(@@(c, "&options"), list.create())
+			if mview.has(c, "list") { ref opl = ifnull(@@(doc, "&_listas/" + mview.opt(c, "list", "")), list.create()) }
+			sel = mview.value(doc, nm)
+			if sel == "" { sel = mview.opt(c, "default", "") }
+			#$
+			div(class="#<col>")
+			{
+				label(class="#<cls_lbl>" "for"="#<id>"){$"#<cap>:"}
+				select(class="form-select#<ifstr(regular,'',' form-select-sm rounded-0')>" name="#<nm>" id="#<id>" "data-mv-options"="#<to.json(opl)>" "#<req>"="" "#<ifstr(ro!='','disabled','')>"="")
+				{
+					#!
+					if mview.flag(c, "empty", @false)
+					{
+						#$ option(value=""){$"#<mview.opt(c,'empty_text','')>"}
+						#!
+					}
+					ref ops = ifnull(@@(c, "&options"), list.create())
+					vf = "value"
+					tf = "caption"
+					if mview.has(c, "list")
+					{
+						ref ops = ifnull(@@(doc, "&_listas/" + mview.opt(c, "list", "")), list.create())
+						vf = mview.opt(c, "value", "sys_pk")
+						tf = mview.opt(c, "text", "codigo")
+					}
+					for j = 0; j < list.count(ops)
+					{
+						ref op = list.obj(ops, j)
+						ov = mview.value(op, vf)
+						#$ option(value="#<ov>" "#<ifstr(ov==sel,'selected','')>"=""){$"#<mview.value(op,tf)>"}
+						#!
+					}
+					#$
+				}
+			}
+			#!
+			return 1
+		}
 		if tipo == "ref" || mview.has(c, "lookup")
 		{
 			// Referencia del encabezado: input-key con el buscador del DDM (?_view=buscar-<elemento>)
@@ -605,6 +664,38 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		}
 		#!
 		return 1
+	}
+
+	// ¿Se pinta este botón? when: estados (del campo de status) en que se ve; new: solo en un documento nuevo; saved: solo
+	// en uno guardado; op: la operación del DDM debe existir y el usuario debe tener su acción.
+	mview.__boton_ve::&o, op, &E
+	{
+		// (un false de JSON no se distingue de una clave ausente: por eso new y saved son dos claves)
+		if mview.flag(o, "new", @false) && not(@nuevo) { return @false }
+		if mview.flag(o, "saved", @false) && @nuevo { return @false }
+		if mview.has(o, "when")
+		{
+			ref w = @@(o, "&when")
+			hay = @false
+			for i = 0; i < list.count(w)
+			{
+				if list.type(w, i) == 1
+				{
+					if list.str(w, i) == @mv_estado { hay = @true }
+				}
+				else
+				{
+					if str(list.num(w, i)) == @mv_estado { hay = @true }
+				}
+			}
+			if not(hay) { return @false }
+		}
+		if op != ""
+		{
+			if not(mview.has(@@(E, "&operations"), op)) { return @false }
+			if not(mview.can(mview.action(E, op))) { return @false }
+		}
+		return @true
 	}
 
 	mview.controls::&lista, &doc, nuevo, &E, regular

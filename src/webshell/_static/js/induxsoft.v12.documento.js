@@ -6,7 +6,7 @@
 
     V12Document.init({ form, lines, capture })
       - Guardar (submit del formulario): revisa lo requerido y los códigos pendientes de la captura, envía JSON al enlace
-        del elemento (POST ./_new/ o ./<id>/) y, si falla, deja el mensaje junto al formulario **sin ventana** y pone el
+        del elemento (POST ./ o PATCH ./<id>/) y, si falla, deja el mensaje junto al formulario **sin ventana** y pone el
         cursor en el campo o la celda del error (por el mensaje de su require del DDM, o por «(colección, renglón N)»).
         Al terminar va a la lista (data-mv-after="list") o al registro ("record") y avisa con un toast.
       - Estados y operaciones: run(op) ejecuta POST ./<id>/<op>/ con el confirm del DDM; los botones [data-el-op] los
@@ -139,11 +139,12 @@
                 });
             });
 
+            var ready = function () { if (typeof D.hooks.ready === 'function') D.hooks.ready(D); };
             if (o.capture && D.table && global.V12Capture) {
-                var cap = function () { D.capture = D.attachCapture(D.table, o.capture); };
+                var cap = function () { D.capture = D.attachCapture(D.table, o.capture); ready(); };
                 // element.client.js enlaza el formulario (form.__el) en DOMContentLoaded, registrado antes: esperarlo
                 if (D.form.__el || document.readyState !== 'loading') cap(); else document.addEventListener('DOMContentLoaded', cap);
-            }
+            } else if (document.readyState !== 'loading') ready(); else document.addEventListener('DOMContentLoaded', ready);
         },
 
         // Configuración de vista.json (document.capture) → V12Capture. Lo que llena al poner un producto sale de la
@@ -158,7 +159,7 @@
             var refFields = ref ? ref.fields : [];
             var lookup = (ref && ref.lookup) || c.lookup || '';
             var key = code.split('.').slice(1).join('.') || 'codigo';
-            return global.V12Capture.attach(t, {
+            var opts = {
                 mode: c.mode || 'lines',
                 codeField: code,
                 descField: c.description || (refName + '.descripcion'),
@@ -181,7 +182,9 @@
                 isIncluded: c.included_field ? function (row) { return !isEmpty(row[c.included_field]); } : undefined,
                 readerStorageKey: 'v12.reader.' + (t.getAttribute('name') || ''),
                 onPendingChange: function (l) { D.form.classList.toggle('mv-pendientes', !!(l && l.length)); }
-            });
+            };
+            if (typeof D.hooks.capture === 'function') opts = D.hooks.capture(opts, D) || opts;
+            return global.V12Capture.attach(t, opts);
         },
 
         current: function () {
@@ -312,17 +315,39 @@
             global.location.href = url;
         },
 
-        save: async function () {
+        // Módulo propio de la entidad (<paquete>/_static/js/<entidad>.js), antes de init: hooks.capture(opciones) cambia
+        // las opciones de V12Capture (precio, llenado); hooks.beforeSave(cuerpo) agrega o corrige lo que se envía;
+        // hooks.ready(D) corre al terminar init.
+        hooks: {},
+        extend: function (h) { Object.assign(D.hooks, h || {}); return D; },
+
+        // Dirección relativa a la lista con {id} del documento (botones con then: «{id}/procesar/»)
+        url: function (then, id) {
+            id = id || Number(D.form && D.form.getAttribute('data-el-id') || 0);
+            return D.base + String(then || '').replace(/\{id\}/g, id);
+        },
+        goto: async function (then) {
+            if (D.busy) return;
+            if (D.dirty && !(await ask('Hay cambios sin guardar. ¿Salir sin guardarlos?', { okText: 'Salir', cancelText: 'Seguir aquí' }))) return;
+            D.go(D.url(then));
+        },
+
+        // extra: valores que el botón fija al guardar (p. ej. el estado); then: a dónde ir después ({id})
+        save: async function (extra, then) {
             if (D.busy) return;
             D.clearError();
             if (!D.check()) return;
             var id = Number(D.form.getAttribute('data-el-id') || 0);
             D.setBusy(true);
             try {
-                var d = await request(D.base + (id || '_new') + '/', 'POST', D.read());
+                var body = Object.assign(D.read(), extra || {});
+                if (typeof D.hooks.beforeSave === 'function') body = D.hooks.beforeSave(body, { id: id, extra: extra }) || body;
+                // Como CRUD-L hoy: alta con POST ./ y cambio con PATCH ./<id>/ (los eventos reciben la misma operación)
+                var d = await request(D.base + (id ? id + '/' : ''), id ? 'PATCH' : 'POST', body);
                 var after = D.form.getAttribute('data-mv-after') || 'list';
                 // Como CRUD-L hoy: a la lista con el registro seleccionado (?_select=<id>&_key=sys_pk), o al registro
                 var pk = d && d.sys_pk ? d.sys_pk : id;
+                if (then && pk) { D.go(D.url(then, pk), NOTICES.save); return; }
                 D.go(after === 'record' && pk ? D.base + pk + '/' : D.base + (pk ? '?_select=' + pk + '&_key=sys_pk' : ''), NOTICES.save);
             } catch (e) {
                 D.setBusy(false);
