@@ -215,12 +215,25 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		return @@(E, "&collections/" + nombre)
 	}
 
-	// ¿Lo exige el DDM? Columna required (no del sistema) o un require de create o update
+	// ¿Es un folio opcional (folio "codigo" … optional)? Vacío = el motor asigna el consecutivo
+	mview.autofolio::&E, nombre
+	{
+		if contains(nombre, ".") { return @false }
+		if not(mview.has(@@(E, "&folios"), nombre)) { return @false }
+		return field.dnum(E, "folios/" + nombre + "/optional", 0) == 1
+	}
+
+	// ¿Lo exige el DDM? Columna required (no del sistema) o un require de create o update. Un folio opcional no se exige
+	// aunque su columna sea NOT NULL, salvo que un require de create lo pida.
 	mview.required::&E, &f, nombre
 	{
-		if field.dnum(f, "required", 0) == 1 && field.dnum(f, "system", 0) == 0 && field.dnum(f, "autoinc", 0) == 0 { return @true }
 		ref ops = @@(E, "&operations")
 		ref nombres = list.of("create", "update")
+		if mview.autofolio(E, nombre) { ref nombres = list.of("create") }
+		else
+		{
+			if field.dnum(f, "required", 0) == 1 && field.dnum(f, "system", 0) == 0 && field.dnum(f, "autoinc", 0) == 0 { return @true }
+		}
 		for j = 0; j < list.count(nombres)
 		{
 			if mview.has(ops, list.str(nombres, j))
