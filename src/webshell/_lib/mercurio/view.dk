@@ -240,6 +240,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 	mview.requires_json::&E
 	{
 		ref out = list.create()
+		ref vistos = record.create()
 		ref ops = @@(E, "&operations")
 		ref nombres = list.of("create", "update")
 		for j = 0; j < list.count(nombres)
@@ -252,10 +253,16 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 					for i = 0; i < list.count(rq)
 					{
 						ref r = list.obj(rq, i)
-						new x {}
-						x<"fields*">: @@(r, "&fields")
-						x<"message">: field.dstr(r, "message", "")
-						do list.add(out, x)
+						// create y update suelen declarar el mismo require: va una sola vez
+						clave = to.json(@@(r, "&fields")) + "|" + field.dstr(r, "message", "")
+						if not(field.exist(vistos, clave))
+						{
+							vistos<clave>: 1
+							new x {}
+							x<"fields*">: @@(r, "&fields")
+							x<"message">: field.dstr(r, "message", "")
+							do list.add(out, x)
+						}
 					}
 				}
 			}

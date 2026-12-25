@@ -139,7 +139,11 @@
                 });
             });
 
-            if (o.capture && D.table && global.V12Capture) D.capture = D.attachCapture(D.table, o.capture);
+            if (o.capture && D.table && global.V12Capture) {
+                var cap = function () { D.capture = D.attachCapture(D.table, o.capture); };
+                // element.client.js enlaza el formulario (form.__el) en DOMContentLoaded, registrado antes: esperarlo
+                if (D.form.__el || document.readyState !== 'loading') cap(); else document.addEventListener('DOMContentLoaded', cap);
+            }
         },
 
         // Configuración de vista.json (document.capture) → V12Capture. Lo que llena al poner un producto sale de la
@@ -148,6 +152,7 @@
             var meta = D.form.__el && D.form.__el.meta;
             var col = meta && meta.collections ? meta.collections[t.getAttribute('name')] : null;
             var code = c.code || 'producto.codigo';
+            D.captureCode = code;
             var refName = code.split('.')[0];
             var ref = col && col.refs ? col.refs[refName] : null;
             var refFields = ref ? ref.fields : [];
@@ -233,11 +238,13 @@
             var m = /Falta '([^']+)'/.exec(msg);
             var field = req ? req.fields[0] : (m ? m[1] : null);
             // 2) «(colección, renglón N)» o «colección[N].campo»
-            var row = /\(([a-z_]+), renglón (\d+)\)/i.exec(msg) || /'([a-z_]+)\[(\d+)\]\.?([a-z_.]*)/i.exec(msg);
+            var row = /\(([a-z_][a-z0-9_]*), renglón (\d+)\)/i.exec(msg) || /'([a-z_][a-z0-9_]*)\[(\d+)\]\.?([a-z0-9_.]*)/i.exec(msg);
             if (row) {
                 var t = D.form.querySelector('edit-table[name="' + row[1] + '"]');
                 var idx = Number(row[2]) - (/renglón/.test(row[0]) ? 1 : 0);
-                if (t) return D.focusCell(t, idx, row[3] || null, msg);
+                // El campo: el de «colección[N].campo» o el del require (clientes.cantidad → cantidad)
+                var cf = row[3] || (field && field.indexOf(row[1] + '.') === 0 ? field.slice(row[1].length + 1) : null);
+                if (t) return D.focusCell(t, idx, cf, msg);
             }
             if (!field) return;
             var c = D.form.querySelector('[name="' + field + '"],[name^="' + field + '."]');
@@ -261,7 +268,7 @@
         // Celda por su campo, nunca por posición (receta 6.7)
         focusCell: function (t, idx, field, msg) {
             D.showTabOf(t);
-            if (D.capture && t === D.table && typeof D.capture.focusError === 'function') return D.capture.focusError((t.DataArray || [])[idx], field, msg);
+            if (D.capture && t === D.table && typeof D.capture.focusError === 'function') return D.capture.focusError((t.DataArray || [])[idx], field || D.captureCode, msg);
             try {
                 var cols = t.Columns || [];
                 var ci = Math.max(0, cols.findIndex(function (c) { return c.field === field || c.Field === field; }));
@@ -281,11 +288,22 @@
             }
             if (D.capture) {
                 var p = D.capture.pending ? D.capture.pending() : [];
-                if (p && p.length) { D.showError({ code: 0, message: 'Hay códigos pendientes de elegir: ' + p.map(function (x) { return x.code; }).join(', ') + '.' }); if (D.capture.focusError) D.capture.focusError(p[0].row, null, ''); return false; }
+                if (p && p.length) { D.showError({ code: 0, message: 'Hay códigos pendientes de elegir: ' + p.map(function (x) { return x.code; }).join(', ') + '.' }); if (D.capture.focusError) D.capture.focusError(p[0].row, p[0].field || D.captureCode, ''); return false; }
                 var v = D.capture.validate ? D.capture.validate() : { ok: true };
                 if (v && v.ok === false) { D.showError({ code: 0, message: v.message }); if (D.capture.focusError) D.capture.focusError(v.row, v.field, v.message); return false; }
             }
             return true;
+        },
+
+        // Ocupado: un solo envío a la vez; Guardar y las operaciones se deshabilitan mientras responde el servidor
+        setBusy: function (on) {
+            D.busy = on;
+            document.body.classList.toggle('mv-ocupado', on);
+            if (D.form) D.form.setAttribute('aria-busy', on ? 'true' : 'false');
+            document.querySelectorAll('[data-mv-save],[data-mv-op],[data-el-op]').forEach(function (b) {
+                if (on) { b.dataset.mvDisabled = b.disabled ? '1' : '0'; b.disabled = true; }
+                else if ('mvDisabled' in b.dataset) { b.disabled = b.dataset.mvDisabled === '1'; delete b.dataset.mvDisabled; }
+            });
         },
 
         go: function (url, notice) {
@@ -299,8 +317,7 @@
             D.clearError();
             if (!D.check()) return;
             var id = Number(D.form.getAttribute('data-el-id') || 0);
-            D.busy = true;
-            document.body.classList.add('mv-ocupado');
+            D.setBusy(true);
             try {
                 var d = await request(D.base + (id || '_new') + '/', 'POST', D.read());
                 var after = D.form.getAttribute('data-mv-after') || 'list';
@@ -308,8 +325,7 @@
                 var pk = d && d.sys_pk ? d.sys_pk : id;
                 D.go(after === 'record' && pk ? D.base + pk + '/' : D.base + (pk ? '?_select=' + pk + '&_key=sys_pk' : ''), NOTICES.save);
             } catch (e) {
-                D.busy = false;
-                document.body.classList.remove('mv-ocupado');
+                D.setBusy(false);
                 D.showError(e);
             }
         },
@@ -323,27 +339,30 @@
         run: async function (op, extra) {
             if (D.busy) return;
             D.clearError();
-            if (!(await D.confirmOp(op))) return;
+            D.busy = true;   // también mientras se confirma: un segundo clic no abre otra confirmación
+            if (!(await D.confirmOp(op))) { D.busy = false; return; }
             var id = Number(D.form.getAttribute('data-el-id') || 0);
-            D.busy = true;
+            D.setBusy(true);
             try {
                 var body = Object.assign(D.read(), extra || {});
                 await request(D.base + (id || '-') + '/' + op + '/', 'POST', body);
                 D.go(D.base + (id ? id + '/' : ''), 'Listo.');
-            } catch (e) { D.busy = false; D.showError(e); }
+            } catch (e) { D.setBusy(false); D.showError(e); }
         },
 
         remove: async function (id) {
             id = id || Number(D.form && D.form.getAttribute('data-el-id') || 0);
-            if (!id) return;
+            if (!id || D.busy) return;
+            D.busy = true;   // dos clics en Eliminar: una sola confirmación y un solo envío
             var o = D.form && D.form.__el ? (D.form.__el.meta.operations || {}).delete : null;
             var text = (o && o.confirm) || '¿Eliminar el registro?';
-            if (!(await ask(text, { okText: 'Eliminar', cancelText: 'No', danger: true }))) return;
+            if (!(await ask(text, { okText: 'Eliminar', cancelText: 'No', danger: true }))) { D.busy = false; return; }
             D.clearError();
+            D.setBusy(true);
             try {
                 await request(D.base + id + '/delete/', 'POST', {});
                 D.go(D.base, NOTICES.remove);
-            } catch (e) { D.showError(e); }
+            } catch (e) { D.setBusy(false); D.showError(e); }
         },
 
         exit: async function (url, target) {
