@@ -34,7 +34,7 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 		{
 			ref d = from.json(to.json(c))
 			do field.remove(d, "field")
-			if not(field.exist(d, "caption")) { d<"caption">: @@(c, "$field") }
+			if not(field.exist(d, "caption")) { d<"caption">: mview.ftitle(f, @@(c, "$field")) }
 			if field.dstr(f, "type", "") == "decimal" && not(field.exist(d, "decs"))
 			{
 				d<"format">: @true

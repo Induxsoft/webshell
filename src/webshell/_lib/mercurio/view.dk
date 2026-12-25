@@ -172,6 +172,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 				// la referencia completa: su clave
 				d<"name">: ultimo
 				d<"type">: "ref"
+				if mview.has(@@(o, "&refs/" + ultimo), "title") { d<"title">: @@(o, "$refs/" + ultimo + "/title") }
 			}
 		}
 		if mview.has(@@(o, "&computes"), ultimo) { d<"computed">: 1 }
@@ -187,7 +188,16 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			}
 		}
 		d<"is_key">: if(es_clave, 1, 0)
+		// la clave de una referencia se rotula con el title de la referencia (dkl-ddm 1.10.1)
+		if es_clave && not(mview.has(d, "title")) && mview.has(o, "title") { d<"title">: @@(o, "$title") }
 		return d
+	}
+
+	// Etiqueta de un campo cuando vista.json no da caption: el title del DDM (dkl-ddm 1.10.1) o, sin él, el nombre
+	mview.ftitle::&f, nombre
+	{
+		if isnull(f) { return nombre }
+		return field.dstr(f, "title", nombre)
 	}
 
 	// Estructura de una colección del elemento
@@ -519,7 +529,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		ro = ifstr(field.dnum(f, "protected", 0) == 1 || field.dnum(f, "computed", 0) == 1 || field.dnum(f, "virtual", 0) == 1, "readonly", "")
 		cls_lbl = ifstr(regular, "", "form-label") + ifstr(not(regular) && (req != "" || mview.flag(c, "main", @false)), " fw-bold", "")
 		cls_in = "form-control" + ifstr(regular, "", " form-control-sm rounded-0")
-		cap = mview.opt(c, "caption", n)
+		cap = mview.opt(c, "caption", mview.ftitle(f, n))
 		col = mview.opt(c, "col", "col-12")
 		max = ""
 		if tipo == "string" && field.dnum(f, "size", 0) > 0 { max = str(field.dnum(f, "size", 0)) }
