@@ -10,9 +10,27 @@
 */
 module "V12 Mercurio, enlace con las vistas comunes:"
 {
+	// El motor no pide privilegio para el documento en blanco (GET ./_new/); hoy los model.dk piden el de read
+	// (dbr.apps.action.grant, error 598), así que se pide aquí la acción de la operación read del elemento.
+	mview.blank::&db, &params
+	{
+		ref st = elem.element(elem.model(@elem_cfg), @elem_name)
+		if field.exist(st, "operations")
+		{
+			ref ops = @@(st, "&operations")
+			if field.exist(ops, "read")
+			{
+				a = field.dstr(@@(ops, "&read"), "action", "")
+				if a != "" { do dbr.apps.action.grant(a) }
+			}
+		}
+		return elem.crudl.blank(db, params)
+	}
+
 	mview.bind::name, lista, forma
 	{
 		do elem.crudl.bind(name)
+		point @blank to mview.blank
 		new m {}
 		m<"element">: name
 		m<"pack">: @base_path
