@@ -304,6 +304,11 @@
           "type": "boolean",
           "description": "Bold label (small controls)."
         },
+        "zero": {
+          "type": "boolean",
+          "default": false,
+          "description": "Numeric field: show 0 in a new record (without it, a zero shows as empty)."
+        },
         "lookup": {
           "type": "object",
           "additionalProperties": false,

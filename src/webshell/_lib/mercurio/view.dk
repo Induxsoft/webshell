@@ -390,7 +390,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			ref sec = list.obj(secs, s)
 			cs = ctx + "[" + str(s) + "]"
 			do mview.__known(sec, cs, "caption,fields,collection,class", errs)
-			if mview.has(sec, "fields") { do mview.__fields(@@(sec, "&fields"), cs + ".fields", E, errs, "field,caption,col,rows,placeholder,break,control,main,lookup,columns,colcaptions,hint,list,value,text,options,default,empty,empty_text") }
+			if mview.has(sec, "fields") { do mview.__fields(@@(sec, "&fields"), cs + ".fields", E, errs, "field,caption,col,rows,placeholder,break,control,main,zero,lookup,columns,colcaptions,hint,list,value,text,options,default,empty,empty_text") }
 			if mview.has(sec, "collection") { do mview.__coll(@@(sec, "&collection"), cs + ".collection", E, errs) }
 		}
 		return 1
@@ -630,7 +630,10 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		if tipo == "date" && length(v) > 10 { v = substring(v, 0, 10) }
 		if tipo == "datetime" && length(v) > 16 { v = substring(v, 0, 16) }
 		num = isanyword(tipo, "int,decimal,double,float,money")
-		if num && v != "" { v = ifstr(nuevo && val(v) == 0, "", format(val(v), "0.######")) }
+		// zero: en un registro nuevo se ve el 0 (sin la clave, sale vacío)
+		cero = mview.flag(c, "zero", @false)
+		if num && nuevo && cero && v == "" { v = "0" }
+		if num && v != "" { v = ifstr(nuevo && not(cero) && val(v) == 0, "", format(val(v), "0.######")) }
 		if control == "" && tipo == "string" && field.dnum(f, "size", 0) > 255 { control = "memo" }
 		if tipo == "memo" { control = "memo" }
 		if tipo == "bool" { control = "check" }
