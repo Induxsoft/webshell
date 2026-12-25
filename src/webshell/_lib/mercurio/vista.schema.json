@@ -167,11 +167,11 @@
         "report": { "type": "string", "description": "Name of a report of the DDM." },
         "title": { "type": "string" },
         "exit": { "type": "string" },
-        "orientation": { "enum": ["portrait", "landscape"] },
+        "orientation": { "enum": ["portrait", "landscape"], "description": "Default: landscape when the report has more than 8 columns, portrait otherwise." },
         "dates": { "enum": ["periodo", "corte", "none"], "description": "Default: from the kind of the report parameters (range, date)." },
         "currency": { "type": "string" },
         "footer": { "type": "string" },
-        "columns": { "type": "object", "additionalProperties": { "type": "object", "properties": { "caption": { "type": "string" }, "kind": { "enum": ["money", "amount", "qty", "count", "int", "date", "text"] }, "width": { "type": "number" }, "align": { "type": "string" }, "sum": { "type": "boolean" }, "print": { "type": "boolean" }, "blank_zero": { "type": "boolean" } } }, "description": "Order and visual kind of the columns; captions default to the titles in the DDM." },
+        "columns": { "type": "object", "additionalProperties": { "type": "object", "properties": { "caption": { "type": "string" }, "kind": { "enum": ["money", "amount", "qty", "count", "int", "date", "text"] }, "width": { "type": "number" }, "align": { "type": "string" }, "sum": { "type": "boolean" }, "print": { "type": "boolean" }, "blank_zero": { "type": "boolean" }, "hidden": { "type": "boolean", "description": "Removes the column from the report (it stays in the data)." } }, "additionalProperties": false }, "description": "Per-column overrides, keyed by column name. The columns come from the DDM report (group columns, then measures, with their titles); an entry changes caption, kind, width… of that column, hidden removes it, and a name the report does not have is appended at the end (a field of the rows)." },
         "groups": { "type": "array", "items": { "type": "object", "properties": { "field": { "type": "string" }, "header": { "type": "string" }, "subtotal": { "type": "boolean" } } } }
       }
     },

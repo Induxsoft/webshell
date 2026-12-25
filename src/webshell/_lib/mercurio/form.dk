@@ -57,7 +57,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 				b = list.str(@mv_botones, i)
 				if b == "save" && @puede_guardar
 				{
-					#$ button(type="submit" form="mv_form" class="#<@MV_BTN>" title="Guardar" "data-mv-save"=""){$"#<@MV_ICON_SAVE> Guardar"}
+					#$ button(type="submit" form="mv_form" class="#<@MV_BTN>" title="Guardar" "data-mv-save"=""){$"#<ifstr(@mv_kind=='document',@MV_ICON_SAVE+' ','')>Guardar"}
 					#!
 				}
 				if b == "delete" && @puede_eliminar

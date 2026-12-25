@@ -26,10 +26,11 @@ module "V12 Mercurio, vista común de reportes (report del DDM → rpt.tabla)"
 	def<"urlexit">: mview.opt(D, "exit", mview.opt(R, "exit", "/"))
 	def<"parameters*">: @("&parameters")
 	def<"usuario">: @("$http/session/user/name")
-	def<"orientation">: mview.opt(D, "orientation", "portrait")
 	def<"footer">: mview.opt(D, "footer", "")
 	def<"currency">: mview.opt(D, "currency", "")
 	def<"columns*">: mview.report.columns(d, rep, D)
+	// Carta horizontal por omisión cuando no caben las columnas en vertical (más de 8)
+	def<"orientation">: mview.opt(D, "orientation", ifstr(list.count(list.create_from_fields(@@(def, "&columns"))) > 8, "landscape", "portrait"))
 	if field.exist(D, "groups") { def<"groups*">: @@(D, "&groups") }
 	do mview.title(@@(def, "$title"))
 
