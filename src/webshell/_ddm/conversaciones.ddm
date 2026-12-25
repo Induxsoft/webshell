@@ -13,12 +13,10 @@ model "webshell: conversaciones internas"
 	{
 		note "Conversación interna (chat) entre usuarios de la organización: tema, si está cerrada, quién la creó y sus miembros (con quién la administra). Cada usuario ve solo aquellas en las que es miembro; la lista de las suyas va por webshell.mi_conversacion. Alta y cambio de tema cambian datos; cerrar la deja cerrada; delete la marca borrada (no se borran sus mensajes). La lista y la lectura solo consultan."
 		expose "title, closed"
-		//: title "Miembros" note "Usuarios de la conversación; admin = 1 la administra (cambia el tema y los miembros)."
-		collection "miembros" : "interchat_topic_topic_member" by @"topic"
+		collection "miembros" : "interchat_topic_topic_member" by @"topic" title "Miembros" note "Usuarios de la conversación; admin = 1 la administra (cambia el tema y los miembros)."
 		{
 			expose "user, admin"
-			//: title "Usuario" note "Miembro de la conversación, por su clave (userid)."
-			@"user" as "user" : "userid, username"
+			@"user" as "user" : "userid, username" title "Usuario" note "Miembro de la conversación, por su clave (userid)."
 			{
 				key "userid"
 			}
@@ -45,8 +43,7 @@ model "webshell: conversaciones internas"
 			// Hoy (interchat.update) sin privilegio propio: lo detiene que el usuario no sea administrador de la conversación
 			check "count(miembros, user = var('user.pk') and admin = 1) > 0" message "Esta acción solo puede realizarlo un administrador."
 		}
-		//: title "Cerrar" note "Deja la conversación cerrada: ya no aparece en la lista de abiertas; cambia datos."
-		operation "cerrar" action "XW33"
+		operation "cerrar" action "XW33" title "Cerrar" note "Deja la conversación cerrada: ya no aparece en la lista de abiertas; cambia datos."
 		{
 			// Hoy close.interchat no revisa nada (cierra otra vez una cerrada); mensaje nuevo, anotado
 			check "ifnull(previous.closed, 0) = 0" message "La conversación ya está cerrada."
@@ -66,13 +63,11 @@ model "webshell: conversaciones internas"
 	{
 		note "Conversaciones internas de las que es miembro el usuario de la sesión: tema, si está cerrada, cuándo se creó y si la administra. Es la lista del chat interno; hoy muestra las abiertas o, con close = 1, las cerradas: aquí trae las dos y se filtra por cerrada (0 o 1). Solo consulta."
 		expose "conversacion, user, admin"
-		//: title "Usuario" note "El miembro (el usuario de la sesión), por su clave."
-		@"user" as "user" : "userid, username"
+		@"user" as "user" : "userid, username" title "Usuario" note "El miembro (el usuario de la sesión), por su clave."
 		{
 			key "userid"
 		}
-		//: title "Conversación" note "La conversación: tema, si está cerrada y quién la creó."
-		@"topic" as "conversacion" : "sys_guid, title, closed, sys_user, sys_dtcreated"
+		@"topic" as "conversacion" : "sys_guid, title, closed, sys_user, sys_dtcreated" title "Conversación" note "La conversación: tema, si está cerrada y quién la creó."
 		{
 			key "sys_guid"
 		}

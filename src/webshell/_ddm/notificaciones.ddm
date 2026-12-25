@@ -13,13 +13,11 @@ model "webshell: notificaciones"
 	element "webshell.notificacion" of "sys_notif_usr" title "Mis notificaciones"
 	{
 		note "Notificaciones que recibió el usuario de la sesión (avisos y mensajes de la organización, de otros usuarios o de procesos de V12): asunto, texto, imagen, dirección asociada, vigencia (inicio y fin) y si ya la leyó. La lista solo consulta; leer marca la notificación como leída (cambia datos)."
-		//: title "Usuario" note "El usuario de la sesión, que la recibió."
-		@"user" as "user" : "userid, username"
+		@"user" as "user" : "userid, username" title "Usuario" note "El usuario de la sesión, que la recibió."
 		{
 			key "userid"
 		}
-		//: title "Notificación" note "El aviso recibido: remitente, asunto, texto, imagen, dirección y vigencia."
-		@"notif" as "notificacion" : "sys_guid, sndrid, title, body, img, href, target, start, end"
+		@"notif" as "notificacion" : "sys_guid, sndrid, title, body, img, href, target, start, end" title "Notificación" note "El aviso recibido: remitente, asunto, texto, imagen, dirección y vigencia."
 		{
 			key "sys_guid"
 		}
@@ -32,8 +30,7 @@ model "webshell: notificaciones"
 		operation "update" none
 		operation "delete" none
 		operation "save" none
-		//: title "Leer" note "Marca la notificación como leída por el usuario de la sesión; cambia datos."
-		operation "leer" action "XW10"
+		operation "leer" action "XW10" title "Leer" note "Marca la notificación como leída por el usuario de la sesión; cambia datos."
 		{
 			set "readed" = "1"
 		}
@@ -46,12 +43,10 @@ model "webshell: notificaciones"
 	{
 		note "Notificaciones que envió el usuario de la sesión (remitente @<su clave>): asunto, texto, imagen, dirección, vigencia y a quién se mandaron con si ya la leyeron. Solo consulta; filtros de hoy por fecha de inicio o de fin (mes, últimos días o rango)."
 		expose "sndrid, title, body, img, href, target, start, end"
-		//: title "Destinatarios" note "Usuarios que la recibieron y si ya la leyeron."
-		collection "destinatarios" : "sys_notif_usr" by @"notif"
+		collection "destinatarios" : "sys_notif_usr" by @"notif" title "Destinatarios" note "Usuarios que la recibieron y si ya la leyeron."
 		{
 			expose "user, readed"
-			//: title "Usuario" note "Usuario que la recibió, por su clave."
-			@"user" as "user" : "userid, username"
+			@"user" as "user" : "userid, username" title "Usuario" note "Usuario que la recibió, por su clave."
 			{
 				key "userid"
 			}
@@ -68,8 +63,7 @@ model "webshell: notificaciones"
 	{
 		note "Programación de una notificación que se repite: vigencia (0 sin vigencia, 99 hasta una fecha, más de 1 días), programación (0 lunes … 6 domingo; 10 cada mes, 11 cada 2 meses, 12 cada 3, 14 o 15 cada 6, 20 cada año), cuántas veces (0 indefinido), la próxima fecha, las veces que ya se envió, la última notificación generada y sus destinatarios (usuarios o grupos; no se entregan, ver abajo). La lista muestra las vigentes (próxima fecha de hoy en adelante). La lista y la lectura solo consultan; delete borra la programación y sus destinatarios (las notificaciones ya enviadas se quedan)."
 		expose "vigencia, programacion, veces, c_proximo, c_veces, ultimo"
-		//: title "Última notificación" note "La última notificación que generó la programación (asunto, texto, dirección y vigencia)."
-		@"ultimo" as "ultimo" : "sys_guid, sndrid, title, body, href, start, end"
+		@"ultimo" as "ultimo" : "sys_guid, sndrid, title, body, href, start, end" title "Última notificación" note "La última notificación que generó la programación (asunto, texto, dirección y vigencia)."
 		{
 			key "sys_guid"
 		}
