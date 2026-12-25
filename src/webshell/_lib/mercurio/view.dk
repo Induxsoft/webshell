@@ -1,0 +1,746 @@
+#include "dkli.dkh"
+#!
+module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento y reporte)"
+{
+	/*
+		Pintan lo que describe <paquete>/<entidad>/vista.json (esquema: webshell/_lib/mercurio/vista.schema.json) con las
+		reglas que ya declara el elemento del DDM: tipo, tamaño, requeridos, protegidos, calculados, operaciones y su
+		acción (privilegio), y el DET de la tabla. vista.json solo lleva lo visual: textos, columnas, anchos, secciones,
+		pestañas, botones y lo que se oculta. Parte de logistica/_lib/vistas.dk (lg.*) y de webshell/_lib/rpt.tabla.dk.
+
+		La vista corre dentro del enlace CRUD-L del elemento (elem.crudl.bind): usa @elem_cfg y @elem_name.
+	*/
+	#include "functions.dkh"
+	#include "serialize.dkh"
+	#include "dbr.dkh"
+	#include "dbr.apps.dkl"
+	#include "dbr.security.dkl"
+	#include "uielements.v12.dkl"
+	#include "webshell/config.dk"
+	// El motor de elementos: la vista corre en su propio programa (runscript) y no ve las funciones del controlador
+	#include "ddm-element.dkh"
+
+	@MV_JS = "/$/webshell/js/"
+	@MV_VER = "?v=" + @WS_RES_VER
+	@MV_BTN = "btn btn-sm border-secondary induxsoft-corners btn-main-action no-print"
+	@MV_IK_SM = "#input_search_container, #input_description_container, #button_search_container, #button_clear_container { height: calc(1.5em + .5rem + 2px) !important; padding: .25rem .5rem !important; font-size: .875rem !important; }"
+	@MV_ET_SM = "tr th { font-size:.9rem; font-weight:var(--et-header-weight, var(--et-t-header-weight, 500)) !important; white-space:nowrap; } tr td { font-size:.8rem; } #__table_input { font-size:unset !important; }"
+
+	// ---------------------------------------------------------------- utilerías
+
+	// Título de la pestaña del navegador
+	mview.title::texto
+	{
+		ref h = @("&http")
+		if not(field.exist(h, "session")) { return 0 }
+		ref nodo = @@(h, "&session")
+		ref ruta = split("resource,properties,web_meta_tags", ",")
+		for i = 0; i < list.count(ruta)
+		{
+			if not(field.exist(nodo, list.str(ruta, i))) { nodo<list.str(ruta, i) + "*">: record.create() }
+			ref nodo = @@(nodo, "&" + list.str(ruta, i))
+		}
+		nodo<"title">: texto
+		return 1
+	}
+
+	mview.can::accion
+	{
+		if trim(accion) == "" { return @true }
+		return dbr.security.isauth(@("&database"), accion)
+	}
+
+	mview.has::&o, k
+	{
+		if isnull(o) { return @false }
+		if not(field.exist(o, k)) { return @false }
+		return not(isnull(@@(o, "&" + k)))
+	}
+
+	// Texto de una opción de vista.json (o el predeterminado)
+	mview.opt::&o, k, pred
+	{
+		if not(mview.has(o, k)) { return pred }
+		t = field.typeof(o, k)
+		if t == 2 { return str(@@(o, "#" + k)) }
+		if t == 1 { return @@(o, "$" + k) }
+		// booleano de JSON
+		j = to.json(@@(o, "&" + k))
+		if j == "true" || j == "false" { return j }
+		return pred
+	}
+
+	mview.flag::&o, k, pred
+	{
+		if not(mview.has(o, k)) { return pred }
+		return parse.bool(mview.opt(o, k, ""))
+	}
+
+	// Lista de textos de vista.json: acepta arreglo o «a,b,c»
+	mview.csv::&o, k
+	{
+		if not(mview.has(o, k)) { return "" }
+		if field.typeof(o, k) != 3 { return mview.opt(o, k, "") }
+		ref l = @@(o, "&" + k)
+		s = ""
+		for i = 0; i < list.count(l) { s = s + ifstr(i > 0, ",", "") + list.str(l, i) }
+		return s
+	}
+
+	// Valor de un campo como texto; una ruta (a.b) sigue los objetos
+	mview.value::&doc, nombre
+	{
+		ref o = doc
+		ref partes = split(nombre, ".")
+		for i = 0; i < list.count(partes) - 1
+		{
+			if not(mview.has(o, list.str(partes, i))) { return "" }
+			ref o = @@(o, "&" + list.str(partes, i))
+		}
+		n = list.str(partes, list.count(partes) - 1)
+		if not(mview.has(o, n)) { return "" }
+		if field.typeof(o, n) == 2 { return str(@@(o, "#" + n)) }
+		if field.typeof(o, n) != 1 { return "" }
+		return @@(o, "$" + n)
+	}
+
+	// ---------------------------------------------------------------- lo que declara el DDM
+
+	// El controlador (elem.crudl.bind) corre en otro programa que la vista (CRUD-L la ejecuta con runscript): deja la
+	// configuración del motor y el nombre del elemento en @http_context (mview.bind), que la vista sí recibe.
+	mview.__ctx::
+	{
+		ref h = @("&http")
+		if not(mview.has(h, "mercurio")) { do rise_error(500, "La vista común necesita mview.bind en el controller.dk de la entidad (webshell/_lib/mercurio/bind.dkh)") }
+		ref m = @@(h, "&mercurio")
+		if not(isset("@elem_name")) { @elem_name = @@(m, "$element") }
+		if not(isset("@elem_cfg")) { ref @elem_cfg = @@(m, "&cfg") }
+		if not(isset("@base_path")) { @base_path = @@(m, "$pack") }
+		return 1
+	}
+
+	mview.element::
+	{
+		do mview.__ctx()
+		ref S = elem.model(@elem_cfg)
+		return elem.element(S, @elem_name)
+	}
+
+	// Definición de un campo del elemento (o de una estructura: colección o parte) por su ruta: «nombre»,
+	// «cliente.codigo» (referencia), un virtual o un compute. Devuelve null si no existe. Agrega:
+	//   is_key (es la clave de su referencia), in_ref (está dentro de una referencia), computed, virtual.
+	mview.field::&st, path
+	{
+		ref o = st
+		ref partes = split(path, ".")
+		n = list.count(partes)
+		en_ref = @false
+		for i = 0; i < n - 1
+		{
+			p = list.str(partes, i)
+			if not(mview.has(@@(o, "&refs"), p))
+			{
+				if not(mview.has(@@(o, "&parts"), p)) { return @null }
+				ref o = @@(o, "&parts/" + p)
+			}
+			else
+			{
+				ref o = @@(o, "&refs/" + p)
+				en_ref = @true
+			}
+		}
+		ultimo = list.str(partes, n - 1)
+		new d {}
+		if mview.has(@@(o, "&fields"), ultimo)
+		{
+			ref d = from.json(to.json(@@(o, "&fields/" + ultimo)))
+		}
+		else
+		{
+			if mview.has(@@(o, "&virtuals"), ultimo)
+			{
+				d<"name">: ultimo
+				d<"type">: field.dstr(o, "virtuals/" + ultimo + "/type", "string")
+				d<"virtual">: 1
+				d<"protected">: 1
+			}
+			else
+			{
+				if not(mview.has(@@(o, "&refs"), ultimo)) { return @null }
+				// la referencia completa: su clave
+				d<"name">: ultimo
+				d<"type">: "ref"
+			}
+		}
+		if mview.has(@@(o, "&computes"), ultimo) { d<"computed">: 1 }
+		d<"in_ref">: if(en_ref, 1, 0)
+		es_clave = @false
+		if en_ref
+		{
+			ref ks = @@(o, "&keys")
+			if list.count(ks) > 0
+			{
+				ref k0 = list.obj(ks, 0)
+				if list.count(k0) == 1 { es_clave = list.str(k0, 0) == ultimo }
+			}
+		}
+		d<"is_key">: if(es_clave, 1, 0)
+		return d
+	}
+
+	// Estructura de una colección del elemento
+	mview.collection::&E, nombre
+	{
+		if not(mview.has(@@(E, "&collections"), nombre)) { return @null }
+		return @@(E, "&collections/" + nombre)
+	}
+
+	// ¿Lo exige el DDM? Columna required (no del sistema) o un require de create o update
+	mview.required::&E, &f, nombre
+	{
+		if field.dnum(f, "required", 0) == 1 && field.dnum(f, "system", 0) == 0 && field.dnum(f, "autoinc", 0) == 0 { return @true }
+		ref ops = @@(E, "&operations")
+		ref nombres = list.of("create", "update")
+		for j = 0; j < list.count(nombres)
+		{
+			if mview.has(ops, list.str(nombres, j))
+			{
+				ref rq = @@(ops, "&" + list.str(nombres, j) + "/requires")
+				if not(isnull(rq))
+				{
+					for i = 0; i < list.count(rq)
+					{
+						ref fl = @@(list.obj(rq, i), "&fields")
+						for k = 0; k < list.count(fl) { if list.str(fl, k) == nombre { return @true } }
+					}
+				}
+			}
+		}
+		return @false
+	}
+
+	// Acción (privilegio) de una operación del elemento; "" si no declara
+	mview.action::&E, op
+	{
+		if not(mview.has(@@(E, "&operations"), op)) { return "" }
+		return field.dstr(E, "operations/" + op + "/action", "")
+	}
+
+	// DET de la tabla del elemento (sys_app_item_type.main_entity), salvo que vista.json lo diga
+	mview.det::&V, &E
+	{
+		d = mview.opt(V, "item_type", "")
+		if d != "" { return d }
+		new p {}
+		p<"t">: @@(E, "$entity")
+		return dbr.str(@("&database"), "SELECT id FROM sys_app_item_type WHERE main_entity = @t ORDER BY id LIMIT 1", p)
+	}
+
+	// Mensajes de los require de create/update (para que documento.js ponga el error en su celda)
+	mview.requires_json::&E
+	{
+		ref out = list.create()
+		ref ops = @@(E, "&operations")
+		ref nombres = list.of("create", "update")
+		for j = 0; j < list.count(nombres)
+		{
+			if mview.has(ops, list.str(nombres, j))
+			{
+				ref rq = @@(ops, "&" + list.str(nombres, j) + "/requires")
+				if not(isnull(rq))
+				{
+					for i = 0; i < list.count(rq)
+					{
+						ref r = list.obj(rq, i)
+						new x {}
+						x<"fields*">: @@(r, "&fields")
+						x<"message">: field.dstr(r, "message", "")
+						do list.add(out, x)
+					}
+				}
+			}
+		}
+		return to.json(out)
+	}
+
+	// ---------------------------------------------------------------- vista.json
+
+	// Lee <paquete>/<entidad>/vista.json. Si no se puede, devuelve {"__errors": [...]} con el motivo.
+	mview.load::
+	{
+		do mview.__ctx()
+		pack = @base_path
+		entidad = @("$parameters/_entities_type")
+		ruta = pack + "/" + entidad + "/vista.json"
+		new V {}
+		ref errs = list.create()
+		if not(file.exists(ruta))
+		{
+			do list.addstr(errs, ruta + ": file not found")
+			V<"__errors*">: errs
+			return V
+		}
+		codeblock
+		{
+			ref V = from.json(file.rtext(ruta))
+			exception
+			{
+				do pop_exception()
+				ref V = record.create()
+				do list.addstr(errs, ruta + ": invalid JSON (" + last_error() + ")")
+			}
+		}
+		V<"__file">: ruta
+		V<"__errors*">: errs
+		return V
+	}
+
+	mview.__err::&errs, ctx, msg
+	{
+		do list.addstr(errs, ctx + ": " + msg)
+		return 0
+	}
+
+	mview.__known::&o, ctx, permitidas, &errs
+	{
+		ref ks = list.create_from_fields(o)
+		for i = 0; i < list.count(ks)
+		{
+			k = list.str(ks, i)
+			if findstr(k, "__") != 0 && k != "$schema" && k != "$comment"
+			{
+				if not(isanyword(k, permitidas)) { do mview.__err(errs, ctx, "unknown property '" + k + "' (allowed: " + permitidas + ")") }
+			}
+		}
+		return 1
+	}
+
+	// Columnas o campos: cada «field» debe existir en la estructura (st)
+	mview.__fields::&lista, ctx, &st, &errs, permitidas
+	{
+		for i = 0; i < list.count(lista)
+		{
+			ref c = list.obj(lista, i)
+			cx = ctx + "[" + str(i) + "]"
+			if list.type(lista, i) != 3
+			{
+				do mview.__err(errs, cx, "must be an object")
+			}
+			else
+			{
+				do mview.__known(c, cx, permitidas, errs)
+				if not(mview.flag(c, "break", @false))
+				{
+					fn = mview.opt(c, "field", "")
+					if fn == "" { do mview.__err(errs, cx, "missing 'field'") }
+					else
+					{
+						if isnull(mview.field(st, fn)) { do mview.__err(errs, cx, "field '" + fn + "' is not declared by element '" + @elem_name + "'") }
+					}
+				}
+			}
+		}
+		return 1
+	}
+
+	mview.__sections::&secs, ctx, &E, &errs
+	{
+		for s = 0; s < list.count(secs)
+		{
+			ref sec = list.obj(secs, s)
+			cs = ctx + "[" + str(s) + "]"
+			do mview.__known(sec, cs, "caption,fields,collection,class", errs)
+			if mview.has(sec, "fields") { do mview.__fields(@@(sec, "&fields"), cs + ".fields", E, errs, "field,caption,col,rows,placeholder,break,control,main,lookup,columns,colcaptions,hint") }
+			if mview.has(sec, "collection") { do mview.__coll(@@(sec, "&collection"), cs + ".collection", E, errs) }
+		}
+		return 1
+	}
+
+	mview.__coll::&c, ctx, &E, &errs
+	{
+		do mview.__known(c, ctx, "name,caption,columns,buttons,compact,hint,height,design_key", errs)
+		n = mview.opt(c, "name", "")
+		if n == "" { return mview.__err(errs, ctx, "missing 'name' (a collection of the element)") }
+		ref st = mview.collection(E, n)
+		if isnull(st) { return mview.__err(errs, ctx, "'" + n + "' is not a collection of element '" + @elem_name + "'") }
+		if not(mview.has(c, "columns")) { return mview.__err(errs, ctx, "missing 'columns'") }
+		do mview.__fields(@@(c, "&columns"), ctx + ".columns", st, errs, "field,caption,type,width,minwidth,align,fixed,decs,summary,summary-label,lookup,columns,colcaptions,box-title-text,options,template,chooser,readonly")
+		return 1
+	}
+
+	// Revisa vista.json contra el elemento. kind: list, form, document o report. Devuelve la lista de errores.
+	mview.validate::&V, &E, kind
+	{
+		ref errs = @@(V, "&__errors")
+		if list.count(errs) > 0 { return errs }
+		do mview.__known(V, "vista.json", "element,title,item_type,list,form,document,report", errs)
+		en = mview.opt(V, "element", @elem_name)
+		if en != @elem_name { do mview.__err(errs, "vista.json.element", "'" + en + "' does not match the bound element '" + @elem_name + "'") }
+		if not(mview.has(V, kind)) { return mview.__err(errs, "vista.json", "missing '" + kind + "' section") }
+		ref k = @@(V, "&" + kind)
+		ctx = "vista.json." + kind
+		if kind == "list"
+		{
+			do mview.__known(k, ctx, "columns,search,filters,group_by,group_panel,column_chooser,main,exclude,exit,hidden,footer,print_title,container,cards,design_key", errs)
+			if not(mview.has(k, "columns")) { do mview.__err(errs, ctx, "missing 'columns'") }
+			else { do mview.__fields(@@(k, "&columns"), ctx + ".columns", E, errs, "field,caption,width,minwidth,align,format,thousandssep,decs,summary,pill,const,fixed,hidden") }
+			ref bus = split(mview.opt(k, "search", ""), "|")
+			for i = 0; i < list.count(bus)
+			{
+				b = trim(list.str(bus, i))
+				if b != ""
+				{
+					if isnull(mview.field(E, b)) { do mview.__err(errs, ctx + ".search", "field '" + b + "' is not declared by element '" + @elem_name + "'") }
+				}
+			}
+		}
+		if kind == "form" || kind == "document"
+		{
+			do mview.__known(k, ctx, "title,exit,after_save,actions,hidden,container,controls,sections,tabs,lines,totals,status,capture,buttons", errs)
+			if mview.has(k, "sections") { do mview.__sections(@@(k, "&sections"), ctx + ".sections", E, errs) }
+			if mview.has(k, "tabs")
+			{
+				ref tabs = @@(k, "&tabs")
+				for t = 0; t < list.count(tabs)
+				{
+					ref tb = list.obj(tabs, t)
+					do mview.__known(tb, ctx + ".tabs[" + str(t) + "]", "caption,sections", errs)
+					if mview.has(tb, "sections") { do mview.__sections(@@(tb, "&sections"), ctx + ".tabs[" + str(t) + "].sections", E, errs) }
+				}
+			}
+			if not(mview.has(k, "sections")) && not(mview.has(k, "tabs")) { do mview.__err(errs, ctx, "needs 'sections' or 'tabs'") }
+			if kind == "document"
+			{
+				if not(mview.has(k, "lines")) { do mview.__err(errs, ctx, "missing 'lines' (the collection captured as a grid)") }
+				else { do mview.__coll(@@(k, "&lines"), ctx + ".lines", E, errs) }
+				if mview.has(k, "totals") { do mview.__fields(@@(k, "&totals"), ctx + ".totals", E, errs, "field,caption,decs") }
+				if mview.has(k, "status")
+				{
+					sf = field.dstr(k, "status/field", "")
+					if isnull(mview.field(E, sf)) { do mview.__err(errs, ctx + ".status.field", "field '" + sf + "' is not declared by element '" + @elem_name + "'") }
+				}
+			}
+		}
+		if kind == "report"
+		{
+			do mview.__known(k, ctx, "report,reports,title,exit,orientation,dates,currency,footer,columns,groups", errs)
+			if mview.opt(k, "report", "") == "" && not(mview.has(k, "reports")) { do mview.__err(errs, ctx, "needs 'report' (name of a report of the DDM) or 'reports' (one per report id)") }
+		}
+		return errs
+	}
+
+	// Errores de vista.json: aviso visible arriba de la vista (la vista sigue con lo que sí se entiende)
+	mview.show_errors::&errs
+	{
+		if list.count(errs) == 0 { return 0 }
+		#$
+		div(class="alert alert-warning rounded-0 py-1 px-2 my-1 small mv-vista-errores" role="alert")
+		{
+			b{"vista.json no es válida:"}
+			ul(class="mb-0")
+			{
+				#!
+				for i = 0; i < list.count(errs)
+				{
+					#$ li{"#<list.str(errs,i)>"}
+					#!
+				}
+				#$
+			}
+		}
+		#!
+		return 1
+	}
+
+	// ---------------------------------------------------------------- barra de V12
+
+	// Acciones o informes del DET (de cualquier paquete), sin los que el usuario no puede ejecutar
+	mview.actions::det, tipo, req, excluir
+	{
+		ref l = dbr.apps.itemactions(@("&database"), det, tipo, "", req)
+		for i = 0; i < list.count(l)
+		{
+			a = @@(list.obj(l, i), "$id")
+			if not(mview.can(a)) { excluir = excluir + "," + a }
+		}
+		return uie.deleteItems(l, excluir)
+	}
+
+	// hidden de la barra a partir de una lista (send, copy, csv, print, refresh, exit, report, actions)
+	mview.hidden::lista
+	{
+		new h {}
+		ref l = split(lista, ",")
+		for i = 0; i < list.count(l)
+		{
+			k = trim(list.str(l, i))
+			if k != "" { h<k>: @true }
+		}
+		return h
+	}
+
+	// Mensaje de error de la vista (lo llena documento.js; con un error de servidor llega ya escrito)
+	mview.error_box::
+	{
+		e = @("$error/message")
+		#$
+		div(id="mv_error" class="alert alert-danger rounded-0 py-1 px-2 my-1" role="alert" "aria-live"="polite" "#<ifstr(e=='','hidden','data-mv')>"=""){$"#<e>"}
+		#!
+		return 1
+	}
+
+	// ---------------------------------------------------------------- controles del formulario
+
+	// Un campo de una sección: el control sale del tipo del DDM; la etiqueta y el ancho, de vista.json
+	mview.control::&c, &doc, nuevo, &E, regular
+	{
+		if mview.flag(c, "break", @false)
+		{
+			#$ div(class="w-100"){$""}
+			#!
+			return 1
+		}
+		n = @@(c, "$field")
+		ref f = mview.field(E, n)
+		if isnull(f) { return 0 }
+		tipo = field.dstr(f, "type", "string")
+		control = mview.opt(c, "control", "")
+		id = "mv_" + replace(n, ".", "_")
+		req = ifstr(mview.required(E, f, n), "required", "")
+		ro = ifstr(field.dnum(f, "protected", 0) == 1 || field.dnum(f, "computed", 0) == 1 || field.dnum(f, "virtual", 0) == 1, "readonly", "")
+		cls_lbl = ifstr(regular, "", "form-label") + ifstr(not(regular) && (req != "" || mview.flag(c, "main", @false)), " fw-bold", "")
+		cls_in = "form-control" + ifstr(regular, "", " form-control-sm rounded-0")
+		cap = mview.opt(c, "caption", n)
+		col = mview.opt(c, "col", "col-12")
+		max = ""
+		if tipo == "string" && field.dnum(f, "size", 0) > 0 { max = str(field.dnum(f, "size", 0)) }
+		nota = mview.opt(c, "placeholder", "")
+		if tipo == "ref" || mview.has(c, "lookup")
+		{
+			// Referencia del encabezado: input-key con el buscador del DDM (?_view=buscar-<elemento>)
+			ref partes = split(n, ".")
+			rn = list.str(partes, 0)
+			clave = field.dstr(c, "lookup/key", "codigo")
+			texto = field.dstr(c, "lookup/text", "nombre")
+			fuente = "./?_view=buscar-" + field.dstr(c, "lookup/source", "") + "&f." + field.dstr(c, "lookup/search", clave + "|" + texto) + "__like=@search"
+			ref actual = record.create()
+			if mview.has(doc, rn) { ref actual = @@(doc, "&" + rn) }
+			#$
+			div(class="#<col>")
+			{
+				label(class="#<cls_lbl>"){$"#<cap>:"}
+				"input-key"(name="#<rn>.#<clave>" id="ik_#<rn>" "data-key"="#<clave>" "data-search"="#<clave>" "data-text"="#<texto>" "data-source"="#<fuente>" "data-value"="#<to.json(actual)>" autoselect="exact" columns="#<mview.opt(c,'columns',clave+','+texto)>" colcaptions="#<mview.opt(c,'colcaptions','Código,Nombre')>" "box-title-text"="#<cap>" "box-nodata-text"="Sin resultados" "empty-search"="true" "control-styles"="#<ifstr(regular,'',@MV_IK_SM)>"){$""}
+			}
+			#!
+			return 1
+		}
+		v = mview.value(doc, n)
+		if tipo == "date" && length(v) > 10 { v = substring(v, 0, 10) }
+		if tipo == "datetime" && length(v) > 16 { v = substring(v, 0, 16) }
+		num = isanyword(tipo, "int,decimal,double,float,money")
+		if num && v != "" { v = ifstr(nuevo && val(v) == 0, "", format(val(v), "0.######")) }
+		if control == "" && tipo == "string" && field.dnum(f, "size", 0) > 255 { control = "memo" }
+		if tipo == "memo" { control = "memo" }
+		if tipo == "bool" { control = "check" }
+		if control == "memo"
+		{
+			#$
+			div(class="#<col>")
+			{
+				label(class="#<cls_lbl>" "for"="#<id>"){$"#<cap>"}
+				textarea(class="#<cls_in>" name="#<n>" id="#<id>" rows="#<mview.opt(c,'rows','2')>" "#<ifstr(max!='','maxlength','')>"="#<max>" "#<req>"="" "#<ro>"=""){"#<v>"}
+			}
+			#!
+			return 1
+		}
+		if control == "check"
+		{
+			#$
+			div(class="#<col> d-flex align-items-end")
+			{
+				div(class="form-check")
+				{
+					input(type="hidden" name="#<n>" value="0")
+					input(class="form-check-input" type="checkbox" name="#<n>" id="#<id>" value="1" "#<ifstr(parse.bool(v),'checked','')>"="" "#<ifstr(ro!='','disabled','')>"="")
+					label(class="form-check-label" "for"="#<id>"){$"#<cap>"}
+				}
+			}
+			#!
+			return 1
+		}
+		// (un «:» dentro de #<…> rompe la expresión: «Falta símbolo de cierre»)
+		dos_puntos = ifstr(regular, "", ":")
+		t_in = "text"
+		if tipo == "date" { t_in = "date" }
+		if tipo == "datetime" { t_in = "datetime-local" }
+		#$
+		div(class="#<col>")
+		{
+			label(class="#<cls_lbl>" "for"="#<id>"){$"#<cap>#<dos_puntos>"}
+			input(class="#<cls_in> #<ifstr(num,'text-end','')>" type="#<t_in>" name="#<n>" id="#<id>" value="#<v>" autocomplete="off"
+				"#<ifstr(max!='','maxlength','')>"="#<max>"
+				"#<ifstr(nota!='','placeholder','')>"="#<nota>"
+				"#<ifstr(num,'inputmode','')>"="decimal"
+				"#<req>"=""
+				"#<ro>"="")
+		}
+		#!
+		return 1
+	}
+
+	mview.controls::&lista, &doc, nuevo, &E, regular
+	{
+		for i = 0; i < list.count(lista)
+		{
+			do mview.control(list.obj(lista, i), doc, nuevo, E, regular)
+		}
+		return 1
+	}
+
+	// Atributo de edit-th si la columna lo trae
+	mview.__th::&c, k
+	{
+		return mview.opt(c, k, "")
+	}
+
+	// Tipo de columna de EdiTable a partir del DDM: clave de una referencia = Lookup, campo de una referencia, calculado
+	// o protegido = NoEditable, número = Number, fecha = Date, booleano = CheckBox; vista.json puede pedir otro (type).
+	mview.__coltype::&c, &f
+	{
+		t = mview.opt(c, "type", "")
+		if t != "" { return t }
+		if field.dnum(f, "virtual", 0) == 1 || field.dnum(f, "computed", 0) == 1 || field.dnum(f, "protected", 0) == 1 { return "NoEditable" }
+		if field.dnum(f, "in_ref", 0) == 1
+		{
+			if field.dnum(f, "is_key", 0) == 1 { return "Lookup" }
+			return "NoEditable"
+		}
+		tipo = field.dstr(f, "type", "string")
+		if isanyword(tipo, "int,decimal,double,float,money") { return "Number" }
+		if tipo == "date" || tipo == "datetime" { return "Date" }
+		if tipo == "bool" { return "CheckBox" }
+		return "Text"
+	}
+
+	// EdiTable de una colección del documento (form-associated: name = colección). Las columnas Lookup de una clave
+	// las completa element.client.js con el buscador del DDM; aquí solo van los textos y anchos de vista.json.
+	mview.grid::&def, &doc, &E, design_prefix
+	{
+		nombre = @@(def, "$name")
+		ref st = mview.collection(E, nombre)
+		ref filas = list.create()
+		if mview.has(doc, nombre) { ref filas = @@(doc, "&" + nombre) }
+		botones = mview.opt(def, "buttons", "bar")
+		// compact (por omisión): renglones bajos, letra chica, columnas elegibles y diseño guardado, como los documentos
+		// de logística; false: la EdiTable sin más, como los catálogos de cxc
+		compacta = mview.flag(def, "compact", @true)
+		estilos = ifstr(compacta, @MV_ET_SM, "")
+		dk = ifstr(compacta, mview.opt(def, "design_key", design_prefix + "/" + nombre), "")
+		#$
+		"edit-table"(id="et_#<nombre>" name="#<nombre>" data="#<to.json(filas)>" "html-encode"="true" "auto-confirm"="true"
+			"#<ifstr(compacta,'style','')>"="width:100%;"
+			"#<ifstr(compacta,'row-height','')>"="1.2rem"
+			"#<ifstr(compacta,'column-chooser','')>"="true"
+			"#<ifstr(dk!='','design-key','')>"="#<dk>"
+			"#<ifstr(botones!='bar','row-buttons','')>"="false"
+			"#<ifstr(botones=='bar','row-add-text','')>"="Agregar"
+			"#<ifstr(botones=='bar','row-delete-text','')>"="Quitar"
+			"#<ifstr(mview.opt(def,'hint','')!='','row-buttons-hint','')>"="#<mview.opt(def,'hint','')>"
+			"#<ifstr(estilos!='','control-styles','')>"="#<estilos>")
+		{
+			"edit-thead"
+			{
+				"edit-tr"
+				{
+					#!
+					ref cols = @@(def, "&columns")
+					for i = 0; i < list.count(cols)
+					{
+						ref c = list.obj(cols, i)
+						ref f = mview.field(st, @@(c, "$field"))
+						if not(isnull(f))
+						{
+							tipo = mview.__coltype(c, f)
+							decs = mview.__th(c, "decs")
+							if decs == "" && field.dstr(f, "type", "") == "decimal" && tipo != "Lookup" { decs = "2" }
+							#$
+							"edit-th"(type="#<tipo>" field="#<@@(c,'$field')>"
+								"#<ifstr(decs!='','format','')>"="true"
+								"#<ifstr(decs!='','thousandssep','')>"="true"
+								"#<ifstr(decs!='','decs','')>"="#<decs>"
+								"#<ifstr(decs!='','textalign','')>"="right"
+								"#<ifstr(mview.__th(c,'align')!='','textalign','')>"="#<mview.__th(c,'align')>"
+								"#<ifstr(mview.__th(c,'width')!='','width','')>"="#<mview.__th(c,'width')>"
+								"#<ifstr(mview.__th(c,'minwidth')!='','minwidth','')>"="#<mview.__th(c,'minwidth')>"
+								"#<ifstr(mview.__th(c,'fixed')!='','fixed','')>"="#<mview.__th(c,'fixed')>"
+								"#<ifstr(mview.__th(c,'summary')!='','summary','')>"="#<mview.__th(c,'summary')>"
+								"#<ifstr(mview.__th(c,'summary-label')!='','summary-label','')>"="#<mview.__th(c,'summary-label')>"
+								"#<ifstr(mview.__th(c,'options')!='','options','')>"="#<mview.__th(c,'options')>"
+								"#<ifstr(mview.__th(c,'template')!='','template','')>"="#<mview.__th(c,'template')>"
+								"#<ifstr(mview.__th(c,'chooser')!='','chooser','')>"="#<mview.__th(c,'chooser')>"
+								"#<ifstr(mview.__th(c,'columns')!='','columns','')>"="#<mview.__th(c,'columns')>"
+								"#<ifstr(mview.__th(c,'colcaptions')!='','colcaptions','')>"="#<mview.__th(c,'colcaptions')>"
+								"#<ifstr(mview.__th(c,'box-title-text')!='','box-title-text','')>"="#<mview.__th(c,'box-title-text')>"
+								"#<ifstr(mview.__th(c,'lookup')!='','data-mv-lookup','')>"="#<mview.__th(c,'lookup')>"){$"#<mview.opt(c,'caption',@@(c,'$field'))>"}
+							#!
+						}
+					}
+					#$
+				}
+			}
+		}
+		#!
+		return 1
+	}
+
+	// Secciones de un formulario: título opcional, campos en una fila de Bootstrap y, si la trae, una colección
+	mview.sections::&secs, &doc, nuevo, &E, regular, design_prefix
+	{
+		for s = 0; s < list.count(secs)
+		{
+			ref sec = list.obj(secs, s)
+			cap = mview.opt(sec, "caption", "")
+			#$
+			h6(class="mv-seccion #<ifstr(cap=='','d-none','')>"){$"#<cap>"}
+			div(class="row #<mview.opt(sec,'class','gx-2')>")
+			{
+				#!
+				if mview.has(sec, "fields") { do mview.controls(@@(sec, "&fields"), doc, nuevo, E, regular) }
+				#$
+			}
+			#!
+			if mview.has(sec, "collection")
+			{
+				ref co = @@(sec, "&collection")
+				ccap = mview.opt(co, "caption", "")
+				cn = mview.opt(co, "name", "")
+				if mview.opt(co, "buttons", "bar") == "header"
+				{
+					// Título con «+ Nueva fila» y «- Remover fila» a la derecha (la forma de los catálogos de cxc)
+					#$
+					div(class="d-flex justify-content-between mt-3 mb-1 mv-coleccion")
+					{
+						h6(class="mb-0"){$"#<ccap>"}
+						div(class="d-inline-flex gap-1")
+						{
+							button(class="btn btn-sm btn-light border" type="button" "data-mv-add"="et_#<cn>"){$"+ Nueva fila"}
+							button(class="btn btn-sm btn-light border" type="button" "data-mv-del"="et_#<cn>"){$"- Remover fila"}
+						}
+					}
+					#!
+				}
+				else
+				{
+					#$
+					h6(class="mv-coleccion mt-3 mb-1 #<ifstr(ccap=='','d-none','')>"){$"#<ccap>"}
+					#!
+				}
+				do mview.grid(co, doc, E, design_prefix)
+			}
+		}
+		return 1
+	}
+
+	text @MV_ICON_SAVE
+	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-floppy2-fill" viewBox="0 0 16 16"><path d="M12 2h-2v3h2z"/><path d="M1.5 0A1.5 1.5 0 0 0 0 1.5v13A1.5 1.5 0 0 0 1.5 16h13a1.5 1.5 0 0 0 1.5-1.5V2.914a1.5 1.5 0 0 0-.44-1.06L14.147.439A1.5 1.5 0 0 0 13.086 0zM4 6a1 1 0 0 1-1-1V1h10v4a1 1 0 0 1-1 1zM3 9h10a1 1 0 0 1 1 1v5H2v-5a1 1 0 0 1 1-1"/></svg>'}
+}

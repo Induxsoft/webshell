@@ -1,0 +1,234 @@
+#include "dkli.dkh"
+#!
+module "V12 Mercurio, vista común de formulario y de documento con partidas (vista.json → form | document)"
+{
+	/*
+		Uso, en el controller.dk de la entidad:
+			do elem.crudl.bind("<paquete>.<elemento>")
+			@form_view = "../webshell/_lib/mercurio/form.dk"        (catálogo)
+			@form_view = "../webshell/_lib/mercurio/document.dk"    (documento con partidas)
+		Pinta la barra de V12 con Guardar, Eliminar y las operaciones propias que el usuario puede ejecutar (acción del
+		DDM), las secciones o pestañas con sus controles (tipo, tamaño, requerido y protegido salen del DDM), las
+		colecciones como EdiTable y, en un documento, la tabla de partidas con el módulo de captura, los totales y el
+		estado. El cálculo, los bloqueos y las compuertas los hace element.client.js; guardar, salir sin perder cambios
+		y poner el error en su celda, induxsoft.v12.documento.js.
+	*/
+	#include "view.dk"
+	if not(isset("@mv_kind")) { @mv_kind = "form" }
+	do @context.begin(@crud_context)
+
+	entidad = @("$parameters/_entities_type")
+	ref E = mview.element()
+	ref V = mview.load()
+	ref errs = mview.validate(V, E, @mv_kind)
+	ref F = ifnull(@@(V, "&" + @mv_kind), record.create())
+	ref doc = ifnull(@("&output"), record.create())
+	@nuevo = @("$parameters/_entity_id") == "_new" || @("$parameters/_entity_id") == ""
+	regular = mview.opt(F, "controls", "small") == "regular"
+	det = mview.det(V, E)
+	op_guardar = ifstr(@nuevo, "create", "update")
+	@puede_guardar = mview.can(mview.action(E, op_guardar)) && mview.has(@@(E, "&operations"), op_guardar)
+	@puede_eliminar = not(@nuevo) && mview.has(@@(E, "&operations"), "delete") && mview.can(mview.action(E, "delete"))
+
+	// Título: form.title.new / form.title.edit; {campo} se sustituye con el valor del documento
+	titulo = mview.opt(V, "title", field.dstr(E, "title", @elem_name))
+	if mview.has(F, "title")
+	{
+		if field.typeof(F, "title") == 1 { titulo = @@(F, "$title") }
+		else { titulo = field.dstr(F, ifstr(@nuevo, "title/new", "title/edit"), titulo) }
+	}
+	ref ks = list.create_from_fields(doc)
+	for i = 0; i < list.count(ks)
+	{
+		k = list.str(ks, i)
+		if contains(titulo, "{" + k + "}") { titulo = replace(titulo, "{" + k + "}", mview.value(doc, k)) }
+	}
+	do mview.title(titulo)
+
+	// Botones: los de vista.json (save, delete o {op, caption}); por omisión, Guardar
+	ref @mv_botones = ifnull(@@(F, "&buttons"), list.of("save"))
+	ref @mv_E = E
+	botones::
+	{
+		for i = 0; i < list.count(@mv_botones)
+		{
+			if list.type(@mv_botones, i) == 1
+			{
+				b = list.str(@mv_botones, i)
+				if b == "save" && @puede_guardar
+				{
+					#$ button(type="submit" form="mv_form" class="#<@MV_BTN>" title="Guardar" "data-mv-save"=""){$"#<@MV_ICON_SAVE> Guardar"}
+					#!
+				}
+				if b == "delete" && @puede_eliminar
+				{
+					#$ button(type="button" class="#<@MV_BTN>" title="Eliminar" onclick="V12Document.remove()"){$"Eliminar"}
+					#!
+				}
+			}
+			else
+			{
+				ref o = list.obj(@mv_botones, i)
+				op = mview.opt(o, "op", "")
+				if mview.has(@@(@mv_E, "&operations"), op) && mview.can(mview.action(@mv_E, op)) && not(@nuevo)
+				{
+					#$ button(type="button" class="#<@MV_BTN>" title="#<mview.opt(o,'caption',op)>" "data-el-op"="#<op>" onclick="V12Document.run('#<op>')"){$"#<mview.opt(o,'caption',op)>"}
+					#!
+				}
+			}
+		}
+	}
+	point pinta_botones to botones
+
+	new barra
+	{
+		@"title": titulo
+		@"buttons*": pinta_botones
+		@"urlexit": mview.opt(F, "exit", "./")
+		@"jscurrentcontext": "V12Document.current"
+	}
+	if mview.flag(F, "actions", @false)
+	{
+		barra<"actions*">: mview.actions(det, "action", if(@nuevo, 1, 2), mview.action(E, "create") + "," + mview.action(E, "update") + "," + mview.action(E, "delete"))
+		barra<"reports*">: mview.actions(det, "report", if(@nuevo, 1, 2), "")
+	}
+	oculto = mview.csv(F, "hidden")
+	if oculto == "" { oculto = "copy,csv,print,send" }
+	barra<"hidden*">: mview.hidden(oculto)
+
+	despues = mview.opt(F, "after_save", "list")
+
+	#$ div(class="#<mview.opt(F,'container','container-lg')>" id="view")
+	{
+		section(id="top_area")
+		{
+			#! do uie.printV12FormBar(barra)
+			do mview.show_errors(errs)
+			#$
+		}
+		section(id="work_area" style="overflow-y:auto; overflow-x:hidden;")
+		{
+			#! do mview.error_box()
+			#$
+			form(id="mv_form" class="px-1 mv-#<@mv_kind>" action="./" method="POST" autocomplete="off" novalidate=""
+				"data-el-element"="#<@elem_name>" "data-el-id"="#<mview.value(doc,'sys_pk')>" "data-mv-after"="#<despues>"
+				"data-mv-requires"="#<mview.requires_json(E)>")
+			{
+				input(type="hidden" name="sys_recver" value="#<mview.value(doc,'sys_recver')>")
+				#!
+				if @mv_kind == "document" && mview.has(F, "status")
+				{
+					sf = field.dstr(F, "status/field", "")
+					sv = mview.value(doc, sf)
+					etq = field.dstr(F, "status/labels/" + sv, sv)
+					#$
+					div(class="d-flex justify-content-end")
+					{
+						span(class="badge rounded-pill mv-estado mv-estado-#<sv>" "data-el-field"="#<sf>" "data-el-value"="#<sv>"){$"#<etq>"}
+					}
+					#!
+				}
+				if mview.has(F, "tabs")
+				{
+					ref tabs = @@(F, "&tabs")
+					#$
+					ul(class="nav nav-tabs mt-1" role="tablist")
+					{
+						#!
+						for t = 0; t < list.count(tabs)
+						{
+							#$
+							li(class="nav-item" role="presentation")
+							{
+								button(class="nav-link #<ifstr(t==0,'active','')>" type="button" role="tab" id="tab_#<t>" "data-bs-toggle"="tab" "data-bs-target"="#mv_tab_#<t>"){$"#<mview.opt(list.obj(tabs,t),'caption','')>"}
+							}
+							#!
+						}
+						#$
+					}
+					div(class="tab-content pt-2")
+					{
+						#!
+						for t = 0; t < list.count(tabs)
+						{
+							#$
+							div(class="tab-pane fade #<ifstr(t==0,'show active','')>" id="mv_tab_#<t>" role="tabpanel")
+							{
+								#! do mview.sections(@@(list.obj(tabs, t), "&sections"), doc, @nuevo, E, regular, @base_path + "/" + entidad)
+								#$
+							}
+							#!
+						}
+						#$
+					}
+					#!
+				}
+				if mview.has(F, "sections") { do mview.sections(@@(F, "&sections"), doc, @nuevo, E, regular, @base_path + "/" + entidad) }
+				if @mv_kind == "document" && mview.has(F, "lines")
+				{
+					ref ln = @@(F, "&lines")
+					#$
+					div(class="mv-partidas mt-2")
+					{
+						#! do mview.grid(ln, doc, E, @base_path + "/" + entidad)
+						#$
+					}
+					#!
+				}
+				if @mv_kind == "document" && mview.has(F, "totals")
+				{
+					ref tot = @@(F, "&totals")
+					#$
+					div(class="row justify-content-end mt-2 mv-totales")
+					{
+						div(class="col-sm-6 col-md-4 col-lg-3")
+						{
+							table(class="table table-sm mb-0")
+							{
+								#!
+								for i = 0; i < list.count(tot)
+								{
+									ref x = list.obj(tot, i)
+									tf = mview.opt(x, "field", "")
+									nd = val(mview.opt(x, "decs", "2"))
+									fmt = "#,0" + ifstr(nd > 0, ".", "")
+									for z = 0; z < nd { fmt = fmt + "0" }
+									#$
+									tr
+									{
+										th(class="fw-normal"){$"#<mview.opt(x,'caption',tf)>"}
+										td(class="text-end" "data-el-field"="#<tf>" "data-el-format"="#<fmt>"){$"#<format(val(mview.value(doc,tf)),fmt)>"}
+									}
+									#!
+								}
+								#$
+							}
+						}
+					}
+					#!
+				}
+				#$
+			}
+		}
+		section(id="bottom_area")
+		{
+			script(src="../?_view=client.js"){$""}
+			#!
+			if @mv_kind == "document"
+			{
+				#$ script(src="#<@MV_JS>induxsoft.v12.captura.js#<@MV_VER>"){$""}
+				#!
+			}
+			#$
+			script(src="#<@MV_JS>induxsoft.v12.documento.js#<@MV_VER>"){$""}
+			#!
+			cap = "null"
+			if @mv_kind == "document" && mview.has(F, "capture") { cap = to.json(@@(F, "&capture")) }
+			lin = ""
+			if @mv_kind == "document" && mview.has(F, "lines") { lin = field.dstr(F, "lines/name", "") }
+			#$
+			script{$'V12Document.init({ form: "mv_form", lines: "#<lin>", capture: #<cap> });'}
+		}
+	}
+	#! do @context.end()
+}

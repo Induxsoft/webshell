@@ -1,0 +1,385 @@
+/*
+    webshell (V12 Mercurio): formulario o documento de un elemento del DDM, y su lista.
+    Lo cargan las vistas comunes (webshell/_lib/mercurio/form.dk, document.dk y list.dk). Deja window.V12Document y
+    window.V12List. No calcula ni bloquea: eso lo hace element.client.js con lo que declara el elemento (compute,
+    protected, when). La captura de partidas es de induxsoft.v12.captura.js (V12Capture).
+
+    V12Document.init({ form, lines, capture })
+      - Guardar (submit del formulario): revisa lo requerido y los códigos pendientes de la captura, envía JSON al enlace
+        del elemento (POST ./_new/ o ./<id>/) y, si falla, deja el mensaje junto al formulario **sin ventana** y pone el
+        cursor en el campo o la celda del error (por el mensaje de su require del DDM, o por «(colección, renglón N)»).
+        Al terminar va a la lista (data-mv-after="list") o al registro ("record") y avisa con un toast.
+      - Estados y operaciones: run(op) ejecuta POST ./<id>/<op>/ con el confirm del DDM; los botones [data-el-op] los
+        habilita element.client.js según el when.
+      - Salir sin perder cambios: con cambios, preguntan el botón Salir de la barra, recargar y cerrar la pestaña
+        (beforeunload) y, en un documento (receta A.7), Esc fuera de una tabla.
+      - remove(): borra con el confirm del DDM y vuelve a la lista.
+      - current(): { item_id, context } para la barra de V12 (rayito y acciones).
+    V12List.init({ table, cards, deleteAction }): current() para la barra y CardsMode de la tabla.
+*/
+(function (global) {
+    'use strict';
+
+    var MESSAGES = {
+        203: 'El documento cambió de estado y ya no admite esta operación. Vuelva a abrirlo.',
+        204: 'No tiene permiso para hacer esto.',
+        205: 'Este registro ya no existe.',
+        206: 'Otra persona modificó este registro. Vuelva a abrirlo para continuar.',
+        212: 'Ya existe otro registro con los mismos valores.',
+        226: 'El registro está bloqueado por otro proceso. Inténtelo más tarde.'
+    };
+    var NOTICES = { save: 'Se guardaron los cambios.', remove: 'Se eliminó.' };
+    var NOTICE_KEY = 'v12doc.notice';
+
+    var $ = function (id) { return document.getElementById(id); };
+    var isEmpty = function (v) { return v === null || v === undefined || String(v).trim() === ''; };
+    var isObject = function (v) { return v !== null && typeof v === 'object' && !Array.isArray(v); };
+
+    // Base del elemento: la lista. /!/p/e/ (lista), /!/p/e/_new/ y /!/p/e/5/ (formulario)
+    function baseOf(path, isForm) {
+        return isForm ? path.replace(/[^/]+\/?$/, '') : path.replace(/[^/]*$/, '');
+    }
+
+    function toast(text, type) {
+        try {
+            if (global.Induxsoft && Induxsoft.dialog && Induxsoft.dialog.toast) { Induxsoft.dialog.toast(text, { type: type || 'success' }); return; }
+        } catch (e) { /* sin diálogos */ }
+    }
+    async function ask(text, opts) {
+        try {
+            if (global.Induxsoft && Induxsoft.dialog && Induxsoft.dialog.confirm) return await Induxsoft.dialog.confirm(text, opts || { okText: 'Sí', cancelText: 'No' });
+        } catch (e) { /* sin diálogos */ }
+        return global.confirm(text);
+    }
+
+    // Petición JSON al enlace del elemento; devuelve data o lanza {code, message}
+    async function request(url, method, body) {
+        var r;
+        try {
+            r = await fetch(url, {
+                method: method || 'GET', credentials: 'same-origin',
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+                body: body ? JSON.stringify(body) : undefined
+            });
+        } catch (x) { throw { code: 0, message: 'No hay conexión con el servidor. Lo capturado sigue en la pantalla: inténtelo de nuevo.' }; }
+        if (r.status === 204) return null;
+        var t = await r.text(), j = null;
+        try { j = JSON.parse(t); } catch (x) { /* no es JSON */ }
+        if (j === null) throw { code: r.status, message: /perdido sesi/.test(t) ? 'La sesión terminó. Inicie sesión en otra pestaña y vuelva a intentarlo.' : 'El servidor no pudo completar la operación.' };
+        if (j.ok === 0) throw j.error || { code: r.status, message: 'El servidor no pudo completar la operación.' };
+        if (!r.ok) throw { code: r.status, message: j.message || (j.error && j.error.message) || 'El servidor no pudo completar la operación.' };
+        return ('ok' in j) ? j.data : j;
+    }
+
+    // ------------------------------------------------------------------ documento
+
+    var D = {
+        form: null, table: null, capture: null, dirty: false, busy: false, requires: [],
+
+        init: function (o) {
+            o = o || {};
+            var f = $(o.form || 'mv_form');
+            if (!f) return;
+            D.form = f;
+            try { D.requires = JSON.parse(f.getAttribute('data-mv-requires') || '[]'); } catch (e) { D.requires = []; }
+            D.base = baseOf(global.location.pathname, true);
+            if (o.lines) D.table = f.querySelector('edit-table[name="' + o.lines + '"]');
+            var n = sessionStorage.getItem(NOTICE_KEY);
+            if (n) { sessionStorage.removeItem(NOTICE_KEY); setTimeout(function () { toast(n); }, 50); }
+
+            f.addEventListener('submit', function (ev) { ev.preventDefault(); D.save(); });
+            // Cambios: controles, tablas (EdiTable dispara input/change en el host y sus eventos propios)
+            var mark = function () { D.dirty = true; };
+            f.addEventListener('input', mark);
+            f.addEventListener('change', mark);
+            f.querySelectorAll('edit-table').forEach(function (t) {
+                t.addEventListener('keydown', function () { D.lastTableKey = Date.now(); }, true);
+                var hook = function () {
+                    if (!t.Events) return setTimeout(hook, 50);
+                    ['fieldupdated', 'rowdeleted', 'rowadded'].forEach(function (ev) {
+                        var prev = t.Events[ev];
+                        t.Events[ev] = function (e) { D.dirty = true; if (typeof prev === 'function') return prev(e); };
+                    });
+                };
+                hook();
+            });
+            // «+ Nueva fila» / «- Remover fila» de las colecciones con buttons: "header"
+            f.querySelectorAll('[data-mv-add]').forEach(function (b) {
+                b.addEventListener('click', function () { var t = $(b.getAttribute('data-mv-add')); if (t) { t.AddRow(); D.dirty = true; } });
+            });
+            f.querySelectorAll('[data-mv-del]').forEach(function (b) {
+                b.addEventListener('click', function () { var t = $(b.getAttribute('data-mv-del')); if (t) { t.DeleteCurrentRow(); D.dirty = true; } });
+            });
+
+            global.addEventListener('beforeunload', function (ev) {
+                if (!D.dirty || D.busy) return;
+                ev.preventDefault(); ev.returnValue = '';
+            });
+            // Esc fuera de una tabla: salir, preguntando si hay cambios (dentro de la tabla no sale: receta 2.1)
+            document.addEventListener('keydown', function (ev) {
+                if (ev.key !== 'Escape' || ev.defaultPrevented) return;
+                if (!f.classList.contains('mv-document')) return;   // en un catálogo, Esc no hace nada (como hoy)
+                // Desde la tabla (también su editor, dentro del Shadow DOM) o un componente con guion: no sale
+                var path = typeof ev.composedPath === 'function' ? ev.composedPath() : [ev.target];
+                if (path.some(function (n) { return n && n.tagName && (n.tagName === 'EDIT-TABLE' || n.tagName === 'INPUT-KEY' || n.tagName === 'DIALOG'); })) return;
+                var a = document.activeElement;
+                if (a && (a.tagName === 'EDIT-TABLE' || (a.closest && a.closest('edit-table')))) return;
+                if (Date.now() - (D.lastTableKey || 0) < 400) return;
+                if (document.querySelector('.modal.show')) return;
+                ev.preventDefault();
+                D.exit();
+            });
+            // Botón Salir de la barra de V12
+            document.querySelectorAll('#top_area a[href]').forEach(function (a) {
+                if (!/salir|exit/i.test((a.title || '') + ' ' + (a.id || '') + ' ' + a.textContent)) return;
+                a.addEventListener('click', function (ev) {
+                    if (!D.dirty) return;
+                    ev.preventDefault();
+                    D.exit(a.href, a.target);
+                });
+            });
+
+            if (o.capture && D.table && global.V12Capture) D.capture = D.attachCapture(D.table, o.capture);
+        },
+
+        // Configuración de vista.json (document.capture) → V12Capture. Lo que llena al poner un producto sale de la
+        // referencia declarada en el DDM (sus campos); el cálculo es el compute del DDM (element.client.js).
+        attachCapture: function (t, c) {
+            var meta = D.form.__el && D.form.__el.meta;
+            var col = meta && meta.collections ? meta.collections[t.getAttribute('name')] : null;
+            var code = c.code || 'producto.codigo';
+            var refName = code.split('.')[0];
+            var ref = col && col.refs ? col.refs[refName] : null;
+            var refFields = ref ? ref.fields : [];
+            var lookup = (ref && ref.lookup) || c.lookup || '';
+            var key = code.split('.').slice(1).join('.') || 'codigo';
+            return global.V12Capture.attach(t, {
+                mode: c.mode || 'lines',
+                codeField: code,
+                descField: c.description || (refName + '.descripcion'),
+                qtyField: c.quantity || 'cantidad',
+                editable: c.editable,
+                lookup: {
+                    source: D.base + '?_view=buscar-' + lookup,
+                    key: key,
+                    search: c.search || (key + '|descripcion'),
+                    columns: c.columns || (key + ',descripcion'),
+                    captions: c.captions || 'Código,Descripción'
+                },
+                fillRow: function (row, product) {
+                    refFields.forEach(function (f) { if (f in product) row[refName + '.' + f] = product[f]; });
+                    row[code] = product[key];
+                    if (c.fill) Object.keys(c.fill).forEach(function (to) { var from = c.fill[to]; if (from in product) row[to] = product[from]; });
+                },
+                keepOnChange: c.keep || ['cantidad', 'notas'],
+                initialQty: c.initial_quantity != null ? c.initial_quantity : 1,
+                isIncluded: c.included_field ? function (row) { return !isEmpty(row[c.included_field]); } : undefined,
+                readerStorageKey: 'v12.reader.' + (t.getAttribute('name') || ''),
+                onPendingChange: function (l) { D.form.classList.toggle('mv-pendientes', !!(l && l.length)); }
+            });
+        },
+
+        current: function () {
+            var id = D.form ? Number(D.form.getAttribute('data-el-id') || 0) : 0;
+            return { item_id: id || '', context: {} };
+        },
+
+        // Lo capturado con la forma del elemento (como logistica.js): referencias por su identidad, vacío como ''
+        read: function () {
+            var f = D.form;
+            new FormData(f);   // confirma la celda que se está editando (element.client.js 0.5)
+            var ident = function (o) {
+                var ks = ['codigo', 'referencia', 'sys_pk'];
+                for (var i = 0; i < ks.length; i++) if (!isEmpty(o[ks[i]])) { var r = {}; r[ks[i]] = o[ks[i]]; return r; }
+                return null;
+            };
+            var clean = function (o) {
+                var r = {};
+                Object.keys(o).forEach(function (k) { if (k.indexOf('__') !== 0) r[k] = isObject(o[k]) ? ident(o[k]) : o[k]; });
+                return r;
+            };
+            var doc = f.__el ? f.__el.readDoc() : Object.fromEntries(new FormData(f));
+            var out = {};
+            Object.keys(doc).forEach(function (k) { if (!Array.isArray(doc[k])) out[k] = doc[k]; });
+            out = clean(out);
+            Object.keys(out).forEach(function (k) { if (out[k] === null) out[k] = ''; });
+            f.querySelectorAll('edit-table[name]').forEach(function (t) {
+                var rows = (t.FormRows || t.DataArray || []).map(clean).filter(function (r) {
+                    return Object.keys(r).some(function (k) { return k !== 'sys_pk' && k !== 'sys_guid' && k !== 'sys_recver' && !isEmpty(r[k]); });
+                });
+                out[t.getAttribute('name')] = rows;
+            });
+            return out;
+        },
+
+        clearError: function () {
+            var c = $('mv_error');
+            if (c) { c.hidden = true; c.textContent = ''; }
+            D.form && D.form.querySelectorAll('.is-invalid').forEach(function (x) { x.classList.remove('is-invalid'); });
+        },
+
+        // Mensaje junto al formulario (sin ventana que cerrar) y cursor en su campo o celda
+        showError: function (e) {
+            var raw = String((e && e.message) || 'No se pudo completar la operación.').replace(/^\{\d+\}\s*/, '').replace(/^\(\d+\)\s*/, '');
+            var text = (e && MESSAGES[e.code]) || (/duplicate entry/i.test(raw) ? 'Ya existe otro registro con esos datos.' : raw);
+            var box = $('mv_error');
+            if (box) { box.textContent = text; box.hidden = false; box.scrollIntoView({ block: 'nearest' }); }
+            D.focusFor(raw);
+        },
+
+        focusFor: function (msg) {
+            // 1) El require del DDM cuyo mensaje es este
+            var req = D.requires.find(function (r) { return r.message && msg.indexOf(r.message) >= 0; });
+            var m = /Falta '([^']+)'/.exec(msg);
+            var field = req ? req.fields[0] : (m ? m[1] : null);
+            // 2) «(colección, renglón N)» o «colección[N].campo»
+            var row = /\(([a-z_]+), renglón (\d+)\)/i.exec(msg) || /'([a-z_]+)\[(\d+)\]\.?([a-z_.]*)/i.exec(msg);
+            if (row) {
+                var t = D.form.querySelector('edit-table[name="' + row[1] + '"]');
+                var idx = Number(row[2]) - (/renglón/.test(row[0]) ? 1 : 0);
+                if (t) return D.focusCell(t, idx, row[3] || null, msg);
+            }
+            if (!field) return;
+            var c = D.form.querySelector('[name="' + field + '"],[name^="' + field + '."]');
+            if (c) {
+                D.showTabOf(c);
+                if (c.classList) c.classList.add('is-invalid');
+                if (typeof c.focus === 'function') c.focus();
+                return;
+            }
+            var tt = D.form.querySelector('edit-table[name="' + field + '"]');
+            if (tt) D.focusCell(tt, 0, null, msg);
+        },
+
+        showTabOf: function (el) {
+            var pane = el.closest && el.closest('.tab-pane');
+            if (!pane || pane.classList.contains('active')) return;
+            var b = document.querySelector('[data-bs-target="#' + pane.id + '"]');
+            if (b) b.click();
+        },
+
+        // Celda por su campo, nunca por posición (receta 6.7)
+        focusCell: function (t, idx, field, msg) {
+            D.showTabOf(t);
+            if (D.capture && t === D.table && typeof D.capture.focusError === 'function') return D.capture.focusError((t.DataArray || [])[idx], field, msg);
+            try {
+                var cols = t.Columns || [];
+                var ci = Math.max(0, cols.findIndex(function (c) { return c.field === field || c.Field === field; }));
+                if (typeof t.NavTo === 'function') t.NavTo(idx, ci);
+                t.focus();
+            } catch (e) { /* tabla sin esa fila */ }
+        },
+
+        // Lo que el navegador puede revisar antes de enviar: requeridos y códigos pendientes
+        check: function () {
+            var f = D.form;
+            var miss = Array.from(f.querySelectorAll('[required]')).find(function (c) { return c.matches('input,select,textarea') && isEmpty(c.value) && !c.readOnly; });
+            if (miss) {
+                var req = D.requires.find(function (r) { return r.fields.indexOf(miss.name) >= 0; });
+                D.showError({ code: 210, message: req ? req.message : 'Falta \'' + miss.name + '\'' });
+                return false;
+            }
+            if (D.capture) {
+                var p = D.capture.pending ? D.capture.pending() : [];
+                if (p && p.length) { D.showError({ code: 0, message: 'Hay códigos pendientes de elegir: ' + p.map(function (x) { return x.code; }).join(', ') + '.' }); if (D.capture.focusError) D.capture.focusError(p[0].row, null, ''); return false; }
+                var v = D.capture.validate ? D.capture.validate() : { ok: true };
+                if (v && v.ok === false) { D.showError({ code: 0, message: v.message }); if (D.capture.focusError) D.capture.focusError(v.row, v.field, v.message); return false; }
+            }
+            return true;
+        },
+
+        go: function (url, notice) {
+            if (notice) sessionStorage.setItem(NOTICE_KEY, notice);
+            D.dirty = false; D.busy = true;
+            global.location.href = url;
+        },
+
+        save: async function () {
+            if (D.busy) return;
+            D.clearError();
+            if (!D.check()) return;
+            var id = Number(D.form.getAttribute('data-el-id') || 0);
+            D.busy = true;
+            document.body.classList.add('mv-ocupado');
+            try {
+                var d = await request(D.base + (id || '_new') + '/', 'POST', D.read());
+                var after = D.form.getAttribute('data-mv-after') || 'list';
+                // Como CRUD-L hoy: a la lista con el registro seleccionado (?_select=<id>&_key=sys_pk), o al registro
+                var pk = d && d.sys_pk ? d.sys_pk : id;
+                D.go(after === 'record' && pk ? D.base + pk + '/' : D.base + (pk ? '?_select=' + pk + '&_key=sys_pk' : ''), NOTICES.save);
+            } catch (e) {
+                D.busy = false;
+                document.body.classList.remove('mv-ocupado');
+                D.showError(e);
+            }
+        },
+
+        confirmOp: async function (op) {
+            var o = D.form && D.form.__el ? (D.form.__el.meta.operations || {})[op] : null;
+            if (!o || !o.confirm) return true;
+            return ask(o.confirm, { okText: 'Sí', cancelText: 'No' });
+        },
+
+        run: async function (op, extra) {
+            if (D.busy) return;
+            D.clearError();
+            if (!(await D.confirmOp(op))) return;
+            var id = Number(D.form.getAttribute('data-el-id') || 0);
+            D.busy = true;
+            try {
+                var body = Object.assign(D.read(), extra || {});
+                await request(D.base + (id || '-') + '/' + op + '/', 'POST', body);
+                D.go(D.base + (id ? id + '/' : ''), 'Listo.');
+            } catch (e) { D.busy = false; D.showError(e); }
+        },
+
+        remove: async function (id) {
+            id = id || Number(D.form && D.form.getAttribute('data-el-id') || 0);
+            if (!id) return;
+            var o = D.form && D.form.__el ? (D.form.__el.meta.operations || {}).delete : null;
+            var text = (o && o.confirm) || '¿Eliminar el registro?';
+            if (!(await ask(text, { okText: 'Eliminar', cancelText: 'No', danger: true }))) return;
+            D.clearError();
+            try {
+                await request(D.base + id + '/delete/', 'POST', {});
+                D.go(D.base, NOTICES.remove);
+            } catch (e) { D.showError(e); }
+        },
+
+        exit: async function (url, target) {
+            url = url || D.base;
+            if (D.dirty && !(await ask('Hay cambios sin guardar. ¿Salir sin guardarlos?', { okText: 'Salir', cancelText: 'Seguir aquí' }))) return;
+            D.dirty = false;
+            if (target === '_top' && global.top) global.top.location.href = url;
+            else global.location.href = url;
+        },
+
+        // Para pruebas y otros módulos
+        _request: request, _baseOf: baseOf
+    };
+
+    // ------------------------------------------------------------------ lista
+
+    var L = {
+        table: null,
+        init: function (o) {
+            o = o || {};
+            L.table = $(o.table);
+            L.base = baseOf(global.location.pathname, false);
+            var n = sessionStorage.getItem(NOTICE_KEY);
+            if (n) { sessionStorage.removeItem(NOTICE_KEY); setTimeout(function () { toast(n); }, 50); }
+            if (L.table && o.cards) {
+                var set = function () { if (L.table.isConnected) L.table.CardsMode = o.cards; };
+                if (global.customElements && customElements.whenDefined) customElements.whenDefined('edit-table').then(set); else set();
+            }
+        },
+        current: function () {
+            var t = L.table;
+            var r = t && t.DataArray && typeof t.CurrentRowIndex === 'function' ? t.DataArray[t.CurrentRowIndex()] : null;
+            return { item_id: r ? r.sys_pk : '', context: {} };
+        }
+    };
+
+    global.V12Document = D;
+    global.V12List = L;
+})(window);

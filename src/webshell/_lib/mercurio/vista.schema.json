@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "webshell/_lib/mercurio/vista.schema.json",
+  "title": "V12 Mercurio screen description (vista.json)",
+  "description": "Visual description of a V12 screen painted by the common views of webshell (_lib/mercurio: list.dk, form.dk, document.dk, report.dk). It only carries what is visual: captions, columns, widths, sections, tabs, buttons and what is hidden. Data rules (type, size, required, protected, computed, states, operations and their privilege) come from the DDM element and must not be repeated here. The views validate this file against the element at run time (mview.validate) and show every problem above the screen.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "$comment": { "type": "string" },
+    "element": { "type": "string", "description": "DDM element the screen is bound to (elem.crudl.bind). Must match the bound element; default: the bound one." },
+    "title": { "type": "string", "description": "Screen title. Default: the element title in the DDM." },
+    "item_type": { "type": "string", "pattern": "^DET[0-9A-Z]+$", "description": "V12 item type (DET) for the toolbar actions and reports. Default: the DET whose main_entity is the element table (sys_app_item_type)." },
+    "list": { "$ref": "#/$defs/list" },
+    "form": { "$ref": "#/$defs/form" },
+    "document": { "$ref": "#/$defs/document" },
+    "report": { "$ref": "#/$defs/report" }
+  },
+  "$defs": {
+    "fieldPath": { "type": "string", "pattern": "^[a-z_][a-z0-9_]*(\\.[a-z_][a-z0-9_]*)*$", "description": "Exposed name in the element: a field, a reference path (cliente.codigo), a virtual or a compute." },
+    "csvOrList": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ] },
+    "toolbarHidden": { "type": "array", "items": { "enum": ["send", "copy", "csv", "print", "refresh", "exit", "report", "actions"] }, "description": "Buttons of the V12 toolbar (uie.printV12FormBar) that are hidden." },
+    "listColumn": {
+      "type": "object", "additionalProperties": false, "required": ["field"],
+      "properties": {
+        "field": { "$ref": "#/$defs/fieldPath" },
+        "caption": { "type": "string" },
+        "width": { "type": "string" }, "minwidth": { "type": "string" },
+        "align": { "enum": ["start", "center", "end", "left", "right"] },
+        "format": { "type": "boolean" }, "thousandssep": { "type": "boolean" }, "decs": { "type": "integer", "minimum": 0 },
+        "summary": { "enum": ["sum", "count", "avg", "min", "max"] },
+        "pill": { "type": "boolean", "description": "Show the V12 constant as a colored pill." },
+        "const": { "type": "boolean", "description": "Show the V12 constant text." },
+        "fixed": { "enum": ["left", "right"] },
+        "hidden": { "type": "boolean" }
+      }
+    },
+    "filter": {
+      "type": "object", "additionalProperties": false, "required": ["field", "options"],
+      "properties": {
+        "field": { "$ref": "#/$defs/fieldPath" },
+        "op": { "enum": ["", "__gte", "__lte", "__gt", "__lt", "__ne", "__like", "__starts"] },
+        "caption": { "type": "string", "description": "Text of the empty option (all)." },
+        "options": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["value"], "properties": { "value": { "type": "string" }, "caption": { "type": "string" } } } }
+      }
+    },
+    "list": {
+      "type": "object", "additionalProperties": false, "required": ["columns"],
+      "properties": {
+        "container": { "type": "string", "default": "container", "description": "Bootstrap container class of the view." },
+        "columns": { "type": "array", "items": { "$ref": "#/$defs/listColumn" }, "minItems": 1 },
+        "search": { "type": "string", "description": "Fields searched by the text box, joined by | (f.<a|b>__like)." },
+        "filters": { "type": "array", "items": { "$ref": "#/$defs/filter" } },
+        "group_by": { "$ref": "#/$defs/csvOrList" },
+        "group_panel": { "type": "boolean", "default": false, "description": "EdiTable group panel (drag a column to group)." },
+        "column_chooser": { "type": "boolean", "default": false, "description": "Let the user choose the columns." },
+        "main": { "$ref": "#/$defs/csvOrList", "description": "Action ids shown as main buttons. Default: the first three actions of the DET (uie.printV12FormBar)." },
+        "exclude": { "$ref": "#/$defs/csvOrList", "description": "Action ids of the DET not offered here." },
+        "exit": { "type": "string", "default": "/" },
+        "hidden": { "$ref": "#/$defs/toolbarHidden" },
+        "footer": { "type": "string", "description": "Shown when the list reaches its size; # = rows shown." },
+        "print_title": { "type": "string" },
+        "cards": { "enum": ["", "auto", "always", "never"], "description": "EdiTable CardsMode (narrow screens use cards by default)." },
+        "design_key": { "type": "string" }
+      }
+    },
+    "control": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "field": { "$ref": "#/$defs/fieldPath" },
+        "caption": { "type": "string" },
+        "col": { "type": "string", "default": "col-12", "description": "Bootstrap column classes." },
+        "rows": { "type": "integer", "minimum": 1 },
+        "placeholder": { "type": "string" },
+        "break": { "type": "boolean", "description": "A line break in the row instead of a field." },
+        "control": { "enum": ["", "memo", "check"], "description": "Control other than the one implied by the DDM type." },
+        "main": { "type": "boolean", "description": "Bold label (small controls)." },
+        "lookup": { "type": "object", "additionalProperties": false, "properties": { "source": { "type": "string", "description": "Element used by ?_view=buscar-<source>." }, "key": { "type": "string" }, "text": { "type": "string" }, "search": { "type": "string" } } },
+        "columns": { "type": "string" }, "colcaptions": { "type": "string" }, "hint": { "type": "string" }
+      }
+    },
+    "gridColumn": {
+      "type": "object", "additionalProperties": false, "required": ["field"],
+      "properties": {
+        "field": { "$ref": "#/$defs/fieldPath" },
+        "caption": { "type": "string" },
+        "type": { "enum": ["Text", "Number", "Date", "Lookup", "Select", "CheckBox", "NoEditable", "Memo"], "description": "Only to override the type implied by the DDM (key of a reference = Lookup; other reference fields, computed and protected = NoEditable; numbers = Number)." },
+        "width": { "type": "string" }, "minwidth": { "type": "string" }, "align": { "type": "string" },
+        "fixed": { "enum": ["left", "right"] }, "decs": { "type": "string" },
+        "summary": { "type": "string" }, "summary-label": { "type": "string" },
+        "lookup": { "type": "string" }, "columns": { "type": "string" }, "colcaptions": { "type": "string" }, "box-title-text": { "type": "string" },
+        "options": { "type": "string" }, "template": { "type": "string" }, "chooser": { "type": "string" }, "readonly": { "type": "string" }
+      }
+    },
+    "collection": {
+      "type": "object", "additionalProperties": false, "required": ["name", "columns"],
+      "properties": {
+        "name": { "type": "string", "description": "A collection of the element." },
+        "caption": { "type": "string" },
+        "columns": { "type": "array", "items": { "$ref": "#/$defs/gridColumn" }, "minItems": 1 },
+        "buttons": { "enum": ["bar", "header", "none"], "default": "bar", "description": "bar: EdiTable row bar (Agregar / Quitar); header: «+ Nueva fila» and «- Remover fila» next to the caption; none." },
+        "compact": { "type": "boolean", "default": true, "description": "true: low rows, small font, column chooser and saved design (documents); false: plain EdiTable (cxc catalogs)." },
+        "hint": { "type": "string" }, "height": { "type": "string" }, "design_key": { "type": "string" }
+      }
+    },
+    "section": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "caption": { "type": "string" },
+        "class": { "type": "string", "default": "gx-2" },
+        "fields": { "type": "array", "items": { "$ref": "#/$defs/control" } },
+        "collection": { "$ref": "#/$defs/collection" }
+      }
+    },
+    "button": {
+      "oneOf": [
+        { "enum": ["save", "delete"] },
+        { "type": "object", "additionalProperties": false, "required": ["op"], "properties": { "op": { "type": "string", "description": "An operation of the element; shown only if the user has its action and enabled by its when." }, "caption": { "type": "string" } } }
+      ]
+    },
+    "formBase": {
+      "type": "object",
+      "properties": {
+        "container": { "type": "string", "default": "container-lg" },
+        "controls": { "enum": ["small", "regular"], "default": "small", "description": "small: form-control-sm with bold labels (most V12 forms); regular: form-control (cxc catalogs)." },
+        "title": { "oneOf": [ { "type": "string" }, { "type": "object", "additionalProperties": false, "properties": { "new": { "type": "string" }, "edit": { "type": "string" } } } ], "description": "{field} is replaced with the document value." },
+        "exit": { "type": "string" },
+        "after_save": { "enum": ["list", "record"], "default": "list" },
+        "actions": { "type": "boolean", "default": false, "description": "Show the DET actions and reports in the toolbar." },
+        "hidden": { "$ref": "#/$defs/toolbarHidden" },
+        "buttons": { "type": "array", "items": { "$ref": "#/$defs/button" }, "default": ["save"] },
+        "sections": { "type": "array", "items": { "$ref": "#/$defs/section" } },
+        "tabs": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["caption", "sections"], "properties": { "caption": { "type": "string" }, "sections": { "type": "array", "items": { "$ref": "#/$defs/section" } } } } }
+      }
+    },
+    "form": {
+      "allOf": [ { "$ref": "#/$defs/formBase" } ],
+      "unevaluatedProperties": false
+    },
+    "document": {
+      "allOf": [ { "$ref": "#/$defs/formBase" } ],
+      "required": ["lines"],
+      "properties": {
+        "lines": { "$ref": "#/$defs/collection", "description": "The collection captured as a grid with the capture module (induxsoft.v12.captura.js)." },
+        "totals": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["field"], "properties": { "field": { "$ref": "#/$defs/fieldPath" }, "caption": { "type": "string" }, "decs": { "type": "string" } } } },
+        "status": { "type": "object", "additionalProperties": false, "required": ["field"], "properties": { "field": { "$ref": "#/$defs/fieldPath" }, "labels": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Text of each value (the value itself comes from the DDM)." } } },
+        "capture": {
+          "type": "object", "additionalProperties": false,
+          "description": "Recipe case and the few things the package says: which column is the code, what it fills besides the reference fields, what is kept when the product changes.",
+          "properties": {
+            "mode": { "enum": ["lines", "fixed"], "default": "lines", "description": "lines: case A (Partidas); fixed: case B (Renglones fijos)." },
+            "code": { "$ref": "#/$defs/fieldPath" }, "description": { "$ref": "#/$defs/fieldPath" }, "quantity": { "$ref": "#/$defs/fieldPath" },
+            "editable": { "type": "array", "items": { "$ref": "#/$defs/fieldPath" } },
+            "lookup": { "type": "string" }, "search": { "type": "string" }, "columns": { "type": "string" }, "captions": { "type": "string" },
+            "fill": { "type": "object", "additionalProperties": { "type": "string" }, "description": "row field ← product field, besides the reference fields." },
+            "keep": { "type": "array", "items": { "$ref": "#/$defs/fieldPath" }, "default": ["cantidad", "notas"] },
+            "initial_quantity": { "type": "number", "default": 1 },
+            "included_field": { "$ref": "#/$defs/fieldPath", "description": "Not empty = the row comes from another document: only quantity and notes." }
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "reportDef": {
+      "type": "object", "additionalProperties": false, "required": ["report"],
+      "properties": {
+        "report": { "type": "string", "description": "Name of a report of the DDM." },
+        "title": { "type": "string" },
+        "exit": { "type": "string" },
+        "orientation": { "enum": ["portrait", "landscape"] },
+        "dates": { "enum": ["periodo", "corte", "none"], "description": "Default: from the kind of the report parameters (range, date)." },
+        "currency": { "type": "string" },
+        "footer": { "type": "string" },
+        "columns": { "type": "object", "additionalProperties": { "type": "object", "properties": { "caption": { "type": "string" }, "kind": { "enum": ["money", "amount", "qty", "count", "int", "date", "text"] }, "width": { "type": "number" }, "align": { "type": "string" }, "sum": { "type": "boolean" }, "print": { "type": "boolean" }, "blank_zero": { "type": "boolean" } } }, "description": "Order and visual kind of the columns; captions default to the titles in the DDM." },
+        "groups": { "type": "array", "items": { "type": "object", "properties": { "field": { "type": "string" }, "header": { "type": "string" }, "subtotal": { "type": "boolean" } } } }
+      }
+    },
+    "report": {
+      "oneOf": [
+        { "$ref": "#/$defs/reportDef" },
+        { "type": "object", "additionalProperties": false, "required": ["reports"], "properties": { "exit": { "type": "string" }, "reports": { "type": "object", "additionalProperties": { "$ref": "#/$defs/reportDef" }, "description": "One entry per report id in the URL (/!/<pack>/<entity>/<id>/)." } } }
+      ]
+    }
+  }
+}

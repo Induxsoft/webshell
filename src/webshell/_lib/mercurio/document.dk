@@ -1,0 +1,8 @@
+#include "dkli.dkh"
+#!
+module "V12 Mercurio, vista común de documento con partidas"
+{
+	// Igual que form.dk, con la sección document de vista.json: partidas con el módulo de captura, totales y estado
+	@mv_kind = "document"
+	#include "form.dk"
+}

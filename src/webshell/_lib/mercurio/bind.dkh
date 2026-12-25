@@ -1,0 +1,25 @@
+#!
+/*
+	V12 Mercurio: enlace de una entidad con las vistas comunes. En el controller.dk de la entidad, en lugar de
+	elem.crudl.bind:
+		@elem_models = "_ddm/<grupo>.ddm"
+		#include "../../webshell/_lib/mercurio/bind.dkh"
+		do mview.bind("<paquete>.<elemento>", "list", "form")     // o "document"; "" = la vista de siempre
+	Hace elem.crudl.bind y deja en @http_context/mercurio lo que la vista necesita (CRUD-L corre la vista con
+	runscript, que no ve las globales del controlador): el elemento, la configuración del motor y el paquete.
+*/
+module "V12 Mercurio, enlace con las vistas comunes:"
+{
+	mview.bind::name, lista, forma
+	{
+		do elem.crudl.bind(name)
+		new m {}
+		m<"element">: name
+		m<"pack">: @base_path
+		m<"cfg*">: @elem_cfg
+		@http_context<"mercurio*">: m
+		if lista != "" { @list_view = "../webshell/_lib/mercurio/" + lista + ".dk" }
+		if forma != "" { @form_view = "../webshell/_lib/mercurio/" + forma + ".dk" }
+		return 1
+	}
+}

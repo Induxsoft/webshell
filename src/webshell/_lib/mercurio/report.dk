@@ -1,0 +1,70 @@
+#include "dkli.dkh"
+#!
+module "V12 Mercurio, vista común de reportes (report del DDM → rpt.tabla)"
+{
+	/*
+		La pinta webshell/_lib/rpt.tabla.dk: filtros (periodo, corte y los demás parámetros del informe), tabla con
+		grupos, subtotales y totales, impresión en carta y CSV. El controlador usa mview.report.read (report.dkh).
+		Los títulos, los tipos de los parámetros y qué columnas son números salen del DDM; vista.json pone lo visual.
+	*/
+	#include "view.dk"
+	#include "../rpt.tabla.dk"
+	do @context.begin(@crud_context)
+
+	ref V = mview.load()
+	id = @("$parameters/_entity_id")
+	ref R = ifnull(@@(V, "&report"), record.create())
+	ref D = R
+	if field.exist(R, "reports") { ref D = ifnull(@@(R, "&reports/" + id), record.create()) }
+	ref d = ifnull(@("&./report"), record.create())
+	ref rep = ifnull(@("&./definition"), record.create())
+
+	new def {}
+	def<"title">: mview.opt(D, "title", field.dstr(rep, "title", field.dstr(d, "title", id)))
+	def<"file">: id
+	def<"urlexit">: mview.opt(D, "exit", mview.opt(R, "exit", "/"))
+	def<"parameters*">: @("&parameters")
+	def<"usuario">: @("$http/session/user/name")
+	def<"orientation">: mview.opt(D, "orientation", "portrait")
+	def<"footer">: mview.opt(D, "footer", "")
+	def<"currency">: mview.opt(D, "currency", "")
+	def<"columns*">: mview.report.columns(d, rep, D)
+	if field.exist(D, "groups") { def<"groups*">: @@(D, "&groups") }
+	do mview.title(@@(def, "$title"))
+
+	// Fechas y filtros: del tipo de cada parámetro del DDM
+	fechas = "none"
+	ref filtros = list.create()
+	ref ps = ifnull(@@(rep, "&params"), list.create())
+	for i = 0; i < list.count(ps)
+	{
+		ref x = list.obj(ps, i)
+		k = field.dstr(x, "kind", "")
+		if k == "range" { fechas = "periodo" }
+		if k == "date"
+		{
+			fechas = "corte"
+			def<"fcorte_caption">: field.dstr(x, "title", "Fecha de corte")
+		}
+		if k != "range" && k != "date"
+		{
+			new fx {}
+			fx<"name">: "p." + field.dstr(x, "name", "")
+			fx<"caption">: field.dstr(x, "title", field.dstr(x, "name", ""))
+			fx<"type">: ifstr(k == "number", "number", "text")
+			do list.add(filtros, fx)
+		}
+	}
+	def<"fechas">: mview.opt(D, "dates", fechas)
+	if list.count(filtros) > 0 { def<"filters*">: filtros }
+
+	#$
+	div(class="rpt-vista")
+	{
+		#! do rpt.tabla(@("&output"), def)
+		#$
+		script(src="#<@MV_JS>induxsoft.v12.reporte.js#<@MV_VER>"){$""}
+		script{$'V12Report.init();'}
+	}
+	#! do @context.end()
+}

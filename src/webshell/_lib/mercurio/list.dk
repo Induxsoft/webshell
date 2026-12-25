@@ -1,0 +1,168 @@
+#include "dkli.dkh"
+#!
+module "V12 Mercurio, vista común de lista (vista.json → list)"
+{
+	/*
+		Uso, en el controller.dk de la entidad:
+			do elem.crudl.bind("<paquete>.<elemento>")
+			@list_view = "../webshell/_lib/mercurio/list.dk"
+		Pinta la barra de V12 (acciones e informes del DET de la tabla, sin las que el usuario no puede), la búsqueda
+		(f.<campos>__like), los filtros, la tabla con agrupación, totales, columnas elegibles, diseño guardado y
+		tarjetas en pantalla angosta, y el encabezado de impresión de V12.
+	*/
+	#include "view.dk"
+	do @context.begin(@crud_context)
+
+	entidad = @("$parameters/_entities_type")
+	ref E = mview.element()
+	ref V = mview.load()
+	ref errs = mview.validate(V, E, "list")
+	ref L = ifnull(@@(V, "&list"), record.create())
+	titulo = mview.opt(V, "title", field.dstr(E, "title", @elem_name))
+	do mview.title(titulo)
+	det = mview.det(V, E)
+	table_id = "tbl_" + entidad
+
+	// Columnas: arreglo de vista.json → registro de uie.dbeditable (caption y formato; el tipo sale del DDM)
+	new cols {}
+	ref lc = ifnull(@@(L, "&columns"), list.create())
+	for i = 0; i < list.count(lc)
+	{
+		ref c = list.obj(lc, i)
+		ref f = mview.field(E, mview.opt(c, "field", ""))
+		if not(isnull(f)) && not(mview.flag(c, "hidden", @false))
+		{
+			ref d = from.json(to.json(c))
+			do field.remove(d, "field")
+			if not(field.exist(d, "caption")) { d<"caption">: @@(c, "$field") }
+			if field.dstr(f, "type", "") == "decimal" && not(field.exist(d, "decs"))
+			{
+				d<"format">: @true
+				d<"thousandssep">: @true
+				d<"decs">: 2
+				if not(field.exist(d, "align")) { d<"align">: "end" }
+			}
+			cols<@@(c, "$field") + "*">: d
+		}
+	}
+
+	ref items = ifnull(@("&./items"), list.create())
+	new tabla
+	{
+		@"datatable*": items
+		@"columns*": cols
+	}
+	// Columnas elegibles, agrupación y diseño guardado: los enciende vista.json (las listas de hoy no los traen todas)
+	if mview.flag(L, "column_chooser", @false) { tabla<"column-chooser">: @true }
+	if mview.flag(L, "group_panel", @false) { tabla<"group-panel">: @true }
+	if mview.has(L, "design_key") { tabla<"design-key">: mview.opt(L, "design_key", "") }
+	gb = mview.csv(L, "group_by")
+	if gb != "" { tabla<"group-by">: gb }
+	pie = mview.opt(L, "footer", "Se muestran los primeros # registros: use la búsqueda.")
+	if @("#./total") > list.count(items) { tabla<"table_footer">: pie }
+
+	// Acciones: las del DET; las que el elemento no permite al usuario se quitan solas (mview.actions)
+	// Botones principales: los de vista.json; sin ellos, los tres primeros del DET (como uie.printV12FormBar)
+	main = mview.csv(L, "main")
+	ref acciones = mview.actions(det, "action", 0, mview.csv(L, "exclude"))
+	ref informes = mview.actions(det, "report", 0, "")
+
+	new barra
+	{
+		@"title": titulo
+		@"buttons*": @null
+		@"urlexit": mview.opt(L, "exit", "/")
+		@"actions*": acciones
+		@"reports*": informes
+		@"jscurrentcontext": "V12List.current"
+	}
+	if main != "" { barra<"main">: main }
+	barra<"hidden*">: mview.hidden(mview.csv(L, "hidden"))
+	busca = mview.opt(L, "search", "")
+	campo = "f." + busca + "__like"
+	ref titles = ifnull(@("&./titles"), record.create())
+
+	#$ div(class="#<mview.opt(L,'container','container')>" id="view")
+	{
+		section(id="top_area")
+		{
+			#! do uie.printV12FormBar(barra)
+			do mview.show_errors(errs)
+			do mview.error_box()
+			#$
+			form(class="mb-1" action="./" method="GET" id="form-filter" "data-el-filter"="")
+			{
+				div(class="d-flex align-items-center gap-2 w-100")
+				{
+					#!
+					ref fil = ifnull(@@(L, "&filters"), list.create())
+					for i = 0; i < list.count(fil)
+					{
+						ref x = list.obj(fil, i)
+						fx = "f." + mview.opt(x, "field", "") + mview.opt(x, "op", "")
+						#$
+						div(class="flex-shrink-0")
+						{
+							select(class="form-select form-select-sm rounded-0" name="#<fx>" title="#<mview.opt(x,'caption','')>")
+							{
+								option(value=""){$"#<mview.opt(x,'caption','')>"}
+								#!
+								ref ops = ifnull(@@(x, "&options"), list.create())
+								for j = 0; j < list.count(ops)
+								{
+									ref op = list.obj(ops, j)
+									ov = mview.opt(op, "value", "")
+									#$ option(value="#<ov>" "#<ifstr(field.dstr(@('&parameters'),fx,'')==ov,'selected','')>"=""){$"#<mview.opt(op,'caption',ov)>"}
+									#!
+								}
+								#$
+							}
+						}
+						#!
+					}
+					#$
+					div(class="flex-grow-1")
+					{
+						"filter-text"(class="w-100" id="search" "text-field"="#<campo>" value="#<field.dstr(@('&parameters'),campo,'')>" placeholder="Buscar ..." "form"="#form-filter" "auto-submit"="true"){""}
+					}
+				}
+			}
+		}
+		section(id="work_area")
+		{
+			div(class="show-on-print")
+			{
+				p(class="text-center my-0"){"#<@@(titles,'$title')>"}
+				p(class="text-center my-0"){"#<@@(titles,'$subtitle')>"}
+				p(class="text-center my-0"){"#<@@(titles,'$subtitle_2')>"}
+				div(class="row")
+				{
+					div(class="col-3 text-start")
+					{
+						small(class="d-block"){"#<cut(@('$http/session/user/name'),25)>"}
+						small(class="d-block"){"#<date_str(now(),'dd/MMM/yyyy')>"}
+					}
+					div(class="col-6 text-center")
+					{
+						h4{"#<mview.opt(L,'print_title',titulo)>"}
+					}
+					div(class="col-3 text-end")
+					{
+						small(class="d-block" id="lbl_filter_1"){""}
+						small(class="d-block" id="lbl_filter_2"){""}
+						small(class="d-block" id="lbl_filter_3"){""}
+					}
+				}
+			}
+			#! do uie.dbeditable(tabla, table_id)
+			#$
+			div(class="show-on-print"){p(class="fixed-bottom text-center my-1"){"#<@@(titles,'$footer')>"}}
+		}
+		section(id="bottom_area")
+		{
+			script(src="#<@MV_JS>induxsoft.v12.documento.js#<@MV_VER>"){$""}
+			script{$'V12List.init({ table: "#<table_id>", cards: "#<mview.opt(L,"cards","")>", deleteAction: "#<mview.action(E,"delete")>" });'}
+		}
+	}
+	#! do @context.end()
+}

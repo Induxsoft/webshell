@@ -1,0 +1,223 @@
+#!
+/*
+	V12 Mercurio: un `report` del DDM en la vista común de reportes de V12 (webshell/_lib/rpt.tabla.dk: filtros,
+	tabla con grupos y totales, impresión en carta y CSV). Generaliza logistica/informes/controller.dk.
+
+	controller.dk de la entidad de reportes (la ruta de hoy, p. ej. /!/cxc/reports/):
+		#include "ddm-element.dkh"
+		#include "element.v12.dkh"
+		#include "element.crudl.dkh"
+		#include "../../webshell/_lib/mercurio/report.dkh"
+		@elem_models = "_ddm/cobranza.ddm"
+		do elem.crudl.bind_analisis("cxc.reportes")     // cualquier nombre: no hace falta un elemento
+		point @read to mview.report.read
+		@list_view = "../webshell/_lib/mercurio/report.dk"
+		@form_view = "../webshell/_lib/mercurio/report.dk"
+
+	vista.json de la entidad: { "report": { "reports": { "<_entity_id>": { "report": "<paquete>.<informe>", … } } } }
+	o, si la entidad es un solo informe, { "report": { "report": "<paquete>.<informe>", … } }.
+	Lo que sale del DDM: título del informe y de cada parámetro, grupo y medida; tipo de los parámetros (periodo,
+	corte o filtro); qué columnas son números. vista.json solo pone textos, anchos y la clase de número (money, qty…).
+*/
+module "V12 Mercurio, reportes del DDM:"
+{
+	// dbr.vars.dkl: lo incluye el punto de entrada de V12 (crudl o element.v12.entry.dkh)
+
+	// vista.json de la entidad (como mview.load de view.dk, que aquí no está: el controlador corre antes que la vista)
+	mview.report.__load::
+	{
+		ruta = @base_path + "/" + @("$parameters/_entities_type") + "/vista.json"
+		if not(file.exists(ruta)) { do rise_error(500, ruta + ": file not found") }
+		return from.json(file.rtext(ruta))
+	}
+
+	// Definición de vista.json del informe pedido (_entity_id): reports.<id> o la sección report completa
+	mview.report.def::&V, id
+	{
+		ref R = ifnull(@@(V, "&report"), record.create())
+		if field.exist(R, "reports")
+		{
+			if field.exist(@@(R, "&reports"), id) { return @@(R, "&reports/" + id) }
+			do rise_error(404, "Informe no encontrado: " + id)
+		}
+		return R
+	}
+
+	// Parámetros de la petición (los de rpt.tabla) → parámetros del informe
+	mview.report.params::&rep, &params
+	{
+		new p {}
+		ref ps = ifnull(@@(rep, "&params"), list.create())
+		for i = 0; i < list.count(ps)
+		{
+			ref x = list.obj(ps, i)
+			n = @@(x, "$name")
+			k = field.dstr(x, "kind", "")
+			if k == "range"
+			{
+				if field.dstr(params, "finicio", "") != "" && field.dstr(params, "ffinal", "") != ""
+				{
+					new per {}
+					per<"from">: field.dstr(params, "finicio", "")
+					per<"to">: field.dstr(params, "ffinal", "")
+					p<n + "*">: per
+				}
+			}
+			else
+			{
+				if k == "date"
+				{
+					if field.dstr(params, "fil_fcorte", "") != "" { p<n>: field.dstr(params, "fil_fcorte", "") }
+				}
+				else
+				{
+					v = trim(field.dstr(params, "p." + n, ""))
+					if v != "" && v != "*" { p<n>: v }
+				}
+			}
+		}
+		return p
+	}
+
+	// GET /!/<paquete>/<entidad>/<informe>/: corre el informe y lo deja como lo pide rpt.tabla (lista, titles y fechas)
+	mview.report.read::&db, &params
+	{
+		ref V = mview.report.__load()
+		ref D = mview.report.def(V, field.dstr(params, "_entity_id", ""))
+		nombre = field.dstr(D, "report", "")
+		@elem_cfg<"db*">: db
+		// La caché de informes del motor es del proceso y su llave usa qname (dkl-ddm_qa T020)
+		@elem_cfg<"qname">: dbr.str(db, "SELECT CONCAT(@@hostname, ':', @@port, '/', DATABASE())", @null)
+		// Primero la definición (parámetros), sin ejecutar: elem.report con los parámetros de la petición
+		ref S = elem.model(@elem_cfg)
+		ref rep = @null
+		if field.exist(@@(S, "&reports"), nombre) { ref rep = @@(S, "&reports/" + nombre) }
+		if isnull(rep) { do rise_error(404, "El informe " + nombre + " no está en el DDM") }
+		ref p = mview.report.params(rep, params)
+		ref r = elem.report(@elem_cfg, nombre, p)
+		if @@(r, "#ok") != 1 { return elem.crudl.respuesta(r) }
+		ref d = @@(r, "&data")
+		// Fechas efectivas de vuelta al formulario
+		ref ps = ifnull(@@(rep, "&params"), list.create())
+		for i = 0; i < list.count(ps)
+		{
+			ref x = list.obj(ps, i)
+			n = @@(x, "$name")
+			if field.dstr(x, "kind", "") == "range"
+			{
+				params<"finicio">: elem.crudl.__p10(field.dstr(d, "params/" + n + "/from", ""))
+				params<"ffinal">: elem.crudl.__p10(field.dstr(d, "params/" + n + "/to", ""))
+			}
+			if field.dstr(x, "kind", "") == "date" { params<"fil_fcorte">: elem.crudl.__p10(field.dstr(d, "params/" + n, "")) }
+		}
+		// Renglones de detalle: los del último nivel (rpt.tabla calcula sus subtotales). Cada grupo queda como campo
+		// con su etiqueta; si su clave es una referencia, también sus campos (grupo.codigo, grupo.nombre…)
+		ref gs = ifnull(@@(d, "&groups"), list.create())
+		ng = list.count(gs)
+		ref filas = list.create()
+		ref rows = ifnull(@@(d, "&rows"), list.create())
+		for i = 0; i < list.count(rows)
+		{
+			ref f = list.obj(rows, i)
+			usar = @true
+			if field.exist(f, "subtotal") { usar = not(parse.bool(field.dstr(f, "subtotal", "0"))) }
+			if ng > 0 && field.exist(f, "level") { usar = usar && field.dnum(f, "level", 0) == ng - 1 }
+			if usar
+			{
+				if ng > 0 && field.exist(f, "labels")
+				{
+					for g = 0; g < ng
+					{
+						gn = field.dstr(list.obj(gs, g), "name", "g" + str(g))
+						f<gn>: list.str(@@(f, "&labels"), g)
+						if list.type(@@(f, "&keys"), g) == 3
+						{
+							ref kv = list.obj(@@(f, "&keys"), g)
+							ref kk = list.create_from_fields(kv)
+							for z = 0; z < list.count(kk)
+							{
+								kn = list.str(kk, z)
+								if field.typeof(kv, kn) == 1 || field.typeof(kv, kn) == 2 { f<gn + "_" + kn>: field.dstr(kv, kn, "") }
+							}
+						}
+					}
+				}
+				do list.add(filas, f)
+			}
+		}
+		new data
+		{
+			@"lista*": filas
+			@"report*": d
+			member @"titles"
+			{
+				@"title": dbr.vars.getd(db, "FXCA108", "")
+				@"subtitle": dbr.vars.getd(db, "FXCA109", "")
+				@"subtitle_2": dbr.vars.getd(db, "FXCA110", "")
+				@"footer": dbr.vars.getd(db, "FXCA111", "")
+			}
+		}
+		data<"definition*">: rep
+		return data
+	}
+
+	// Columnas de rpt.tabla: grupos (texto) y medidas (números) con sus títulos del DDM; en from sql, las columnas de
+	// la consulta. vista.json (columns) agrega o reemplaza caption, kind, width… y su orden manda si lo trae.
+	mview.report.columns::&d, &rep, &D
+	{
+		new cols {}
+		ref gs = ifnull(@@(d, "&groups"), list.create())
+		for i = 0; i < list.count(gs)
+		{
+			ref g = list.obj(gs, i)
+			new c {}
+			c<"caption">: field.dstr(g, "title", field.dstr(g, "name", ""))
+			c<"kind">: "text"
+			cols<field.dstr(g, "name", "g" + str(i)) + "*">: c
+		}
+		ref ms = ifnull(@@(d, "&measures"), list.create())
+		for i = 0; i < list.count(ms)
+		{
+			ref m = list.obj(ms, i)
+			new c {}
+			c<"caption">: field.dstr(m, "title", field.dstr(m, "name", ""))
+			c<"kind">: ifstr(contains(field.dstr(m, "expr", ""), "count("), "int", "qty")
+			cols<field.dstr(m, "name", "m" + str(i)) + "*">: c
+		}
+		if list.count(gs) == 0 && list.count(ms) == 0 && field.exist(d, "columns")
+		{
+			ref sc = @@(d, "&columns")
+			for i = 0; i < list.count(sc)
+			{
+				ref x = list.obj(sc, i)
+				t = tolower(field.dstr(x, "type", "string"))
+				new c {}
+				c<"caption">: field.dstr(x, "name", "")
+				c<"kind">: ifstr(isanyword(t, "int,decimal,double,float,money,number"), "qty", ifstr(t == "date" || t == "datetime", "date", "text"))
+				cols<field.dstr(x, "name", "") + "*">: c
+			}
+		}
+		if not(field.exist(D, "columns")) { return cols }
+		// vista.json manda en orden y textos
+		ref vc = @@(D, "&columns")
+		ref vk = list.create_from_fields(vc)
+		new out {}
+		for i = 0; i < list.count(vk)
+		{
+			k = list.str(vk, i)
+			ref c = record.create()
+			if field.exist(cols, k) { ref c = @@(cols, "&" + k) }
+			ref o = @@(vc, "&" + k)
+			ref ok = list.create_from_fields(o)
+			for j = 0; j < list.count(ok)
+			{
+				kk = list.str(ok, j)
+				if field.typeof(o, kk) == 2 { c<kk>: @@(o, "#" + kk) }
+				if field.typeof(o, kk) == 1 { c<kk>: @@(o, "$" + kk) }
+				if field.typeof(o, kk) == 3 { c<kk>: ifstr(to.json(@@(o, "&" + kk)) == "true", "1", "0") }
+			}
+			out<k + "*">: c
+		}
+		return out
+	}
+}
