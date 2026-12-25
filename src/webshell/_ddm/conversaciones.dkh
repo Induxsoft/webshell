@@ -1,0 +1,28 @@
+#include "dkli.dkh"
+#!
+/* Adaptadores de _ddm/conversaciones.ddm. Requiere, incluido antes: dbr.dkh y element.v12.dkh (elem.v12.iuser). */
+module "Adaptadores de webshell.conversacion, sin pantalla"
+{
+	// Alta: el usuario de la sesión queda como miembro administrador (hoy, en interchat.create). Sin sesión no hay usuario
+	// (iuser 0): rechaza, como hoy rechazaría la base (user es requerido).
+	webshell.conversacion.ddm.create_pos::&ctx
+	{
+		ref db = @@(ctx, "&database")
+		ref doc = @@(ctx, "&doc")
+		iuser = elem.v12.iuser(db)
+		if iuser < 1 { do rise_error(409, "No hay usuario en la sesión para crear la conversación.") }
+		// PLOMERÍA: renglón nuevo con sus sys_ (dbr.save no acepta la conexión con la transacción del motor; como inventario)
+		new m
+		{
+			@"topic": @@(doc, "#sys_pk")
+			@"user": iuser
+			@"admin": 1
+		}
+		m<"sys_guid">: uuid()
+		m<"sys_dtcreated*">: dbr.sql("now()")
+		m<"sys_timestamp*">: dbr.sql("now()")
+		m<"sys_recver">: 0
+		do dbr.insert(db, "interchat_topic_topic_member", m)
+		return 1
+	}
+}

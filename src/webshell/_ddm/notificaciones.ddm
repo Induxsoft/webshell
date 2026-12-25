@@ -1,0 +1,95 @@
+#include "ddm.dkh"
+#include "element.dkh"
+// webshell, notificaciones del entorno web (grupo de operación; pantallas de hoy: notif, la campana de la barra, y notiman,
+// la administración, DET08E). Se carga solo: incluye webshell.ddm (el adaptador, notificaciones.dkh, lo carga quien ejecuta, como los demás).
+// Hoy ninguna de las dos pide privilegio en el modelo (notif/model.dk y notiman/model.dk no llaman dbr.apps.action.grant):
+// la barra las muestra a todo usuario con sesión y la administración entra por el atajo XW20. Aquí: XW10 («Ver mensajes de la
+// organización») para lo recibido y XW20 para lo enviado y lo programado (sin action el servicio no las ejecuta). Anotado.
+// Todo depende del usuario de la sesión (var('user.pk'), var('user.uid')): sin sesión V12 (ddmcli) no hay renglones.
+model "webshell: notificaciones"
+{
+	#include "webshell.ddm"
+
+	element "webshell.notificacion" of "sys_notif_usr" title "Mis notificaciones"
+	{
+		note "Notificaciones que recibió el usuario de la sesión (avisos y mensajes de la organización, de otros usuarios o de procesos de V12): asunto, texto, imagen, dirección asociada, vigencia (inicio y fin) y si ya la leyó. La lista solo consulta; leer marca la notificación como leída (cambia datos)."
+		//: title "Usuario" note "El usuario de la sesión, que la recibió."
+		@"user" as "user" : "userid, username"
+		{
+			key "userid"
+		}
+		//: title "Notificación" note "El aviso recibido: remitente, asunto, texto, imagen, dirección y vigencia."
+		@"notif" as "notificacion" : "sys_guid, sndrid, title, body, img, href, target, start, end"
+		{
+			key "sys_guid"
+		}
+		virtual "leida" int = "ifnull(readed, 0)"
+		where "user = var('user.pk')"
+		order "-sys_pk"
+		operation "list" action "XW10"
+		operation "read" action "XW10"
+		operation "create" none
+		operation "update" none
+		operation "delete" none
+		operation "save" none
+		//: title "Leer" note "Marca la notificación como leída por el usuario de la sesión; cambia datos."
+		operation "leer" action "XW10"
+		{
+			set "readed" = "1"
+		}
+		// NO DECLARABLE: el aviso «Nuevos mensajes» de conversaciones internas que notif.list agrega al principio (no es un
+		// renglón de sys_notif: lo arma interchatNotif) y el evento webshell.notif que dispara la lista (los eventos los pone
+		// element.v12 solo en operaciones con action del DET, no en un evento propio). Pantalla sin datos propios.
+	}
+
+	element "webshell.notificacion_enviada" of "sys_notif" readonly title "Notificaciones enviadas"
+	{
+		note "Notificaciones que envió el usuario de la sesión (remitente @<su clave>): asunto, texto, imagen, dirección, vigencia y a quién se mandaron con si ya la leyeron. Solo consulta; filtros de hoy por fecha de inicio o de fin (mes, últimos días o rango)."
+		expose "sndrid, title, body, img, href, target, start, end"
+		//: title "Destinatarios" note "Usuarios que la recibieron y si ya la leyeron."
+		collection "destinatarios" : "sys_notif_usr" by @"notif"
+		{
+			expose "user, readed"
+			//: title "Usuario" note "Usuario que la recibió, por su clave."
+			@"user" as "user" : "userid, username"
+			{
+				key "userid"
+			}
+		}
+		virtual "num_destinatarios" int = "count(destinatarios)"
+		virtual "num_leidas" int = "count(destinatarios, readed = 1)"
+		where "sndrid = concat('@', var('user.uid'))"
+		order "-start"
+		operation "list" action "XW20"
+		operation "read" action "XW20"
+	}
+
+	element "webshell.notificacion_programada" of "sys_notif_template" title "Notificaciones programadas"
+	{
+		note "Programación de una notificación que se repite: vigencia (0 sin vigencia, 99 hasta una fecha, más de 1 días), programación (0 lunes … 6 domingo; 10 cada mes, 11 cada 2 meses, 12 cada 3, 14 o 15 cada 6, 20 cada año), cuántas veces (0 indefinido), la próxima fecha, las veces que ya se envió, la última notificación generada y sus destinatarios (usuarios o grupos; no se entregan, ver abajo). La lista muestra las vigentes (próxima fecha de hoy en adelante). La lista y la lectura solo consultan; delete borra la programación y sus destinatarios (las notificaciones ya enviadas se quedan)."
+		expose "vigencia, programacion, veces, c_proximo, c_veces, ultimo"
+		//: title "Última notificación" note "La última notificación que generó la programación (asunto, texto, dirección y vigencia)."
+		@"ultimo" as "ultimo" : "sys_guid, sndrid, title, body, href, start, end"
+		{
+			key "sys_guid"
+		}
+		// NO DECLARABLE: los destinatarios (sys_notif_template_receipts: usuarios o grupos que la reciben) como colección:
+		// la tabla no tiene sys_pk (no es TableModel) y el motor arma «ORDER BY t0.» vacío y responde 500 (falta en el motor,
+		// motor.md de webshell). Se borran con la programación (gancho delete_init).
+		where "c_proximo >= today()"
+		order "c_proximo"
+		operation "list" action "XW20"
+		operation "read" action "XW20"
+		// NO DECLARABLE: create y update (notiman.create / notiman.update → CreateNotifTemplate): generan la notificación en
+		// sys_notif, sus destinatarios en sys_notif_usr (expandiendo grupos a usuarios con dbr.notif) y la programación;
+		// lógica en acción de pantalla (más de 100 líneas, gancho de otra tabla). Se dejan en none.
+		operation "create" none
+		operation "update" none
+		operation "save" none
+		operation "delete" action "XW20"
+		{
+			confirm "¿Eliminar la notificación programada?"
+			init do webshell.notificacion_programada.ddm.delete_init
+		}
+	}
+}

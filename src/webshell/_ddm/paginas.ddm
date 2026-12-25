@@ -1,0 +1,44 @@
+#include "ddm.dkh"
+#include "element.dkh"
+// webshell, páginas de inicio por usuario o por grupo (grupo de operación; pantalla de hoy: cfgfpage, DET08F).
+// Se carga solo: incluye webshell.ddm. Sin ganchos: todo se declara.
+// Hoy (cfgfpage/model.dk): entity.list/read/create/update/delete sobre webshell_fpage por sys_guid, borrado físico, la lista
+// oculta los borrados (sys_deleted) y un alta repetida (type + id, índice único unique_idx_01) responde «Entrada duplicada,
+// ya existe una configuración para el `Usuario` o `Grupo` seleccionado.». El motor responde su 212 de clave repetida (falta
+// en el motor ya anotada: mensaje propio para el 212, catbas).
+model "webshell: páginas de inicio"
+{
+	#include "webshell.ddm"
+
+	element "webshell.pagina_inicio" of "webshell_fpage" title "Página de inicio por usuario o grupo"
+	{
+		note "Página que abre el entorno web al entrar: para un usuario (type userid, id = su clave) o para un grupo (type groupid, id = la clave del grupo; si el usuario está en varios grupos gana la de mayor relevancia). La página es un atajo de V12 elegido de la lista (shortcut_type choose, shortcut = id del atajo) o una dirección escrita (shortcut_type write, href). Un usuario o grupo solo tiene una. Alta, cambio y baja cambian datos; la lista y la lectura solo consultan."
+		// Sin key: la llave única es doble (type + id); va por sys_pk
+		expose "type, id, shortcut_type, shortcut, href, relevance"
+		//: title "Tipo" note "userid: página de un usuario; groupid: página de un grupo de usuarios."
+		//: title "Usuario o grupo" note "Clave del usuario (userid) o del grupo (groupid), según el tipo; se busca con webshell.sel_usuario o webshell.sel_grupo."
+		//: title "Forma del atajo" note "choose: un atajo de V12 elegido de la lista (shortcut); write: una dirección escrita (href)."
+		virtual "relevancia" int = "ifnull(relevance, 0)"
+		default "type" = "'userid'"
+		where "ifnull(sys_deleted, 0) = 0"
+		operation "list" action "XW40"
+		operation "read" action "XW40"
+		operation "create" action "XW41"
+		{
+			require "id" message "Indique el usuario o el grupo."
+			require "href" message "Indique la dirección de la página de inicio."
+			check "type = 'userid' or type = 'groupid'" message "El tipo debe ser userid (usuario) o groupid (grupo)."
+		}
+		operation "update" action "XW42"
+		{
+			require "id" message "Indique el usuario o el grupo."
+			require "href" message "Indique la dirección de la página de inicio."
+			check "type = 'userid' or type = 'groupid'" message "El tipo debe ser userid (usuario) o groupid (grupo)."
+		}
+		operation "delete" action "XW43"
+		{
+			confirm "¿Eliminar la configuración de la página de inicio?"
+		}
+		operation "save" none
+	}
+}

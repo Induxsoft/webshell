@@ -27,4 +27,26 @@ model "webshell: común"
 		where "ifnull(sys_deleted, 0) = 0"
 		order "description"
 	}
+
+	element "webshell.sel_usuario" of "tuser" readonly title "Buscador de usuarios"
+	{
+		note "Usuarios de V12 que no están dados de baja: clave (userid) y nombre. Solo consulta; sin acción: lo usan la captura de las páginas de inicio por usuario, los destinatarios de las notificaciones y los miembros de una conversación."
+		key "userid"
+		expose "userid, username"
+		where "ifnull(sys_deleted, 0) = 0"
+		order "username"
+	}
+
+	// NO DECLARABLE: buscador de atajos de la página de inicio (cfgfpage.buscarShortcuts): une sys_app_shortcut con las
+	// acciones sin contexto de sys_app_item_action (UNION de dos tablas); un element es de una sola tabla. Falta en el motor.
+
+	// NO DECLARABLE (pantallas de webshell que no llevan element; lista para la etapa de factorizar):
+	// - Bitácora de un documento (log/, ws_det_log + ws_det_log_file, la usa cualquier DET habilitado en ws_det_log_enable):
+	//   el privilegio de leer y de escribir sale del renglón de ws_det_log_enable de cada DET (rpriv/wpriv), no es una
+	//   acción fija; los adjuntos van a disco (SaveFile, var_files o ws_file_store). Falta en el motor: action por renglón.
+	// - Enlaces internos (inlink/, inlink + inlink_type + inlink_type_action): hoy sin privilegio (dbr.apps.action.grant
+	//   comentado, XX00) y el buscador corre el SQL guardado en inlink_type_action.select_query. Sin action no se expone.
+	// - Mis asistentes (asistente/abrir.dk, _lib/asistentes.dk): abre el chat del agente; pantalla sin datos propios.
+	// - Página de inicio, inicio de sesión, recuperación y salida (frontpage, login, lost, logout), cinta (ribbon) y
+	//   print-view: pantalla sin datos propios o de sesión.
 }

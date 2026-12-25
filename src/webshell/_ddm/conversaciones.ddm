@@ -1,0 +1,86 @@
+#include "ddm.dkh"
+#include "element.dkh"
+// webshell, conversaciones internas (grupo de operación; pantalla de hoy: interchat, DET08G). Se carga solo: incluye
+// webshell.ddm; sus ganchos están en conversaciones.dkh (alta: el que la crea queda como administrador).
+// Hoy (interchat/model.dk) cada usuario ve solo las conversaciones de las que es miembro, abiertas (o cerradas con close=1);
+// los mensajes son renglones de ws_det_log con guid = sys_guid de la conversación (los escribe log/, con el privilegio de
+// ws_det_log_enable del DET08G). Todo depende del usuario de la sesión: sin sesión V12 (ddmcli) no hay renglones.
+model "webshell: conversaciones internas"
+{
+	#include "webshell.ddm"
+
+	element "webshell.conversacion" of "interchat_topic" title "Conversación interna"
+	{
+		note "Conversación interna (chat) entre usuarios de la organización: tema, si está cerrada, quién la creó y sus miembros (con quién la administra). Cada usuario ve solo aquellas en las que es miembro; la lista de las suyas va por webshell.mi_conversacion. Alta y cambio de tema cambian datos; cerrar la deja cerrada; delete la marca borrada (no se borran sus mensajes). La lista y la lectura solo consultan."
+		expose "title, closed"
+		//: title "Miembros" note "Usuarios de la conversación; admin = 1 la administra (cambia el tema y los miembros)."
+		collection "miembros" : "interchat_topic_topic_member" by @"topic"
+		{
+			expose "user, admin"
+			//: title "Usuario" note "Miembro de la conversación, por su clave (userid)."
+			@"user" as "user" : "userid, username"
+			{
+				key "userid"
+			}
+		}
+		virtual "num_miembros" int = "count(miembros)"
+		virtual "cerrada" int = "ifnull(closed, 0)"
+		default "closed" = "0"
+		where "ifnull(sys_deleted, 0) = 0"
+		order "sys_dtcreated"
+		delete logical
+		// NO DECLARABLE: la lista de hoy es solo de las conversaciones donde el usuario de la sesión es miembro; un where no
+		// admite count() sobre una colección (E124) y own pide un campo. La lista va por webshell.mi_conversacion (abajo).
+		operation "list" none
+		// Hoy interchat.read no pide privilegio ni revisa que sea miembro: aquí pide XW30 (corregido por diseño a medias:
+		// tampoco revisa que sea miembro; defectos.md)
+		operation "read" action "XW30"
+		operation "create" action "XW31"
+		{
+			require "title" message "Indique el tema de la conversación."
+			pos do webshell.conversacion.ddm.create_pos
+		}
+		operation "update" action "XW30"
+		{
+			// Hoy (interchat.update) sin privilegio propio: lo detiene que el usuario no sea administrador de la conversación
+			check "count(miembros, user = var('user.pk') and admin = 1) > 0" message "Esta acción solo puede realizarlo un administrador."
+		}
+		//: title "Cerrar" note "Deja la conversación cerrada: ya no aparece en la lista de abiertas; cambia datos."
+		operation "cerrar" action "XW33"
+		{
+			// Hoy close.interchat no revisa nada (cierra otra vez una cerrada); mensaje nuevo, anotado
+			check "ifnull(previous.closed, 0) = 0" message "La conversación ya está cerrada."
+			set "closed" = "1"
+		}
+		operation "delete" action "XW34"
+		operation "save" none
+		// NO DECLARABLE: agregar y quitar miembros (interchat create.users / delete.users, _view add-users / del-users) son
+		// cambios en la colección miembros que hoy no revisan que quien lo pide sea administrador; con update del elemento
+		// sí lo revisa. Se deja en update (corregido por diseño: defectos.md).
+		// NO DECLARABLE: mensajes no leídos y marca de lectura (get.last_messages, chat.readed: interchat_readed por usuario y
+		// el máximo de ws_det_log); lógica en acción de pantalla. XW32 (acceder a cualquier conversación) y XW35 (escribir)
+		// no los usa ningún modelo de hoy.
+	}
+
+	element "webshell.mi_conversacion" of "interchat_topic_topic_member" readonly title "Mis conversaciones internas"
+	{
+		note "Conversaciones internas de las que es miembro el usuario de la sesión: tema, si está cerrada, cuándo se creó y si la administra. Es la lista del chat interno; hoy muestra las abiertas o, con close = 1, las cerradas: aquí trae las dos y se filtra por cerrada (0 o 1). Solo consulta."
+		expose "conversacion, user, admin"
+		//: title "Usuario" note "El miembro (el usuario de la sesión), por su clave."
+		@"user" as "user" : "userid, username"
+		{
+			key "userid"
+		}
+		//: title "Conversación" note "La conversación: tema, si está cerrada y quién la creó."
+		@"topic" as "conversacion" : "sys_guid, title, closed, sys_user, sys_dtcreated"
+		{
+			key "sys_guid"
+		}
+		virtual "cerrada" int = "ifnull(conversacion.closed, 0)"
+		where "user = var('user.pk')"
+		where "ifnull(conversacion.sys_deleted, 0) = 0"
+		order "conversacion"
+		operation "list" action "XW30"
+		operation "read" action "XW30"
+	}
+}

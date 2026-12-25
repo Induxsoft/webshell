@@ -40,5 +40,8 @@ model "webshell: asistentes de IAE"
 		{
 			confirm "¿Eliminar el asistente? Sus usuarios dejarán de verlo en la barra."
 		}
+		operation "save" none
+		// NO DECLARABLE: XW54 (abrir el asistente desde la gestión, asistentes.abrir): abre el chat del agente en
+		// agent.induxsoft.net; pantalla sin datos propios.
 	}
 }

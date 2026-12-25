@@ -1,0 +1,19 @@
+#include "dkli.dkh"
+#!
+/* Adaptadores de _ddm/notificaciones.ddm. Requiere, incluido antes: dbr.dkh. */
+module "Adaptadores de webshell.notificacion_programada, sin pantalla"
+{
+	// Baja: hoy (notiman.delete) borra primero los destinatarios de la programación y luego la programación. Aquí el motor
+	// borra la programación; el gancho, antes, sus destinatarios (otra tabla, sin sys_pk).
+	webshell.notificacion_programada.ddm.delete_init::&ctx
+	{
+		ref db = @@(ctx, "&database")
+		ref doc = @@(ctx, "&doc")
+		new p
+		{
+			@"pk": @@(doc, "#sys_pk")
+		}
+		do dbr.execute(db, "DELETE FROM sys_notif_template_receipts WHERE ref_template = @pk", p)
+		return 1
+	}
+}
