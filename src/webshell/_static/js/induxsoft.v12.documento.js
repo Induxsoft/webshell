@@ -969,6 +969,65 @@
         }
     };
 
+    // ------------------------------------------------------------------ operación (procesar, cancelar…)
+    // Vista común operation.dk: cada opción es un formulario [data-mv-op-form]; al enviarlo manda en JSON sus campos con
+    // name (los [data-mv-num] como número; los deshabilitados no) y sus data-mv-values a POST ./ (la operación sobre el
+    // registro: /<lista>/<id>/<operación>/) y vuelve a la lista (o a data-mv-then, relativa a la lista). Si falla, el
+    // mensaje va en #mv_error y el botón se vuelve a habilitar.
+    var OP = {
+        busy: false,
+        data: function () {
+            var c = $('mv_op');
+            try { return JSON.parse((c && c.getAttribute('data-mv-data')) || '{}'); } catch (e) { return {}; }
+        },
+        init: function () {
+            var c = $('mv_op');
+            if (!c) return;
+            var m = global.location.pathname.match(/^(.*\/)([^/]+)\/([^/]+)\/?$/);
+            OP.base = m ? m[1] : baseOf(global.location.pathname, true);
+            OP.then = c.getAttribute('data-mv-then') || '';
+            // Plegables: una abierta a la vez, también donde los <details> con el mismo name no se cierran solos
+            var secs = document.querySelectorAll('#mv_op_opciones > details.mv-op-seccion');
+            secs.forEach(function (sec) {
+                sec.addEventListener('toggle', function () {
+                    if (!sec.open) return;
+                    secs.forEach(function (o) { if (o !== sec && o.open) o.open = false; });
+                });
+            });
+            document.querySelectorAll('form[data-mv-op-form]').forEach(function (f) {
+                f.addEventListener('submit', function (ev) { ev.preventDefault(); OP.submit(f, ev.submitter); });
+            });
+        },
+        body: function (f) {
+            var b = {};
+            try { b = JSON.parse(f.getAttribute('data-mv-values') || '{}'); } catch (e) { b = {}; }
+            Array.prototype.forEach.call(f.elements, function (el) {
+                if (!el.name || el.disabled) return;
+                if ((el.type === 'radio' || el.type === 'checkbox') && !el.checked) return;
+                var v = el.value;
+                if (el.hasAttribute('data-mv-num') && v !== '' && !isNaN(Number(v))) v = Number(v);
+                b[el.name] = v;
+            });
+            return b;
+        },
+        submit: async function (f, btn) {
+            if (OP.busy) return;
+            if (typeof f.reportValidity === 'function' && !f.reportValidity()) { if (btn) btn.disabled = false; return; }
+            OP.busy = true;
+            if (btn) btn.disabled = true;
+            D.clearError();
+            try {
+                await request('./', 'POST', OP.body(f));
+                global.location.href = OP.base + OP.then;
+            } catch (e) {
+                OP.busy = false;
+                if (btn) btn.disabled = false;
+                try { D.showError(e); } catch (x) { var box = $('mv_error'); if (box) { box.textContent = (e && e.message) || 'No se pudo completar la operación.'; box.hidden = false; } }
+            }
+        }
+    };
+
     global.V12Document = D;
     global.V12List = L;
+    global.V12Operation = OP;
 })(window);

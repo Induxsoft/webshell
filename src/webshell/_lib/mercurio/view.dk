@@ -475,7 +475,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 	{
 		ref errs = @@(V, "&__errors")
 		if list.count(errs) > 0 { return errs }
-		do mview.__known(V, "vista.json", "element,title,item_type,list,form,document,report", errs)
+		do mview.__known(V, "vista.json", "element,title,item_type,list,form,document,report,operations", errs)
 		en = mview.opt(V, "element", @elem_name)
 		if en != @elem_name { do mview.__err(errs, "vista.json.element", "'" + en + "' does not match the bound element '" + @elem_name + "'") }
 		if not(mview.has(V, kind)) { return mview.__err(errs, "vista.json", "missing '" + kind + "' section") }

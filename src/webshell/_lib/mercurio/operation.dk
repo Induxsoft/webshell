@@ -1,0 +1,457 @@
+#include "dkli.dkh"
+#!
+module "V12 Mercurio, vista común de operación (vista.json → operations.<operación>)"
+{
+	/*
+		Una operación del elemento sobre un registro (procesar, cancelar…): la pantalla que hoy pide los datos de la
+		operación y la ejecuta. Uso, en el controller.dk de la entidad, en el case de la vista (?_view=<operación>):
+			@form_view = "../webshell/_lib/mercurio/operation.dk"
+		vista.json, operations.<operación>:
+			title, exit, css, scripts      barra, salida, hojas y módulos propios (cargados antes de V12Operation.init)
+			data                           {"nombre": "ruta"}: data-mv-<nombre> del contenedor, para el módulo propio
+			summary {when, fields}         datos de solo lectura arriba de las opciones
+			choices [ {id, caption, when, open, values, fields, note, alert, submit, …} ]
+			                               cada opción es un formulario: envía JSON a POST ./ (la operación) con «values»
+			                               y los campos con name; «details» las pone plegables, una abierta a la vez
+			plain [ … ]                    opciones fuera de los plegables (otra forma de la operación, con su when)
+		Rutas: «a/b» en la respuesta del controlador; «/parameters/x» en los parámetros. Lo que no se puede declarar (qué
+		opciones aplican, importes calculados) lo calcula el controlador en la respuesta (p. ej. _op/contado).
+	*/
+	#include "view.dk"
+	do @context.begin(@crud_context)
+
+	op = trim(@("$parameters/_view"))
+	ref E = mview.element()
+	ref V = mview.load()
+	ref errs = mview.validate(V, E, "operations")
+	ref O = record.create()
+	if mview.has(V, "operations")
+	{
+		ref ops = @@(V, "&operations")
+		if field.exist(ops, op) { ref O = @@(ops, "&" + op) }
+		else { do mview.__err(errs, "vista.json.operations", "missing operation '" + op + "'") }
+	}
+	titulo = mview.opt(O, "title", op)
+	ref @mv_raiz = @@(@crud_context, "&.")
+	ref @mv_params = @("&parameters")
+	do mview.title(titulo)
+
+	// Valor de una ruta como texto ("" si falta o es nulo). Dentro de una función, @("&./" + …) da «Símbolo inválido»:
+	// la respuesta del controlador se lee de @crud_context (campo «.») y los parámetros de su campo «parameters».
+	mview.opget::ruta
+	{
+		if findstr(ruta, "/parameters/") == 0 { return mview.value(@mv_params, replace(right(ruta, length(ruta) - 12), "/", ".")) }
+		return mview.value(@mv_raiz, replace(ruta, "/", "."))
+	}
+
+	// Una ruta «cierta»: número distinto de 0, true o un texto no vacío distinto de 0/false. Sin ruta, cierta.
+	mview.optrue::ruta
+	{
+		if trim(ruta) == "" { return @true }
+		v = trim(mview.opget(ruta))
+		if v == "" || v == "0" || v == "false" || v == "False" { return @false }
+		return @true
+	}
+
+	// Lista de una ruta (opciones de un select)
+	mview.oplist::ruta
+	{
+		ref ps = split(ruta, "/")
+		ref o = @@(@crud_context, "&.")
+		for i = 0; i < list.count(ps)
+		{
+			k = list.str(ps, i)
+			if isnull(o) { return list.create() }
+			if not(field.exist(o, k)) { return list.create() }
+			ref o = @@(o, "&" + k)
+		}
+		return ifnull(o, list.create())
+	}
+
+	// Texto con formato: number (miles y decimales, como number_format de hoy) o decimals (solo los decimales de
+	// /parameters/decimals)
+	mview.opfmt::v, formato
+	{
+		if v == "" || (formato != "number" && formato != "decimals") { return v }
+		d = val(mview.opget("/parameters/decimals"))
+		if d <= 0 { d = 2 }
+		// number: con separador de miles, como number_format de los paquetes
+		if formato == "number" { return format(val(v), "#,0." + padright("", d, "0")) }
+		return format(val(v), "0." + padright("", d, "0"))
+	}
+
+	mview.opvalue::&fd
+	{
+		v = mview.opt(fd, "value", "")
+		if mview.has(fd, "from") { v = mview.opget(mview.opt(fd, "from", "")) }
+		return mview.opfmt(v, mview.opt(fd, "format", ""))
+	}
+
+	mview.opfield::&fd
+	{
+		if mview.has(fd, "group")
+		{
+			#$ div(class="#<mview.opt(fd,'class','col-12')>")
+			{
+				#!
+				ref gl = @@(fd, "&group")
+				for g = 0; g < list.count(gl) { do mview.opfield(list.obj(gl, g)) }
+				#$
+			}
+			#!
+			return 1
+		}
+		if not(mview.optrue(mview.opt(fd, "when", ""))) { return 0 }
+		c = mview.opt(fd, "control", "text")
+		nm = mview.opt(fd, "name", "")
+		cid = mview.opt(fd, "id", ifstr(nm == "", "", "mv_op_" + nm))
+		cap = mview.opt(fd, "caption", "")
+		v = mview.opvalue(fd)
+		req = ifstr(mview.flag(fd, "required", @false), "required", "data-mv-opt")
+		num = ifstr(mview.flag(fd, "num", @false), "data-mv-num", "data-mv-txt")
+		ro = ifstr(mview.flag(fd, "readonly", @false), "readonly", "data-mv-rw")
+		if c == "hidden"
+		{
+			#$ input(type="hidden" name="#<nm>" id="#<cid>" value="#<v>" "#<num>"=""){}
+			#!
+			return 1
+		}
+		if c == "note"
+		{
+			#$ p(class="#<mview.opt(fd,'class','')>"){$"#<mview.opt(fd,'text','')>"}
+			#!
+			return 1
+		}
+		if c == "alert"
+		{
+			#$ div(class="alert alert-warning overflow-auto mb-2 fw-500" id="#<cid>"){$"#<replace(mview.opt(fd,'text',''),'{value}',v)>"}
+			#!
+			return 1
+		}
+		#$
+		div(class="#<mview.opt(fd,'col','col-12')>" id="#<mview.opt(fd,'box_id','')>")
+		{
+			#!
+			if cap != "" && c != "radio"
+			{
+				#$ label(class="form-label" "for"="#<cid>"){$"#<cap>:"}
+				#!
+			}
+			if c == "text" || c == "date" || c == "number" || c == "static"
+			{
+				ty = ifstr(c == "static", mview.opt(fd, "type", "text"), c)
+				dis = ifstr(c == "static" || mview.flag(fd, "disabled", @false), "disabled", "data-mv-en")
+				#$ input(class="form-control form-control-sm rounded-0 #<mview.opt(fd,'input_class','')>" type="#<ty>" name="#<nm>" value="#<v>" id="#<cid>" "#<req>"="" "#<ro>"="" "#<dis>"="" "#<num>"="" minlength="#<mview.opt(fd,'minlength','')>" maxlength="#<mview.opt(fd,'maxlength','')>" min="#<mview.opt(fd,'min','')>" step="#<mview.opt(fd,'step','')>" inputmode="#<mview.opt(fd,'inputmode','')>" autocomplete="#<mview.opt(fd,'autocomplete','')>" tabindex="#<mview.opt(fd,'tabindex','')>"){}
+				#!
+			}
+			if c == "memo"
+			{
+				#$ textarea(class="form-control rounded-0" name="#<nm>" id="#<cid>" "#<req>"=""){$"#<v>"}
+				#!
+			}
+			if c == "select"
+			{
+				ref ls = mview.oplist(mview.opt(fd, "list", ""))
+				vf = mview.opt(fd, "value_field", "sys_pk")
+				tf = mview.opt(fd, "text_field", "texto")
+				dis = ifstr(mview.flag(fd, "disabled", @false), "disabled", "data-mv-en")
+				ref at = ifnull(@@(fd, "&attrs"), record.create())
+				ref ak = list.create_from_fields(at)
+				#$
+				select(class="form-select form-select-sm rounded-0" name="#<nm>" id="#<cid>" "#<req>"="" "#<dis>"="" "#<num>"="")
+				{
+					#!
+					for j = 0; j < list.count(ls)
+					{
+						ref r = list.obj(ls, j)
+						ov = ""
+						if field.exist(r, vf)
+						{
+							if field.typeof(r, vf) == 2 { ov = str(@@(r, "#" + vf)) }
+							else { ov = field.dstr(r, vf, "") }
+						}
+						// hasta tres atributos por opción (attrs de vista.json: {"data-tcambio": "tcambio"})
+						n1 = "data-mv-a1"
+						v1 = ""
+						n2 = "data-mv-a2"
+						v2 = ""
+						n3 = "data-mv-a3"
+						v3 = ""
+						for a = 0; a < list.count(ak) && a < 3
+						{
+							an = list.str(ak, a)
+							af = field.dstr(at, an, "")
+							av = ""
+							if field.exist(r, af)
+							{
+								if field.typeof(r, af) == 2 { av = str(@@(r, "#" + af)) }
+								else { av = field.dstr(r, af, "") }
+							}
+							if a == 0
+							{
+								n1 = an
+								v1 = av
+							}
+							if a == 1
+							{
+								n2 = an
+								v2 = av
+							}
+							if a == 2
+							{
+								n3 = an
+								v3 = av
+							}
+						}
+						sn = ifstr(ov == v, "selected", "data-mv-ns")
+						#$ option(value="#<ov>" "#<n1>"="#<v1>" "#<n2>"="#<v2>" "#<n3>"="#<v3>" "#<sn>"=""){$"#<field.dstr(r,tf,ov)>"}
+						#!
+					}
+					#$
+				}
+				#!
+			}
+			if c == "radio"
+			{
+				ref ro2 = ifnull(@@(fd, "&options"), list.create())
+				for j = 0; j < list.count(ro2)
+				{
+					ref r = list.obj(ro2, j)
+					rv = mview.opt(r, "value", "")
+					rid = mview.opt(r, "id", nm + "_" + str(j))
+					#$
+					div(class="form-check form-check-inline")
+					{
+						input(class="form-check-input" type="radio" name="#<nm>" id="#<rid>" value="#<rv>" "#<ifstr(rv==v,'checked','data-mv-off')>"="" "#<req>"="")
+						label(class="form-check-label" "for"="#<rid>"){$"#<mview.opt(r,'caption',rv)>"}
+					}
+					#!
+				}
+			}
+			#$
+		}
+		#!
+		return 1
+	}
+
+	mview.opfields::&lista
+	{
+		for i = 0; i < list.count(lista) { do mview.opfield(list.obj(lista, i)) }
+		return 1
+	}
+
+	mview.opchoice::&ch, plegable
+	{
+		cid = mview.opt(ch, "id", "")
+		fid = mview.opt(ch, "form_id", "mv_op_" + cid)
+		ref vals = ifnull(@@(ch, "&values"), record.create())
+		vjson = to.json(vals)
+		bcls = mview.opt(ch, "body_class", "col-12")
+		rcls = mview.opt(ch, "row_class", "row")
+		scls = mview.opt(ch, "submit_class", "btn btn-primary btn-sm w-100")
+		scap = mview.opt(ch, "submit", "Aceptar")
+		#$
+		form(class="row" action="./" method="POST" id="#<fid>" "data-mv-op-form"="" "data-mv-values"="#<vjson>")
+		{
+			div(class="#<bcls>")
+			{
+				#!
+				if mview.has(ch, "alert")
+				{
+					ref al = @@(ch, "&alert")
+					acls = "d-none"
+					if mview.optrue(mview.opt(al, "when", "")) { acls = "" }
+					aid = mview.opt(al, "id", "")
+					atx = replace(mview.opt(al, "text", ""), "{value}", mview.opget(mview.opt(al, "from", "")))
+					#$
+					div(class="alert alert-warning overflow-auto mb-2 fw-500 #<acls>" id="#<aid>"){$"#<atx>"}
+					#!
+				}
+				if mview.has(ch, "note")
+				{
+					ntx = mview.opt(ch, "note", "")
+					#$
+					p{$"#<ntx>"}
+					#!
+				}
+				if mview.has(ch, "fields")
+				{
+					#$
+					div(class="#<rcls>")
+					{
+						#!
+						do mview.opfields(@@(ch, "&fields"))
+						#$
+					}
+					#!
+				}
+				#$
+				button(type="submit" class="#<scls>"){$"#<scap>"}
+			}
+		}
+		#!
+		return 1
+	}
+
+	new barra
+	{
+		@"title": titulo
+		@"buttons*": @null
+		@"urlexit": mview.opt(O, "exit", "../../")
+	}
+	new oculto { @"print": @true }
+	barra<"hidden*">: oculto
+
+	// data: {"nombre": "ruta"} → JSON en data-mv-data del contenedor, para el módulo propio
+	ref dl = ifnull(@@(O, "&data"), record.create())
+	ref dk = list.create_from_fields(dl)
+	new datos {}
+	for i = 0; i < list.count(dk)
+	{
+		k = list.str(dk, i)
+		datos<k>: mview.opget(field.dstr(dl, k, ""))
+	}
+	op_then = mview.opt(O, "then", "")
+	err_msg = @("$error/message")
+	datos_json = to.json(datos)
+
+	#$ div(class="#<mview.opt(O,'container','container')>")
+	{
+		#!
+		do uie.printV12FormBar(barra)
+		ref css = ifnull(@@(O, "&css"), list.create())
+		for i = 0; i < list.count(css)
+		{
+			#$ link(href="#<list.str(css,i)>" rel="stylesheet")
+			#!
+		}
+		do mview.show_errors(errs)
+		#$
+		style
+		{$'
+			.mv-op-datos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem 1rem; }
+			.mv-op-datos label { overflow-wrap: anywhere; }
+			.mv-op-opciones { display: flex; flex-direction: column; gap: .5rem; }
+			.mv-op-seccion { background-color: var(--ix-surface, #fff); border: 1px solid var(--ix-border-soft, #dee2e6); border-radius: var(--ix-radius, 0); }
+			.mv-op-titulo { display: flex; align-items: center; padding: .6rem 1rem; cursor: pointer; list-style: none; font-weight: 600; user-select: none; }
+			.mv-op-titulo::-webkit-details-marker { display: none; }
+			.mv-op-titulo::after { content: ""; flex-shrink: 0; margin-left: auto; width: .55rem; height: .55rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .15s ease-in-out; }
+			.mv-op-seccion[open] > .mv-op-titulo { color: var(--ix-accordion-active-color, inherit); background-color: var(--ix-accordion-active-bg, transparent); box-shadow: inset 0 -1px 0 var(--ix-border-soft, #dee2e6); }
+			.mv-op-seccion[open] > .mv-op-titulo::after { transform: rotate(-135deg); }
+			.mv-op-titulo:focus-visible { outline: 0; box-shadow: 0 0 0 .25rem var(--ix-focus-ring, rgba(13,110,253,.25)); }
+			.mv-op-cuerpo { padding: .75rem 1rem; }
+			.mv-op-importes { display: grid; grid-template-columns: repeat(3, minmax(0, 11rem)); justify-content: end; gap: .5rem 1rem; margin: .5rem 0; }
+			.mv-op-importes .form-label { margin-bottom: .15rem; }
+			.mv-op-importe { display: flex; gap: .5rem; align-items: center; justify-content: flex-end; margin: .5rem 0; }
+			.mv-op-importe input { width: 11rem; }
+			.mv-op-importe > div, .mv-op-contents { display: contents; }
+			@media (max-width: 767.98px) { .mv-op-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+			@media (max-width: 575.98px) {
+				.mv-op-datos, .mv-op-importes { grid-template-columns: minmax(0, 1fr); }
+				.mv-op-importe { flex-direction: column; align-items: stretch; }
+				.mv-op-importe input { width: 100%; }
+				.mv-op-cuerpo { padding: .75rem .5rem; }
+			}
+		'}
+		div(id="mv_error" class="alert alert-danger overflow-auto rounded-0 mb-2" role="alert" "aria-live"="polite" "#<ifstr(err_msg=='','hidden','data-mv')>"=""){$"#<err_msg>"}
+		div(id="mv_op" "data-mv-op"="#<op>" "data-mv-then"="#<op_then>" "data-mv-data"="#<datos_json>")
+		{
+		#!
+		if mview.has(O, "summary")
+		{
+			ref sm = @@(O, "&summary")
+			if mview.optrue(mview.opt(sm, "when", ""))
+			{
+				#$ div(class="mv-op-datos mb-3")
+				{
+					#!
+					ref sf = ifnull(@@(sm, "&fields"), list.create())
+					for i = 0; i < list.count(sf)
+					{
+						ref sfx = list.obj(sf, i)
+						cap = mview.opt(sfx, "caption", "")
+						sval = mview.opvalue(sfx)
+						#$
+						div(class="mv-op-dato")
+						{
+							label(class="form-label fw-bold"){$"#<cap>:"}
+							label(class="d-block"){$"#<sval>"}
+						}
+						#!
+					}
+					#$
+				}
+				#!
+			}
+		}
+		ref chs = ifnull(@@(O, "&choices"), list.create())
+		plegable = mview.flag(O, "details", @false)
+		if plegable
+		{
+			#$ div(class="mv-op-opciones" id="mv_op_opciones")
+			{
+				#!
+				for i = 0; i < list.count(chs)
+				{
+					ref ch = list.obj(chs, i)
+					if mview.optrue(mview.opt(ch, "when", ""))
+					{
+						abre = "data-mv-closed"
+						ruta_abre = mview.opt(ch, "open", "")
+						if ruta_abre != ""
+						{
+							if mview.optrue(ruta_abre) { abre = "open" }
+						}
+						secid = mview.opt(ch, "section_id", "sec_" + mview.opt(ch, "id", ""))
+						seccap = mview.opt(ch, "caption", "")
+						#$
+						details(class="mv-op-seccion" id="#<secid>" name="mv_op_opciones" "#<abre>"="")
+						{
+							summary(class="mv-op-titulo"){$"#<seccap>"}
+							div(class="mv-op-cuerpo")
+							{
+								#!
+								do mview.opchoice(ch, @true)
+								#$
+							}
+						}
+						#!
+					}
+				}
+				#$
+			}
+			#!
+		}
+		else
+		{
+			for i = 0; i < list.count(chs)
+			{
+				ref ch = list.obj(chs, i)
+				if mview.optrue(mview.opt(ch, "when", "")) { do mview.opchoice(ch, @false) }
+			}
+		}
+		// plain: opciones que no van plegables aunque haya details (otra forma de la misma operación, p. ej. una nota de
+		// crédito en procesar); se pintan si su when se cumple
+		ref pls = ifnull(@@(O, "&plain"), list.create())
+		for i = 0; i < list.count(pls)
+		{
+			ref ch = list.obj(pls, i)
+			if mview.optrue(mview.opt(ch, "when", "")) { do mview.opchoice(ch, @false) }
+		}
+		#$
+		}
+		#!
+		ref scs = ifnull(@@(O, "&scripts"), list.create())
+		#$
+		script(src="#<@MV_JS>induxsoft.v12.documento.js#<@MV_VER>"){$""}
+		#!
+		for i = 0; i < list.count(scs)
+		{
+			#$ script(src="#<list.str(scs,i)>"){$""}
+			#!
+		}
+		#$
+		script{$'V12Operation.init();'}
+	}
+	#! do @context.end()
+}
