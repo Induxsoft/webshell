@@ -12,8 +12,12 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 		colecciones como EdiTable y, en un documento, la tabla de partidas con el módulo de captura, los totales y el
 		estado. El cálculo, los bloqueos y las compuertas los hace element.client.js; guardar, salir sin perder cambios
 		y poner el error en su celda, induxsoft.v12.documento.js.
+		Campos adicionales (D118): si el elemento expone sys_user_fields y su variable <elemento>.userfields tiene campos,
+		agrega sola la sección «Adicionales» al final (la última pestaña, si las hay); no se declara en vista.json.
 	*/
 	#include "view.dk"
+	#include "dbr.vars.dkl"
+	#include "dbr.userfields.dkl"
 	if not(isset("@mv_kind")) { @mv_kind = "form" }
 	do @context.begin(@crud_context)
 
@@ -29,6 +33,21 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 	op_guardar = ifstr(@nuevo, "create", "update")
 	@puede_guardar = mview.can(mview.action(E, op_guardar)) && mview.has(@@(E, "&operations"), op_guardar)
 	@puede_eliminar = not(@nuevo) && mview.has(@@(E, "&operations"), "delete") && mview.can(mview.action(E, "delete"))
+
+	// Campos adicionales: texto de lo guardado ("" en un registro nuevo sin datos: se proponen los valores iniciales).
+	// Se editan si se puede guardar y el estado lo admite (when de la operación): sus controles no llevan name y
+	// element.client.js no los protege.
+	uf_campo = mview.has(@@(E, "&fields"), "sys_user_fields")
+	uf_hay = @false
+	uf_actual = ""
+	uf_editable = @false
+	if uf_campo
+	{
+		uf_hay = dbr.userfields.has(@("&database"), @elem_name)
+		uf_actual = dbr.userfields.json_text(doc, "sys_user_fields")
+		if not(@nuevo) && uf_actual == "" { uf_actual = "{}" }
+		uf_editable = @puede_guardar && mview.when_ok(E, op_guardar, doc)
+	}
 
 	// Título: form.title.new / form.title.edit; {campo} se sustituye con el valor del documento
 	titulo = mview.opt(V, "title", field.dstr(E, "title", @elem_name))
@@ -167,6 +186,15 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 							}
 							#!
 						}
+						if uf_hay
+						{
+							#$
+							li(class="nav-item" role="presentation")
+							{
+								button(class="nav-link" type="button" role="tab" id="tab_uf" "data-bs-toggle"="tab" "data-bs-target"="#mv_tab_uf"){$"Adicionales"}
+							}
+							#!
+						}
 						#$
 					}
 					div(class="tab-content pt-2")
@@ -182,11 +210,28 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 							}
 							#!
 						}
+						if uf_hay
+						{
+							#$
+							div(class="tab-pane fade" id="mv_tab_uf" role="tabpanel")
+							{
+								#!
+								@dbr_userfields_title = ""
+								do dbr.userfields.section(@("&database"), @elem_name, uf_actual, uf_editable)
+								#$
+							}
+							#!
+						}
 						#$
 					}
 					#!
 				}
 				if mview.has(F, "sections") { do mview.sections(@@(F, "&sections"), doc, @nuevo, E, regular, @base_path + "/" + entidad) }
+				// Sin pestañas; o con una configuración inválida, que solo pinta el aviso a quien puede corregirla
+				if uf_campo && not(uf_hay && mview.has(F, "tabs"))
+				{
+					do dbr.userfields.section(@("&database"), @elem_name, uf_actual, uf_editable)
+				}
 				if @mv_kind == "document" && mview.has(F, "lines")
 				{
 					ref ln = @@(F, "&lines")

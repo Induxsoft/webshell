@@ -667,6 +667,24 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		return 1
 	}
 
+	// ¿El estado del documento admite la operación? (su when; en un documento nuevo o sin when, sí)
+	mview.when_ok::&E, op, &doc
+	{
+		if @nuevo || not(mview.has(@@(E, "&operations"), op)) { return @true }
+		ref o = @@(E, "&operations/" + op)
+		if not(mview.has(o, "when")) { return @true }
+		v = mview.value(doc, field.dstr(o, "when/field", ""))
+		if v == "" { return parse.bool(field.dstr(o, "when/nullok", "0")) }
+		ref en = @@(o, "&when/in")
+		for i = 0; i < list.count(en)
+		{
+			if list.type(en, i) == 1 { x = list.str(en, i) }
+			else { x = str(list.num(en, i)) }
+			if x == v { return @true }
+		}
+		return @false
+	}
+
 	// ¿Se pinta este botón? when: estados (del campo de status) en que se ve; new: solo en un documento nuevo; saved: solo
 	// en uno guardado; op: la operación del DDM debe existir y el usuario debe tener su acción.
 	mview.__boton_ve::&o, op, &E
