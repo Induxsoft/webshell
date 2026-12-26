@@ -1081,6 +1081,8 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 							if dd <= 0 { dd = 2 }
 							if decs == "" && field.dstr(f, "type", "") == "decimal" && tipo != "Lookup" { decs = str(dd) }
 							if decs == "none" { decs = "" }
+							// "config": los decimales de la configuración también en una columna que no es decimal del elemento (extra)
+							if decs == "config" { decs = str(dd) }
 							// button: el botón «…» de la celda (abre el buscador o la ventana del módulo; el módulo lo quita si no se edita)
 							boton = ifstr(mview.flag(c, "button", @false), "true", "")
 							#$

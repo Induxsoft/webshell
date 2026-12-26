@@ -763,7 +763,7 @@
         },
         "decs": {
           "type": "string",
-          "description": "Decimals of a number column. Without it, a decimal field takes the configured decimals (_listas/decimales, 2 if the controller does not send them); \"none\" leaves it unformatted (a quantity)."
+          "description": "Decimals of a number column. Without it, a decimal field takes the configured decimals (_listas/decimales, 2 if the controller does not send them); \"none\" leaves it unformatted (a quantity); \"config\" uses the configured decimals in a column that is not a decimal field of the element (extra)."
         },
         "button": {
           "type": "boolean",
