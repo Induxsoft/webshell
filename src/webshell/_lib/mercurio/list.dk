@@ -19,6 +19,13 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 	ref errs = mview.validate(V, E, "list")
 	ref L = ifnull(@@(V, "&list"), record.create())
 	titulo = mview.opt(V, "title", field.dstr(E, "title", @elem_name))
+	// {campo} o {objeto.campo} del título: el valor en la respuesta de la lista (adecuaciones de un presupuesto)
+	ref tpz = split(titulo, "{")
+	for i = 1; i < list.count(tpz)
+	{
+		tcampo = list.str(split(list.str(tpz, i), "}"), 0)
+		titulo = replace(titulo, "{" + tcampo + "}", mview.value(@("&./"), tcampo))
+	}
 	do mview.title(titulo)
 	det = mview.det(V, E)
 	table_id = "tbl_" + entidad

@@ -742,6 +742,10 @@
         "readonly_edit": {
           "type": "boolean",
           "description": "Lookup: locked when editing a saved record (it is chosen only when adding)."
+        },
+        "when": {
+          "type": "string",
+          "description": "Path of the document: the field is shown only if it comes with a value (packages that may not be installed)."
         }
       }
     },

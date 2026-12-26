@@ -481,7 +481,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			ref sec = list.obj(secs, s)
 			cs = ctx + "[" + str(s) + "]"
 			do mview.__known(sec, cs, "caption,fields,collection,class", errs)
-			if mview.has(sec, "fields") { do mview.__fields(@@(sec, "&fields"), cs + ".fields", E, errs, "field,caption,col,rows,placeholder,break,control,main,zero,lookup,columns,colcaptions,hint,list,value,text,options,default,empty,empty_text,box_title,readonly_edit") }
+			if mview.has(sec, "fields") { do mview.__fields(@@(sec, "&fields"), cs + ".fields", E, errs, "field,when,caption,col,rows,placeholder,break,control,main,zero,lookup,columns,colcaptions,hint,list,value,text,options,default,empty,empty_text,box_title,readonly_edit") }
 			if mview.has(sec, "collection") { do mview.__coll(@@(sec, "&collection"), cs + ".collection", E, errs) }
 		}
 		return 1
@@ -757,6 +757,12 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		max = ""
 		if tipo == "string" && field.dnum(f, "size", 0) > 0 { max = str(field.dnum(f, "size", 0)) }
 		nota = mview.opt(c, "placeholder", "")
+		// when: el campo sale solo si el documento trae esa ruta (terminal y cajas del agente, solo con el paquete pos)
+		w = mview.opt(c, "when", "")
+		if w != ""
+		{
+			if isnull(mview.obj(doc, w)) && isanyword(mview.value(doc, w), ",0,false") { return 0 }
+		}
 		if control == "hidden"
 		{
 			#$ input(type="hidden" name="#<n>" id="#<id>" value="#<mview.value(doc,n)>")
