@@ -1126,6 +1126,10 @@
               "type": "string",
               "description": "Caption shown before the status text (\"Administrativo: Abierto\")."
             },
+            "hide_new": {
+              "type": "boolean",
+              "description": "true: the status chips are not shown on a new document (compras today)."
+            },
             "badges": {
               "type": "array",
               "description": "Other status fields shown as chips under the main status (saved documents only).",

@@ -199,10 +199,12 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 					etq = field.dstr(F, "status/labels/" + sv, sv)
 					scap = field.dstr(F, "status/caption", "")
 					stit = ifstr(scap != "", "Estado " + tolower(scap), "Estado")
+					// status.hide_new: en un documento nuevo no se ven los estados (compras de hoy)
+					ocultar_edo = @nuevo && parse.bool(field.dstr(F, "status/hide_new", "false"))
 					// Insignias con borde y texto del tema (en Bootstrap 5.0, .badge sin color de fondo pinta el texto en blanco)
 					#$
 					style{$".mv-chip { display:inline-block; border:1px solid rgba(128,128,128,.45); border-radius:.25rem; padding:.05rem .4rem; font-size:.78rem; line-height:1.4; color:inherit; background:transparent; white-space:nowrap; }"}
-					div(class="d-flex flex-wrap gap-1 mt-1 mv-estados")
+					div(class="#<ifstr(ocultar_edo,'d-none','d-flex')> flex-wrap gap-1 mt-1 mv-estados")
 					{
 						#!
 						if scap != ""
