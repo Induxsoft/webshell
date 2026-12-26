@@ -10,6 +10,26 @@
 */
 module "V12 Mercurio, enlace con las vistas comunes:"
 {
+	// Pide el privilegio como los model.dk de hoy y, si se niega, lo anota en sys_action_log (dbr.apps.action.log, como el
+	// exception de un model.dk de hoy: «CC20 denegado») antes de devolver el error 598.
+	mview.__grant_log::a
+	{
+		if isset("@@_action_context")
+		{
+			if field.dstr(@@_action_context, "action", "") != a { do dbr.apps.action.create_context(a) }
+		}
+		else { do dbr.apps.action.create_context(a) }
+		do dbr.apps.action.grant(a)
+		return 1
+		exception
+		{
+			code = last_error_code()
+			msg = last_error()
+			do dbr.apps.action.log()
+			do rise_error(code, msg)
+		}
+	}
+
 	// El motor no pide privilegio para el documento en blanco (GET ./_new/); hoy los model.dk piden el de read
 	// (dbr.apps.action.grant, error 598), así que se pide aquí la acción de la operación read del elemento.
 	mview.blank::&db, &params
@@ -21,7 +41,7 @@ module "V12 Mercurio, enlace con las vistas comunes:"
 			if field.exist(ops, "read")
 			{
 				a = field.dstr(@@(ops, "&read"), "action", "")
-				if a != "" { do dbr.apps.action.grant(a) }
+				if a != "" { do mview.__grant_log(a) }
 			}
 		}
 		return elem.crudl.blank(db, params)
