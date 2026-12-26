@@ -134,25 +134,192 @@ module "V12 Mercurio, catálogo con las vistas comunes:"
 		return elem.crudl.respuesta(todo)
 	}
 
+	// Valor de un parámetro de la petición como texto
+	mview.__pv::&params, n
+	{
+		if not(field.exist(params, n)) { return "" }
+		if field.typeof(params, n) == 2 { return str(@@(params, "#" + n)) }
+		if field.typeof(params, n) != 1 { return "" }
+		return trim(@@(params, "$" + n))
+	}
+
+	// Campos de la búsqueda (list.search, a|b|c) para el texto s: un campo numérico del elemento solo entra si s es un
+	// número. El motor descarta todo el __like si uno de sus campos es entero y el texto no lo es (dkl-ddm_qa T030 #60):
+	// la lista de versiones no buscaba por año ni, con el año en la búsqueda, por lo demás.
+	mview.__search_fields::lista, s
+	{
+		ref st = elem.element(elem.model(@elem_cfg), @elem_name)
+		es_num = s != "" && length(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(s, "0", ""), "1", ""), "2", ""), "3", ""), "4", ""), "5", ""), "6", ""), "7", ""), "8", ""), "9", ""), ".", ""), "-", "")) == 0
+		ref ps = split(lista, "|")
+		out = ""
+		for i = 0; i < list.count(ps)
+		{
+			c = trim(list.str(ps, i))
+			t = ""
+			if c != "" && not(contains(c, ".")) { t = field.dstr(st, "fields/" + c + "/type", "") }
+			if c != "" && (es_num || not(isanyword(t, "int,decimal,double,float,money")))
+			{
+				out = out + ifstr(out != "", "|", "") + c
+			}
+		}
+		return out
+	}
+
+	// Filtros de vista.json con nombre propio (filters[].name, el de la lista de hoy: cliente, ilinea…) y field: el valor
+	// pasa al motor como f.<field><op>. Sin valor, con el de «todos» (all_value) o, en un buscador, 0 o -1: no filtra.
+	// Pantalla hija (parent): la lista siempre va filtrada por el padre (sin él, por -1: vacía, como hoy).
+	mview.__catalog_filters::&V, &params
+	{
+		if field.exist(V, "parent")
+		{
+			pv = mview.__pv(params, field.dstr(V, "parent/param", "parent"))
+			if val(pv) <= 0 { pv = "-1" }
+			params<"f." + field.dstr(V, "parent/field", "") + ".sys_pk">: pv
+		}
+		ref fl = ifnull(@@(V, "&list/filters"), list.create())
+		for i = 0; i < list.count(fl)
+		{
+			ref x = list.obj(fl, i)
+			n = field.dstr(x, "name", "")
+			f = field.dstr(x, "field", "")
+			if n != "" && f != "" && findstr(n, "f.") != 0
+			{
+				v = mview.__pv(params, n)
+				filtra = v != "" && v != field.dstr(x, "all_value", "")
+				if field.exist(x, "lookup") { filtra = filtra && v != "0" && v != "-1" }
+				if filtra { params<"f." + f + field.dstr(x, "op", "")>: v }
+			}
+		}
+		return 1
+	}
+
+	// Tabla de una referencia del elemento (producto.linea → linea), o ""
+	mview.__ref_entity::ruta
+	{
+		ref o = elem.element(elem.model(@elem_cfg), @elem_name)
+		ref ps = split(ruta, ".")
+		for i = 0; i < list.count(ps)
+		{
+			if not(field.exist(o, "refs/" + list.str(ps, i))) { return "" }
+			ref o = @@(o, "&refs/" + list.str(ps, i))
+		}
+		return field.dstr(o, "entity", "")
+	}
+
+	// Lo que la lista común necesita para pintar esos filtros: las opciones de un select que sale de una tabla
+	// (_opts_<nombre>: lookup.source o la regla options de list.rules que lo encadena con otro filtro) y el registro
+	// elegido en un buscador (_sel_<nombre>)
+	mview.__catalog_extras::&db, &V, &params, &res
+	{
+		if isnull(res) { return 0 }
+		ref fl = ifnull(@@(V, "&list/filters"), list.create())
+		ref rl = ifnull(@@(V, "&list/rules"), list.create())
+		@elem_cfg<"db*">: db
+		for i = 0; i < list.count(fl)
+		{
+			ref x = list.obj(fl, i)
+			n = field.dstr(x, "name", "")
+			// select sin lookup, sin list ni options, sobre una referencia (field = <ref>.sys_pk): las opciones son los
+			// renglones de la tabla de la referencia (sys_pk y text), como los select de hoy (SELECT sys_pk, descripcion FROM linea)
+			if not(field.exist(x, "lookup")) && n != "" && field.dstr(x, "control", "") == "select" && not(field.exist(x, "list")) && not(field.exist(x, "options"))
+			{
+				fp = field.dstr(x, "field", "")
+				t = ""
+				if findstr(fp, ".sys_pk") > 0 { t = mview.__ref_entity(substring(fp, 0, length(fp) - 7)) }
+				tx = field.dstr(x, "text", "descripcion")
+				if t != "" && not(containschar(t + tx, " `;'\"(),.")) { res<"_opts_" + replace(n, ".", "_") + "*">: dbr.list(db, "SELECT sys_pk, `" + tx + "` FROM `" + t + "`", @null) }
+			}
+			if field.exist(x, "lookup") && n != ""
+			{
+				src = field.dstr(x, "lookup/source", "")
+				k = replace(n, ".", "_")
+				v = mview.__pv(params, n)
+				if field.dstr(x, "control", "") == "select"
+				{
+					new p {}
+					p<"size">: 500
+					ref filtro = list.create()
+					corre = src != ""
+					for j = 0; j < list.count(rl)
+					{
+						ref r = list.obj(rl, j)
+						if field.dstr(r, "field", "") == n && field.exist(r, "options")
+						{
+							src = field.dstr(r, "options/source", src)
+							pv = mview.__pv(params, field.dstr(r, "from", ""))
+							corre = pv != "" && pv != "0" && pv != "-1"
+							new fx
+							{
+								@"field": field.dstr(r, "options/filter", "")
+								@"op": "="
+								@"value": pv
+							}
+							do list.add(filtro, fx)
+						}
+					}
+					p<"filter*">: filtro
+					ref ops = list.create()
+					if corre
+					{
+						ref rr = elem.run(@elem_cfg, src, "list", p, @null)
+						if @@(rr, "#ok") == 1 { ref ops = @@(rr, "&data/items") }
+					}
+					res<"_opts_" + k + "*">: ops
+				}
+				else
+				{
+					if v != "" && v != "0" && v != "-1" && src != ""
+					{
+						new fx
+						{
+							@"field": field.dstr(x, "lookup/key", "sys_pk")
+							@"op": "="
+							@"value": v
+						}
+						new p {}
+						p<"size">: 1
+						p<"filter*">: list.create()
+						do list.add(@@(p, "&filter"), fx)
+						ref rr = elem.run(@elem_cfg, src, "list", p, @null)
+						if @@(rr, "#ok") == 1
+						{
+							if list.count(@@(rr, "&data/items")) > 0 { res<"_sel_" + k + "*">: list.obj(@@(rr, "&data/items"), 0) }
+						}
+					}
+				}
+			}
+		}
+		return 1
+	}
+
 	// La lista en pantalla: tantos renglones como hoy (dbr.vars.max_rows_list) y ?s= como la búsqueda de vista.json
 	mview.catalog_list::&db, &params
 	{
 		if elem.crudl.es_html() && trim(field.dstr(params, "_view", "")) == ""
 		{
-			s = trim(field.dstr(params, "s", ""))
+			ref V = record.create()
 			ruta = @base_path + "/" + @@(params, "$_entities_type") + "/vista.json"
-			if s != "" && file.exists(ruta)
+			if file.exists(ruta) { ref V = from.json(file.rtext(ruta)) }
+			// el texto de búsqueda llega en s o, si vista.json lo nombra (search_param, sin «f.»), con el nombre de hoy
+			sn = field.dstr(V, "list/search_param", "")
+			if sn == "" || findstr(sn, "f.") == 0 { sn = "s" }
+			s = trim(field.dstr(params, sn, ""))
+			if s != ""
 			{
-				ref V = from.json(file.rtext(ruta))
-				campo = "f." + field.dstr(V, "list/search", "") + "__like"
+				campo = "f." + mview.__search_fields(field.dstr(V, "list/search", ""), s) + "__like"
 				if campo != "f.__like" && not(field.exist(params, campo)) { params<campo>: s }
 			}
+			do mview.__catalog_filters(V, params)
+			ref res = @null
 			if not(field.exist(params, "size")) && not(field.exist(params, "page"))
 			{
 				tope = dbr.vars.max_rows_list(db)
-				if tope > 500 { return mview.__long_list(db, params, tope) }
-				params<"size">: str(tope)
+				if tope > 500 { ref res = mview.__long_list(db, params, tope) }
+				else { params<"size">: str(tope) }
 			}
+			if isnull(res) { ref res = elem.crudl.list(db, params) }
+			do mview.__catalog_extras(db, V, params, res)
+			return res
 		}
 		return elem.crudl.list(db, params)
 	}

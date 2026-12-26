@@ -36,6 +36,30 @@
     },
     "report": {
       "$ref": "#/$defs/report"
+    },
+    "parent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "field"
+      ],
+      "properties": {
+        "param": {
+          "type": "string",
+          "default": "parent",
+          "description": "Parameter of the URL with the sys_pk of the parent."
+        },
+        "field": {
+          "type": "string",
+          "description": "Reference of the element to the parent (e.g. cliente)."
+        },
+        "text": {
+          "type": "string",
+          "default": "nombre",
+          "description": "Column of the parent shown as subtitle."
+        }
+      },
+      "description": "Child screen (e.g. the users of a client, ?parent=<sys_pk>): the list is always filtered by the parent, the parameter is kept in exit, Agregar, Editar, the actions and the save, a new record gets the reference to the parent, and the name of the parent is the subtitle."
     }
   },
   "$defs": {
@@ -164,6 +188,14 @@
         },
         "textalign": {
           "type": "string"
+        },
+        "datetime": {
+          "enum": [
+            "minute",
+            "second",
+            "date"
+          ],
+          "description": "Date and time shown as the list of today (minute: 2026-12-25 17:46), not ISO."
         }
       }
     },
@@ -173,7 +205,8 @@
       "required": [],
       "properties": {
         "field": {
-          "$ref": "#/$defs/fieldPath"
+          "$ref": "#/$defs/fieldPath",
+          "description": "Field of the element filtered. With name, the list common view (catalog.dkh) passes the value of name as f.<field><op>."
         },
         "op": {
           "enum": [
@@ -242,6 +275,56 @@
         },
         "id": {
           "type": "string"
+        },
+        "lookup": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "source": {
+              "type": "string",
+              "description": "Lookup element of the DDM (?_view=buscar-<source>), as in a form field."
+            },
+            "key": {
+              "type": "string",
+              "default": "sys_pk",
+              "description": "Field of the chosen record sent in name."
+            },
+            "search": {
+              "type": "string",
+              "default": "codigo"
+            },
+            "text": {
+              "type": "string",
+              "default": "nombre"
+            }
+          },
+          "description": "The filter is a lookup (input-key) over this source, the same shape as the lookup of a form field; with control select, a select whose options are the rows of the source (catalog.dkh sends them; a rule options of list.rules chains it to another filter)."
+        },
+        "control": {
+          "enum": [
+            "select"
+          ],
+          "description": "select: with lookup, a select filled from the source instead of a lookup."
+        },
+        "columns": {
+          "type": "string",
+          "description": "Lookup: columns of the search box."
+        },
+        "colcaptions": {
+          "type": "string",
+          "description": "Lookup: captions of those columns."
+        },
+        "box_title": {
+          "type": "string",
+          "description": "Lookup: title of the search box (default: caption)."
+        },
+        "box_placeholder": {
+          "type": "string",
+          "default": "Buscar datos..."
+        },
+        "value_from": {
+          "type": "string",
+          "description": "Lookup: key of the response with the chosen record (default: _sel_<name>, sent by catalog.dkh)."
         }
       }
     },
@@ -478,6 +561,25 @@
         "actions": {
           "type": "boolean",
           "description": "false: no actions nor reports of the DET in the bar (a list that borrows another screen's element)."
+        },
+        "more_actions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "More DET ids whose actions follow those of the element in the bar (main may name them)."
+        },
+        "element_actions": {
+          "type": "boolean",
+          "default": false,
+          "description": "Agregar, Editar and Eliminar from the operations of the element even if its table has a DET (a DET without actions)."
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/rule"
+          },
+          "description": "Rules of the list filters. Only {field, from, options}: the options of the select filter field come from options.source filtered by the value of the filter from (both are filter names); without a value of from, it has no options. catalog.dkh runs them on the server."
         }
       }
     },
@@ -542,6 +644,10 @@
             },
             "search": {
               "type": "string"
+            },
+            "input": {
+              "type": "string",
+              "description": "Field typed in the box (data-search). Default: key."
             }
           }
         },
@@ -593,6 +699,14 @@
         },
         "empty_text": {
           "type": "string"
+        },
+        "box_title": {
+          "type": "string",
+          "description": "Lookup: title of the search box (default: caption)."
+        },
+        "readonly_edit": {
+          "type": "boolean",
+          "description": "Lookup: locked when editing a saved record (it is chosen only when adding)."
         }
       }
     },

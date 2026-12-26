@@ -318,6 +318,65 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		return to.json(out)
 	}
 
+	// ---------------------------------------------------------------- pantalla hija (vista.json → parent)
+	// Una pantalla hija (usuarios o secretos de un cliente: ?parent=<sys_pk>) se abre siempre filtrada por su padre: el
+	// parámetro se conserva en la salida, Agregar, Editar, las acciones y el guardado, y el nombre del padre va de
+	// subtítulo. vista.json: "parent": {"param": "parent", "field": "cliente", "text": "nombre"}.
+
+	// Valor de un parámetro de la petición como texto ("" si no viene)
+	mview.param::nombre
+	{
+		ref P = @("&parameters")
+		if isnull(P) { return "" }
+		if not(field.exist(P, nombre)) { return "" }
+		if field.typeof(P, nombre) == 2 { return str(@@(P, "#" + nombre)) }
+		if field.typeof(P, nombre) != 1 { return "" }
+		return trim(@@(P, "$" + nombre))
+	}
+
+	// «parent=5» (lo que se conserva en las direcciones) o "" si la pantalla no es hija o no trae el parámetro
+	mview.parent_qs::&V
+	{
+		if not(mview.has(V, "parent")) { return "" }
+		pn = field.dstr(V, "parent/param", "parent")
+		v = mview.param(pn)
+		if v == "" { return "" }
+		return pn + "=" + v
+	}
+
+	// La dirección con el parámetro del padre (las de javascript: y las externas, sin tocar)
+	mview.keep::url, qs
+	{
+		if qs == "" || url == "" { return url }
+		if findstr(url, "javascript:") == 0 || findstr(url, "http") == 0 { return url }
+		if contains(url, qs) { return url }
+		if contains(url, "?") { return url + "&" + qs }
+		return url + "?" + qs
+	}
+
+	// Renglón del padre (la tabla de la referencia parent.field del elemento) o null
+	mview.parent_row::&V, &E
+	{
+		if not(mview.has(V, "parent")) { return @null }
+		v = val(mview.param(field.dstr(V, "parent/param", "parent")))
+		if v <= 0 { return @null }
+		rf = field.dstr(V, "parent/field", "")
+		t = field.dstr(E, "refs/" + rf + "/entity", "")
+		if t == "" || containschar(t, " `;'\"()") { return @null }
+		new p {}
+		p<"id">: v
+		ref r = dbr.rec(@("&database"), "SELECT * FROM `" + t + "` WHERE sys_pk = @id", p)
+		return r
+	}
+
+	// Subtítulo con el nombre del padre (parent.text, por omisión nombre)
+	mview.parent_title::&V, &E
+	{
+		ref r = mview.parent_row(V, E)
+		if isnull(r) { return "" }
+		return field.dstr(r, field.dstr(V, "parent/text", "nombre"), "")
+	}
+
 	// ---------------------------------------------------------------- vista.json
 
 	// Lee <paquete>/<entidad>/vista.json. Si no se puede, devuelve {"__errors": [...]} con el motivo.
@@ -405,7 +464,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			ref sec = list.obj(secs, s)
 			cs = ctx + "[" + str(s) + "]"
 			do mview.__known(sec, cs, "caption,fields,collection,class", errs)
-			if mview.has(sec, "fields") { do mview.__fields(@@(sec, "&fields"), cs + ".fields", E, errs, "field,caption,col,rows,placeholder,break,control,main,zero,lookup,columns,colcaptions,hint,list,value,text,options,default,empty,empty_text") }
+			if mview.has(sec, "fields") { do mview.__fields(@@(sec, "&fields"), cs + ".fields", E, errs, "field,caption,col,rows,placeholder,break,control,main,zero,lookup,columns,colcaptions,hint,list,value,text,options,default,empty,empty_text,box_title,readonly_edit") }
 			if mview.has(sec, "collection") { do mview.__coll(@@(sec, "&collection"), cs + ".collection", E, errs) }
 		}
 		return 1
@@ -475,7 +534,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 	{
 		ref errs = @@(V, "&__errors")
 		if list.count(errs) > 0 { return errs }
-		do mview.__known(V, "vista.json", "element,title,item_type,list,form,document,report,operations", errs)
+		do mview.__known(V, "vista.json", "element,title,item_type,list,form,document,report,operations,parent", errs)
 		en = mview.opt(V, "element", @elem_name)
 		if en != @elem_name { do mview.__err(errs, "vista.json.element", "'" + en + "' does not match the bound element '" + @elem_name + "'") }
 		if not(mview.has(V, kind)) { return mview.__err(errs, "vista.json", "missing '" + kind + "' section") }
@@ -483,9 +542,9 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		ctx = "vista.json." + kind
 		if kind == "list"
 		{
-			do mview.__known(k, ctx, "columns,buttons,search,search_placeholder,filters,group_by,group_panel,column_chooser,main,exclude,exit,hidden,footer,print_title,container,cards,design_key,source,period,filters_menu,form_id,lookup_filter,clear_filters,search_param,csv,limit_warning,table,table_id,scripts,script,actions", errs)
+			do mview.__known(k, ctx, "columns,buttons,search,search_placeholder,filters,group_by,group_panel,column_chooser,main,exclude,exit,hidden,footer,print_title,container,cards,design_key,source,period,filters_menu,form_id,lookup_filter,clear_filters,search_param,csv,limit_warning,table,table_id,scripts,script,actions,more_actions,element_actions,rules,filters_apply", errs)
 			if not(mview.has(k, "columns")) { do mview.__err(errs, ctx, "missing 'columns'") }
-			else { do mview.__fields(@@(k, "&columns"), ctx + ".columns", E, errs, "field,caption,width,minwidth,align,format,thousandssep,decs,summary,pill,const,fixed,hidden,extra,summary_label,decs_param,groupable,when,template,chooser,textalign") }
+			else { do mview.__fields(@@(k, "&columns"), ctx + ".columns", E, errs, "field,caption,width,minwidth,align,format,thousandssep,decs,summary,pill,const,fixed,hidden,extra,summary_label,decs_param,groupable,when,template,chooser,textalign,datetime") }
 			if mview.has(k, "buttons")
 			{
 				ref bl = @@(k, "&buttons")
@@ -751,6 +810,8 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			}
 			clave = field.dstr(c, "lookup/key", "codigo")
 			texto = field.dstr(c, "lookup/text", "nombre")
+			// input: lo que se teclea en la caja (data-search); por omisión la clave (usuarios externos: el nombre, no el uuid)
+			tecleo = field.dstr(c, "lookup/input", clave)
 			fuente = "../?_view=buscar-" + field.dstr(c, "lookup/source", "") + "&f." + field.dstr(c, "lookup/search", clave + "|" + texto) + "__like=@search"
 			ref actual = record.create()
 			ref hallado = mview.obj(doc, rn)
@@ -760,7 +821,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			div(class="#<col>")
 			{
 				label(class="#<cls_lbl>"){$"#<cap>:"}
-				"input-key"(name="#<rn>.#<clave>" id="#<ikid>" "data-key"="#<clave>" "data-search"="#<clave>" "data-text"="#<texto>" "data-source"="#<fuente>" "data-value"="#<to.json(actual)>" autoselect="exact" columns="#<mview.opt(c,'columns',clave+','+texto)>" colcaptions="#<mview.opt(c,'colcaptions','Código,Nombre')>" "box-title-text"="#<cap>" "box-nodata-text"="Sin resultados" "empty-search"="true" "control-styles"="#<ifstr(regular,'',@MV_IK_SM)>"){$""}
+				"input-key"(name="#<rn>.#<clave>" id="#<ikid>" "data-key"="#<clave>" "data-search"="#<tecleo>" "data-text"="#<texto>" "data-source"="#<fuente>" "data-value"="#<to.json(actual)>" autoselect="exact" columns="#<mview.opt(c,'columns',clave+','+texto)>" colcaptions="#<mview.opt(c,'colcaptions','Código,Nombre')>" "box-title-text"="#<mview.opt(c,'box_title',cap)>" "#<ifstr(mview.flag(c,'readonly_edit',@false) && not(nuevo),'disabled','')>"="true" "box-nodata-text"="Sin resultados" "empty-search"="true" "control-styles"="#<ifstr(regular,'',@MV_IK_SM)>"){$""}
 			}
 			#!
 			return 1

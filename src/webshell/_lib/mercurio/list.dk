@@ -51,6 +51,7 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 			do field.remove(d, "field")
 			do field.remove(d, "when")
 			do field.remove(d, "extra")
+			do field.remove(d, "datetime")
 			if field.exist(d, "summary_label")
 			{
 				d<"summary-label">: @@(d, "$summary_label")
@@ -82,6 +83,37 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 
 	// source: la llave de la respuesta con los renglones (la lista de hoy los manda en «data»)
 	ref items = ifnull(@("&./" + mview.opt(L, "source", "items")), list.create())
+	// datetime de una columna: fecha y hora como la lista de hoy (minute: 2026-12-25 17:46, second, date), no ISO
+	for i = 0; i < list.count(lc)
+	{
+		ref c = list.obj(lc, i)
+		dtf = mview.opt(c, "datetime", "")
+		if dtf != ""
+		{
+			largo = 16
+			if dtf == "second" { largo = 19 }
+			if dtf == "date" { largo = 10 }
+			ref ruta = split(mview.opt(c, "field", ""), ".")
+			for j = 0; j < list.count(items)
+			{
+				ref o = list.obj(items, j)
+				for k = 0; k < list.count(ruta) - 1
+				{
+					if not(isnull(o)) { ref o = @@(o, "&" + list.str(ruta, k)) }
+				}
+				hoja = list.str(ruta, list.count(ruta) - 1)
+				if not(isnull(o))
+				{
+					if field.typeof(o, hoja) == 1
+					{
+						tv = replace(@@(o, "$" + hoja), "T", " ")
+						if length(tv) > largo { tv = substring(tv, 0, largo) }
+						o<hoja>: tv
+					}
+				}
+			}
+		}
+	}
 	// EdiTable pinta las celdas como HTML (uie.dbeditable no pasa html-encode): un código como <AEI> saldría vacío. Se
 	// cambian < y > por sus entidades, como la consulta de categorías de siempre; & no, para no escapar dos veces lo que
 	// ya venga con entidades.
@@ -124,6 +156,9 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 	// actions: false → sin acciones ni informes del DET (la lista toma el elemento de otra pantalla: ventas por salir)
 	sin_acciones = not(mview.flag(L, "actions", @true))
 	if sin_acciones { det = "-" }
+	// element_actions: Agregar, Editar y Eliminar de las operaciones del elemento aunque la tabla tenga DET (su DET no
+	// trae acciones: usuarios y secretos de un cliente)
+	if mview.flag(L, "element_actions", @false) && not(sin_acciones) { det = "" }
 	if det == "" { ref acciones = mview.op_actions(E, mview.csv(L, "exclude")) }
 	else
 	{
@@ -133,6 +168,29 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 			ref informes = mview.actions(det, "report", 0, "")
 		}
 	}
+	// more_actions: acciones de otros DET después de las del elemento (clientes finales: Ubicaciones, ZB10 de DET0CB)
+	ref mas = ifnull(@@(L, "&more_actions"), list.create())
+	if not(sin_acciones)
+	{
+		for i = 0; i < list.count(mas)
+		{
+			ref ma = mview.actions(list.str(mas, i), "action", 0, mview.csv(L, "exclude"))
+			for j = 0; j < list.count(ma) { do list.add(acciones, list.obj(ma, j)) }
+		}
+	}
+	// Pantalla hija (vista.json parent): el parámetro del padre se conserva en las acciones
+	@mv_keep = mview.parent_qs(V)
+	@mv_keep_n = field.dstr(V, "parent/param", "parent")
+	@mv_keep_v = mview.param(@mv_keep_n)
+	if @mv_keep != ""
+	{
+		for i = 0; i < list.count(acciones)
+		{
+			ref ac = list.obj(acciones, i)
+			ac<"href">: mview.keep(field.dstr(ac, "href", ""), @mv_keep)
+		}
+	}
+	subtitulo = mview.parent_title(V, E)
 
 	// Botones propios de la entidad (list.buttons): antes de las acciones, en el orden de vista.json
 	ref @mv_list_buttons = ifnull(@@(L, "&buttons"), list.create())
@@ -158,7 +216,7 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 				}
 				else
 				{
-					#$ li{ a(class="#<@MV_BTN>" title="#<btit>" href="#<mview.opt(o,'href','./')>"){$"#<cap>"} }
+					#$ li{ a(class="#<@MV_BTN>" title="#<btit>" href="#<mview.keep(mview.opt(o,'href','./'),@mv_keep)>"){$"#<cap>"} }
 					#!
 				}
 			}
@@ -194,6 +252,7 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 	// «filters_menu»; si no, la barra de filtros de siempre.
 	ref @mv_L = L
 	@mv_form = mview.opt(L, "form_id", "form-filter")
+	@mv_apply = mview.flag(L, "filters_apply", @false)
 	mview.__pval::nombre, pred
 	{
 		ref P = @("&parameters")
@@ -214,10 +273,19 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 		tf = mview.opt(x, "text", "caption")
 		ref ops = ifnull(@@(x, "&options"), list.create())
 		if mview.has(x, "list") { ref ops = ifnull(@("&./" + mview.opt(x, "list", "")), list.create()) }
+		// opciones de una tabla: las manda catalog.dkh en _opts_<nombre> (lookup.source, o la regla options que la encadena)
+		if not(mview.has(x, "list")) && not(mview.has(x, "options")) && field.exist(@("&./"), "_opts_" + replace(nombre, ".", "_"))
+		{
+			ref ops = ifnull(@("&./_opts_" + replace(nombre, ".", "_")), list.create())
+			if not(mview.has(x, "value")) { vf = mview.opt(@@(x, "&lookup"), "key", "sys_pk") }
+			if not(mview.has(x, "text")) { tf = mview.opt(@@(x, "&lookup"), "text", "nombre") }
+		}
 		tit = mview.opt(x, "title", mview.opt(x, "caption", ""))
 		onch = "document.querySelector('#" + @mv_form + "').submit();"
+		// filters_apply: como las listas de hoy con «Modificar»: los select empiezan bloqueados y no envían al cambiar
+		if @mv_apply { onch = "" }
 		#$
-		select(class="induxsoft-form-select" name="#<nombre>" id="#<mview.opt(x,'id',replace(nombre,'.','_'))>" title="#<tit>" onchange="#<onch>")
+		select(class="induxsoft-form-select" name="#<nombre>" id="#<mview.opt(x,'id',replace(nombre,'.','_'))>" title="#<tit>" "#<ifstr(onch!='','onchange','')>"="#<onch>" "#<ifstr(@mv_apply,'disabled','')>"="")
 		{
 			#!
 			if not(mview.flag(x, "no_all", @false))
@@ -244,6 +312,48 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 		#!
 		return sel != mview.opt(x, "default", todos) && sel != todos
 	}
+	// Filtro con buscador (filters[] con lookup, la misma forma que un campo del formulario): oculto con el valor
+	// (sys_pk por omisión) e input-key; el registro elegido lo manda el controlador en _sel_<nombre> (catalog.dkh) o
+	// en value_from. Devuelve verdadero si filtra.
+	mview.__flookup::&x
+	{
+		nombre = mview.opt(x, "name", "")
+		if nombre == "" { nombre = "f." + mview.opt(x, "field", "") }
+		todos = mview.opt(x, "all_value", "")
+		v = mview.__pval(nombre, todos)
+		filtra = v != todos && v != "" && v != "0" && v != "-1"
+		ref lk = ifnull(@@(x, "&lookup"), record.create())
+		clave = mview.opt(lk, "key", "sys_pk")
+		busca = mview.opt(lk, "search", "codigo")
+		texto = mview.opt(lk, "text", "nombre")
+		fuente = "./?_view=buscar-" + mview.opt(lk, "source", "") + "&f." + busca + "|" + texto + "__like=@search"
+		ref dv = ifnull(@("&./_sel_" + replace(nombre, ".", "_")), record.create())
+		if mview.has(x, "value_from") { ref dv = ifnull(@("&./" + mview.opt(x, "value_from", "")), record.create()) }
+		if not(filtra) { ref dv = record.create() }
+		hid = replace(nombre, ".", "_")
+		tit = mview.opt(x, "title", mview.opt(x, "caption", ""))
+		#$
+		div(class="mv-fil-lookup" style="min-width:14rem")
+		{
+			input(type="hidden" name="#<nombre>" id="#<hid>" value="#<ifstr(filtra,v,todos)>"){}
+			"input-key"(id="ik_#<hid>" "data-key"="#<clave>" "data-search"="#<busca>" "data-text"="#<texto>" "data-source"="#<fuente>" "data-value"="#<to.json(dv)>" columns="#<mview.opt(x,'columns',busca+','+texto)>" colcaptions="#<mview.opt(x,'colcaptions','Código,Nombre')>" "box-title-text"="#<mview.opt(x,'box_title',tit)>" "box-placeholder-text"="#<mview.opt(x,'box_placeholder','Buscar datos...')>" "box-nodata-text"="No se encontraron datos" title="#<tit>" "empty-search"="true" "control-styles"="#<@MV_IK_SM>"){$""}
+		}
+		script{$'
+			document.addEventListener("DOMContentLoaded", () => {
+				const ik = document.getElementById("ik_#<hid>");
+				if (ik) ik.change_event = (data) => {
+					const v = (data && data["#<clave>"] != null && data["#<clave>"] !== "") ? String(data["#<clave>"]) : "#<todos>";
+					const h = document.getElementById("#<hid>");
+					if (h.value === v) return;
+					h.value = v;
+					document.getElementById("#<@mv_form>").submit();
+				};
+			});
+		'}
+		#!
+		return filtra
+	}
+
 	mview.__filtros_v12::
 	{
 		ref L = @mv_L
@@ -253,6 +363,11 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 		form(action="./" method="GET" id="#<@mv_form>" class="mb-1")
 		{
 			#!
+			if @mv_keep != ""
+			{
+				#$ input(type="hidden" name="#<@mv_keep_n>" value="#<@mv_keep_v>"){}
+				#!
+			}
 			if mview.has(L, "period")
 			{
 				ref pe = @@(L, "&period")
@@ -336,8 +451,17 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 					ref fil = ifnull(@@(L, "&filters"), list.create())
 					for i = 0; i < list.count(fil)
 					{
-						#$ div{ #! if mview.__fselect(list.obj(fil, i)) { nf = nf + 1 } } #$
-						#!
+						ref fx = list.obj(fil, i)
+						if mview.has(fx, "lookup") && mview.opt(fx, "control", "") != "select"
+						{
+							#$ div{ #! if mview.__flookup(fx) { nf = nf + 1 } } #$
+							#!
+						}
+						else
+						{
+							#$ div{ #! if mview.__fselect(fx) { nf = nf + 1 } } #$
+							#!
+						}
 					}
 					lk_ve = mview.has(L, "lookup_filter")
 					if lk_ve
@@ -369,6 +493,31 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 									h.value = v;
 									document.getElementById("#<@mv_form>").submit();
 								};
+							});
+						'}
+						#!
+					}
+					if @mv_apply
+					{
+						#$
+						button(class="btn btn-link border-primary rounded-0" type="button" id="btn_aplicar_filtros"){$"Modificar"}
+						button(class="btn btn-link border-primary rounded-0 d-none" type="reset" id="btn_reset_filters"){$"Cancelar"}
+						script{$'
+							document.addEventListener("DOMContentLoaded", () => {
+								const f = document.getElementById("#<@mv_form>"), b = document.getElementById("btn_aplicar_filtros"), c = document.getElementById("btn_reset_filters");
+								const sel = () => f.querySelectorAll("#mv_filtros select");
+								b.addEventListener("click", (ev) => {
+									if (b.type !== "button") return;
+									ev.preventDefault();
+									sel().forEach(s => s.disabled = false);
+									c.classList.remove("d-none"); b.classList.remove("btn-link", "border-primary"); b.classList.add("btn-primary");
+									b.textContent = "Aplicar"; setTimeout(() => { b.type = "submit"; }, 0);
+								});
+								c.addEventListener("click", () => {
+									sel().forEach(s => s.disabled = true);
+									c.classList.add("d-none"); b.classList.add("btn-link", "border-primary"); b.classList.remove("btn-primary");
+									b.textContent = "Modificar"; b.type = "button";
+								});
 							});
 						'}
 						#!
@@ -410,17 +559,63 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 				#$
 			}
 			style{$'.mv-btn-icono { display:inline-flex; align-items:center; justify-content:center; padding:.25rem .45rem; line-height:1; }'}
+			#!
+			// list.rules {field, from, options} con filters_apply: al cambiar el filtro from, las opciones del filtro field se vuelven a pedir
+			// (?_view=buscar-<source>&f.<filter>=<valor>), conservando la primera (todos) y lo elegido si sigue en la lista
+			if mview.has(L, "rules") && @mv_apply
+			{
+				#$
+				script{$'
+					document.addEventListener("DOMContentLoaded", () => {
+						const f = document.getElementById("#<@mv_form>"), reglas = #<to.json(@@(L,"&rules"))>;
+						const ctl = (n) => f.elements.namedItem(n);
+						reglas.filter(r => r.from && r.options).forEach(r => {
+							const de = ctl(r.from), a = ctl(r.field);
+							if (!de || !a || a.tagName !== "SELECT") return;
+							de.addEventListener("change", async () => {
+								const o = r.options, v = de.value, vf = o.value || "sys_pk", tf = o.text || "nombre";
+								const primera = a.options.length ? a.options[0].cloneNode(true) : null, antes = a.value;
+								let l = [];
+								if (v !== "" && v !== "0" && v !== "-1") {
+									try {
+										const rr = await fetch("./?_view=buscar-" + encodeURIComponent(o.source) + "&size=" + (o.size || 500) + "&f." + encodeURIComponent(o.filter) + "=" + encodeURIComponent(v), { credentials: "same-origin", headers: { Accept: "application/json" } });
+										l = await rr.json(); if (!Array.isArray(l)) l = [];
+									} catch (e) { l = []; }
+								}
+								const ops = l.map(x => new Option(x[tf] == null ? "" : String(x[tf]), x[vf]));
+								if (primera) ops.unshift(primera);
+								a.replaceChildren(...ops);
+								if (Array.from(a.options).some(op => op.value === antes)) a.value = antes;
+								a.dispatchEvent(new Event("change"));
+							});
+						});
+					});
+				'}
+				#!
+			}
+			#$
 		}
 		#!
 		return 1
 	}
-	filtros_v12 = mview.has(L, "period") || mview.flag(L, "filters_menu", @false)
+	filtros_v12 = mview.has(L, "period") || mview.flag(L, "filters_menu", @false) || mview.has(L, "lookup_filter")
+	// un filtro con buscador o con opciones de una tabla usa la barra de filtros de las listas de documentos
+	ref filv = ifnull(@@(L, "&filters"), list.create())
+	for i = 0; i < list.count(filv)
+	{
+		if mview.has(list.obj(filv, i), "lookup") { filtros_v12 = @true }
+	}
 
 	#$ div(class="#<mview.opt(L,'container','container')>" id="view")
 	{
 		section(id="top_area")
 		{
 			#! do uie.printV12FormBar(barra)
+			if subtitulo != ""
+			{
+				#$ div(class="ps-2 pe-2"){ h5(class="mv-subtitulo"){"#<subtitulo>"} }
+				#!
+			}
 			do mview.show_errors(errs)
 			do mview.error_box()
 			if filtros_v12 { do mview.__filtros_v12() }
@@ -430,6 +625,13 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 			#$
 			form(class="mb-1" action="./" method="GET" id="form-filter" "data-el-filter"="")
 			{
+				#!
+				if @mv_keep != ""
+				{
+					#$ input(type="hidden" name="#<@mv_keep_n>" value="#<@mv_keep_v>"){}
+					#!
+				}
+				#$
 				div(class="d-flex align-items-center gap-2 w-100")
 				{
 					#!
@@ -510,7 +712,7 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 		section(id="bottom_area")
 		{
 			script(src="#<@MV_JS>induxsoft.v12.documento.js#<@MV_VER>"){$""}
-			script{$'V12List.init({ table: "#<table_id>", cards: "#<mview.opt(L,"cards","")>", deleteAction: "#<mview.action(E,"delete")>" });'}
+			script{$'V12List.init({ table: "#<table_id>", cards: "#<mview.opt(L,"cards","")>", deleteAction: "#<mview.action(E,"delete")>", keep: "#<@mv_keep>" });'}
 			#!
 			// scripts y script: el código propio de la pantalla (ventas por salir: ventaxsalir.js y «procesar seleccionados»)
 			ref lscr = ifnull(@@(L, "&scripts"), list.create())

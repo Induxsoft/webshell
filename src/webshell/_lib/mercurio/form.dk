@@ -122,17 +122,36 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 	}
 	point pinta_botones to botones
 
+	// Pantalla hija (vista.json parent): el parámetro del padre se conserva en la salida, las acciones y el guardado
+	keep = mview.parent_qs(V)
+	subtitulo = mview.parent_title(V, E)
+	padre_campo = ""
+	padre_valor = ""
+	if keep != ""
+	{
+		padre_campo = field.dstr(V, "parent/field", "")
+		padre_valor = mview.param(field.dstr(V, "parent/param", "parent"))
+	}
 	new barra
 	{
 		@"title": titulo
 		@"buttons*": pinta_botones
-		@"urlexit": mview.opt(F, "exit", "./")
+		@"urlexit": mview.keep(mview.opt(F, "exit", "./"), keep)
 		@"jscurrentcontext": "V12Document.current"
 	}
 	if mview.flag(F, "actions", @false)
 	{
 		barra<"actions*">: mview.actions(det, "action", if(@nuevo, 1, 2), mview.action(E, "create") + "," + mview.action(E, "update") + "," + mview.action(E, "delete"))
 		barra<"reports*">: mview.actions(det, "report", if(@nuevo, 1, 2), "")
+		if keep != ""
+		{
+			ref bac = @@(barra, "&actions")
+			for i = 0; i < list.count(bac)
+			{
+				ref ac = list.obj(bac, i)
+				ac<"href">: mview.keep(field.dstr(ac, "href", ""), keep)
+			}
+		}
 	}
 	oculto = mview.csv(F, "hidden")
 	if oculto == "" { oculto = "copy,csv,print,send" }
@@ -145,6 +164,11 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 		section(id="top_area")
 		{
 			#! do uie.printV12FormBar(barra)
+			if subtitulo != ""
+			{
+				#$ div(class="ps-2 pe-2"){ h5(class="mv-subtitulo"){"#<subtitulo>"} }
+				#!
+			}
 			do mview.show_errors(errs)
 			#$
 		}
@@ -154,7 +178,8 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 			#$
 			form(id="mv_form" class="px-1 mv-#<@mv_kind>" action="./" method="POST" autocomplete="off" novalidate=""
 				"data-el-element"="#<@elem_name>" "data-el-id"="#<mview.value(doc,'sys_pk')>" "data-mv-after"="#<despues>"
-				"data-mv-requires"="#<mview.requires_json(E)>" "data-mv-decimales"="#<str(field.dnum(doc,'_listas/decimales',0))>")
+				"data-mv-requires"="#<mview.requires_json(E)>" "data-mv-decimales"="#<str(field.dnum(doc,'_listas/decimales',0))>"
+				"data-mv-keep"="#<keep>" "data-mv-parent-field"="#<padre_campo>" "data-mv-parent-value"="#<padre_valor>")
 			{
 				input(type="hidden" name="sys_recver" value="#<mview.value(doc,'sys_recver')>")
 				#!
