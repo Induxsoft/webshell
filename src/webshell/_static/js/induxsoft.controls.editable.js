@@ -11067,7 +11067,14 @@ class EditTable extends HTMLElement
             case 'down':
                 // Sin renglón al cual bajar (o subir) y sin AutoAddRow, Enter confirma la celda, como sin enter-mode
                 // (aplicar abonos de cxc y cxp; bandeja 20261225-2185)
-                if (!this._f5Activo && !this.AutoAddRow && !this._f8FilaVecina(td.closest('tr'), atras ? -1 : 1)) { this._f8Confirmar(); return true; }
+                if (!this._f5Activo && !this.AutoAddRow && !this._f8FilaVecina(td.closest('tr'), atras ? -1 : 1))
+                {
+                    const habia = !!this.EdiTable.GetInput();
+                    if (!this._f8Confirmar()) return true;
+                    // el selector se queda en la celda (como _f8OtraFila en la última fila)
+                    if (habia && !this.EdiTable.GetSelector() && td.isConnected) { this._f8SinSalida = true; try { this.CellFocus(td); } finally { this._f8SinSalida = false; } }
+                    return true;
+                }
                 if (atras) this.NavUp(td); else this.NavDown(td); return true;
         }
         return false;
