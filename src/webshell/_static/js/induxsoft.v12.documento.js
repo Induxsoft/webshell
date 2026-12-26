@@ -668,6 +668,7 @@
     //   {"field": "tipocambio", "value": "divisa.tcambio", "manual": "replace"}   también si ya se escribió a mano
     //   {"lines": {"almacen.sys_pk": "centro_consumo.ialmacen"}}     un campo de cada partida capturada
     //   {"field": "divisa", "readonly": "lines"}                     bloqueado mientras haya partidas
+    //   V12Document.rules.keep = ['agente', …]   (desde la pantalla) un documento nuevo que ya trae esos campos de otro no los pisa al abrir
     //   {"field": "domicilio.ciudad", "from": "domicilio.estado",
     //    "options": {"source": "catbas.sel_ciudad", "filter": "estado", "value": "sys_pk", "text": "nombre"}}   lista en cascada
     // Qué depende de qué sale de la expresión (los nombres que usa) y de "on". Al abrir un documento nuevo corren todas,
@@ -677,7 +678,7 @@
     // nombres, + - * / ( ) y las funciones today(), addDays(fecha, días), coalesce(a, b, …) y round(x, decimales).
     // El default del DDM (element.client.js, al elegir una referencia) sigue siendo de element.client: no se repite aquí.
     var RU = {
-        list: [], touched: {}, quiet: 0, lockers: [],
+        list: [], touched: {}, quiet: 0, lockers: [], keep: [],
         hoy: function () { var h = new Date(); return h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2, '0') + '-' + String(h.getDate()).padStart(2, '0'); },
         // Control de un nombre: input-key ik_<nombre>, [name=nombre], [name=nombre.sys_pk] o #id
         control: function (n) {
@@ -876,6 +877,12 @@
         },
         // clave del control de cada nombre que usa la regla
         keyOf: function (name) { var x = RU.resolve(name)[0]; if (x) return x; var ps = name.split('.'); return ps[0]; },
+        // el control ya trae un valor (un registro elegido en un input-key, una opción, un texto)
+        trae: function (n) {
+            var c = RU.control(n); if (!c) return false;
+            if (c.tagName === 'INPUT-KEY') return !!RU.item(c);
+            return !isEmpty(c.value);
+        },
         init: function (rules) {
             var nuevo = !Number(D.form.getAttribute('data-el-id') || 0);
             RU.list = (rules || []).map(function (r0) {
@@ -947,6 +954,9 @@
                 RU.ready = false;
                 for (var i = 0; i < RU.list.length; i++) {
                     var r = RU.list[i];
+                    // keep: lo que la pantalla ya trae de otro documento (exportar, ?src=) no lo pisa la primera corrida;
+                    // después sigue la cadena como siempre. La pantalla lo pone antes de las reglas (V12Document.rules.keep)
+                    if (nuevo && r.field && RU.keep.indexOf(r.field) >= 0 && !r.options && !r.readonly && RU.trae(r.field)) continue;
                     if (nuevo || r.options || r.readonly) {
                         if (r.options && !nuevo) { await RU.applyOptions(r, 0); continue; }
                         await RU.apply(r, 0);
