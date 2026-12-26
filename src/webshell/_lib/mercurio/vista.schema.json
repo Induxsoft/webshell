@@ -987,6 +987,10 @@
         "exit": {
           "type": "string"
         },
+        "totals_currency": {
+          "type": "string",
+          "description": "Field whose chosen option gives the currency code (divisa): the totals are shown in that currency (Intl.NumberFormat, browser locale), like the purchase capture of today."
+        },
         "after_save": {
           "enum": [
             "list",

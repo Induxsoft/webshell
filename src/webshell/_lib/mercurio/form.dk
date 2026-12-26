@@ -187,7 +187,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 			#$
 			form(id="mv_form" class="px-1 mv-#<@mv_kind>" action="./" method="POST" autocomplete="off" novalidate=""
 				"data-el-element"="#<@elem_name>" "data-el-id"="#<mview.value(doc,'sys_pk')>" "data-mv-after"="#<despues>"
-				"data-mv-requires"="#<mview.requires_json(E)>" "data-mv-decimales"="#<str(field.dnum(doc,'_listas/decimales',0))>" "data-mv-datos"="#<datos_json>"
+				"data-mv-requires"="#<mview.requires_json(E)>" "data-mv-decimales"="#<str(field.dnum(doc,'_listas/decimales',0))>" "data-mv-datos"="#<datos_json>" "data-mv-currency"="#<mview.opt(F,'totals_currency','')>"
 				"data-mv-keep"="#<keep>" "data-mv-parent-field"="#<padre_campo>" "data-mv-parent-value"="#<padre_valor>")
 			{
 				input(type="hidden" name="sys_recver" value="#<mview.value(doc,'sys_recver')>")

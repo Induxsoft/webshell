@@ -159,6 +159,7 @@
 
             D._tools();
             D._sums();
+            D._money();
             var ready = function () {
                 if (typeof D.hooks.ready === 'function') D.hooks.ready(D);
                 if (o.rules && o.rules.length) D.rules.init(o.rules);   // vista.json rules: después del módulo de la entidad
@@ -647,6 +648,27 @@
                 var mo = new MutationObserver(upd);
                 Array.prototype.forEach.call(parts, function (x) { mo.observe(x, { childList: true, characterData: true, subtree: true }); });
             });
+        },
+        // vista.json document.totals_currency: los totales con el formato de moneda de la divisa del documento (el código
+        // de la opción elegida en ese campo), como la captura de compra de hoy (Intl.NumberFormat, style currency, con el
+        // idioma del navegador y los mismos decimales)
+        _money: function () {
+            var campo = D.form.getAttribute('data-mv-currency');
+            if (!campo) return;
+            var codigo = function () { var c = RU.control(campo), it = RU.item(c); var k = it && (it.codigo != null ? it.codigo : it.code); return k ? String(k).trim().toUpperCase() : ''; };
+            var celdas = function () { return D.form.querySelectorAll('.mv-totales td[data-el-field], .mv-totales [data-mv-sum-value]'); };
+            var pinta = function (x) {
+                var cur = codigo(), t = x.textContent || '';
+                var v = parseFloat(t.replace(/[^0-9.\-]/g, ''));
+                if (!cur || isNaN(v)) return;
+                var m = /\.(\d+)\D*$/.exec(t), dec = m ? m[1].length : 2;
+                var r; try { r = new Intl.NumberFormat(undefined, { style: 'currency', currency: cur, currencyDisplay: 'symbol', minimumFractionDigits: dec, maximumFractionDigits: dec }).format(v); } catch (e) { return; }
+                if (r !== t) x.textContent = r;
+            };
+            var mo = new MutationObserver(function (ms) { ms.forEach(function (m) { var x = m.target.nodeType === 3 ? m.target.parentNode : m.target; if (x) pinta(x); }); });
+            Array.prototype.forEach.call(celdas(), function (x) { pinta(x); mo.observe(x, { childList: true, characterData: true, subtree: true }); });
+            var c = RU.control(campo);
+            if (c) c.addEventListener('change', function () { Array.prototype.forEach.call(celdas(), pinta); });
         },
         _tools: function () {
             document.querySelectorAll('[data-mv-menu]').forEach(function (b) {
