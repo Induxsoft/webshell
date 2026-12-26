@@ -93,6 +93,8 @@
             if (!f) return;
             D.form = f;
             try { D.requires = JSON.parse(f.getAttribute('data-mv-requires') || '[]'); } catch (e) { D.requires = []; }
+            // Configuración de la pantalla que manda el controlador (_listas/datos: variables, privilegios, el usuario)
+            try { D.data = JSON.parse(f.getAttribute('data-mv-datos') || '{}') || {}; } catch (e) { D.data = {}; }
             D.base = baseOf(global.location.pathname, true);
             KEEP.qs = f.getAttribute('data-mv-keep') || '';
             D.parent = { field: f.getAttribute('data-mv-parent-field') || '', value: f.getAttribute('data-mv-parent-value') || '' };
@@ -102,16 +104,19 @@
 
             f.addEventListener('submit', function (ev) { ev.preventDefault(); D.save(); });
             // Cambios: controles, tablas (EdiTable dispara input/change en el host y sus eventos propios)
-            var mark = function () { D.dirty = true; };
+            // Lo que escriben las reglas al abrir (eventos sintéticos) no es un cambio de la persona: una captura que no se
+            // tocó no pregunta al salir (como hoy). D.touched: hubo un evento de la persona.
+            var mark = function (ev) { D.dirty = true; if (!ev || ev.isTrusted !== false) D.touched = true; };
             f.addEventListener('input', mark);
             f.addEventListener('change', mark);
+            document.addEventListener('v12rulesready', function () { if (!D.touched) D.dirty = false; }, { once: true });
             f.querySelectorAll('edit-table').forEach(function (t) {
                 t.addEventListener('keydown', function () { D.lastTableKey = Date.now(); }, true);
                 var hook = function () {
                     if (!t.Events) return setTimeout(hook, 50);
                     ['fieldupdated', 'rowdeleted', 'rowadded'].forEach(function (ev) {
                         var prev = t.Events[ev];
-                        t.Events[ev] = function (e) { D.dirty = true; if (typeof prev === 'function') return prev(e); };
+                        t.Events[ev] = function (e) { D.dirty = true; if (!RU.quiet) D.touched = true; if (typeof prev === 'function') return prev(e); };
                     });
                 };
                 hook();
@@ -356,9 +361,13 @@
             var f = D.form;
             var miss = Array.from(f.querySelectorAll('[required]')).find(function (c) { return c.matches('input,select,textarea') && isEmpty(c.value) && !c.readOnly && !(c.disabled && c.hasAttribute('data-uf')); });
             if (miss) {
-                var req = D.requires.find(function (r) { return r.fields.indexOf(miss.name) >= 0; });
+                // un select de referencia se llama <referencia>.sys_pk; el require del DDM nombra la referencia
+                var base = String(miss.name || '').replace(/\.sys_pk$/, '');
+                var req = D.requires.find(function (r) { return r.fields.indexOf(miss.name) >= 0 || r.fields.indexOf(base) >= 0; });
                 var uf = D.ufLabel(miss);
-                D.showError({ code: 210, message: uf ? 'Falta capturar \'' + uf + '\'' : (req ? req.message : 'Falta \'' + miss.name + '\'') });
+                var etq = miss.labels && miss.labels[0] ? miss.labels[0].textContent.trim() : base;
+                D.showError({ code: 210, message: uf ? 'Falta capturar \'' + uf + '\'' : (req ? req.message : 'Falta \'' + etq + '\'') });
+                D.showTabOf(miss); if (miss.classList) miss.classList.add('is-invalid'); if (typeof miss.focus === 'function') miss.focus();
                 return false;
             }
             if (D.capture) {
@@ -829,7 +838,10 @@
                 if (r.options) return await RU.applyOptions(r, depth);
                 if (r.readonly) return RU.lock(r);
                 var c = RU.control(r.field);
-                if (!c || !RU.editable(c)) return;
+                // bloqueado por las partidas (readonly: "lines") no es lo mismo que bloqueado por el estado: la persona no
+                // lo cambia, pero lo que trae una referencia sí entra (la divisa del proveedor o del cliente, como hoy)
+                var porPartidas = c && c.hasAttribute('data-mv-locked') && !c.__mvBase;
+                if (!c || (!RU.editable(c) && !porPartidas)) return;
                 if (RU.touched[r.field] && r.manual !== 'replace') return;
                 var v = r.__x ? RU.eval(r.__x.tree) : null;
                 if (v === null && r.__x && !r.clear) return;   // falta un dato: no se toca

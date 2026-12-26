@@ -19,7 +19,7 @@
   'use strict';
   if (global.V12Capture) return;
 
-  const VERSION = '0.1.1';
+  const VERSION = '0.1.2';
   const SRC = 'v12capture';
   const addNative = (t, type, fn, capture) => EventTarget.prototype.addEventListener.call(t, type, fn, capture);
   const removeNative = (t, type, fn, capture) => EventTarget.prototype.removeEventListener.call(t, type, fn, capture);
@@ -920,13 +920,19 @@
       if (n && !quiet) this._notify(idx);
       return n;
     }
-    addRows(list) {
+    // addRows(list, {at: 'start'}): cada renglón entra al principio (como el unshift de la captura de compra de hoy:
+    // el último de la lista queda primero); sin opción, en los primeros renglones libres
+    addRows(list, opts) {
       const et = this.et;
+      const alInicio = !!(opts && opts.at === 'start');
       let i = 0;
       const out = [];
       (list || []).forEach((src) => {
-        while (i < this.rows.length && this.hasCode(this.rows[i])) i++;
-        if (i >= et.TRCount()) { const n0 = et.TRCount(); et.InsertRow(undefined, true); if (et.TRCount() <= n0) return; }
+        if (alInicio) { const n0 = et.TRCount(); et.InsertRow(0, true); if (et.TRCount() <= n0) return; i = 0; }
+        else {
+          while (i < this.rows.length && this.hasCode(this.rows[i])) i++;
+          if (i >= et.TRCount()) { const n0 = et.TRCount(); et.InsertRow(undefined, true); if (et.TRCount() <= n0) return; }
+        }
         const row = this.ensureRow(i);
         const before = clone(row), work = clone(row);
         leaves(src, '', new Map()).forEach((v, k) => set(work, k, v));
@@ -996,7 +1002,7 @@
       say: (t, k) => c.say(t, k),
       current: () => c.current(),
       setFields: (row, values, quiet) => c.setFields(row, values, quiet),
-      addRows: (list) => c.addRows(list),
+      addRows: (list, opts) => c.addRows(list, opts),
       removeRows: (pred) => c.removeRows(pred),
       rows: () => c.rows,
       detach: () => { c.detach(); if (et.__v12cap === c) et.__v12cap = null; },

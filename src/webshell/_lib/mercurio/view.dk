@@ -478,7 +478,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		ref st = mview.collection(E, n)
 		if isnull(st) { return mview.__err(errs, ctx, "'" + n + "' is not a collection of element '" + @elem_name + "'") }
 		if not(mview.has(c, "columns")) { return mview.__err(errs, ctx, "missing 'columns'") }
-		do mview.__fields(@@(c, "&columns"), ctx + ".columns", st, errs, "field,caption,type,width,minwidth,align,fixed,decs,summary,summary-label,lookup,columns,colcaptions,box-title-text,options,template,chooser,readonly,extra")
+		do mview.__fields(@@(c, "&columns"), ctx + ".columns", st, errs, "field,caption,type,width,minwidth,align,fixed,decs,summary,summary-label,lookup,columns,colcaptions,box-title-text,options,template,chooser,readonly,extra,button")
 		return 1
 	}
 
@@ -1066,8 +1066,15 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 						{
 							tipo = mview.__coltype(c, f)
 							if @@(c, "$field") == field.dstr(def, "__capture_code", "") { tipo = "Text" }
+							// decs: el de vista.json; sin él, un decimal lleva los decimales de la configuración (_listas/decimales,
+							// como los totales; si no los manda el controlador, 2); "none" lo deja sin formato (una cantidad)
 							decs = mview.__th(c, "decs")
-							if decs == "" && field.dstr(f, "type", "") == "decimal" && tipo != "Lookup" { decs = "2" }
+							dd = field.dnum(doc, "_listas/decimales", 0)
+							if dd <= 0 { dd = 2 }
+							if decs == "" && field.dstr(f, "type", "") == "decimal" && tipo != "Lookup" { decs = str(dd) }
+							if decs == "none" { decs = "" }
+							// button: el botón «…» de la celda (abre el buscador o la ventana del módulo; el módulo lo quita si no se edita)
+							boton = ifstr(mview.flag(c, "button", @false), "true", "")
 							#$
 							"edit-th"(type="#<tipo>" field="#<@@(c,'$field')>"
 								"#<ifstr(decs!='','format','')>"="true"
@@ -1084,6 +1091,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 								"#<ifstr(mview.__th(c,'template')!='','template','')>"="#<mview.__th(c,'template')>"
 								"#<ifstr(mview.__th(c,'chooser')!='','chooser','')>"="#<mview.__th(c,'chooser')>"
 								"#<ifstr(mview.__th(c,'readonly')!='','readonly','')>"="#<mview.__th(c,'readonly')>"
+								"#<ifstr(boton!='','button','')>"="#<boton>"
 								"#<ifstr(mview.__th(c,'columns')!='','columns','')>"="#<mview.__th(c,'columns')>"
 								"#<ifstr(mview.__th(c,'colcaptions')!='','colcaptions','')>"="#<mview.__th(c,'colcaptions')>"
 								"#<ifstr(mview.__th(c,'box-title-text')!='','box-title-text','')>"="#<mview.__th(c,'box-title-text')>"

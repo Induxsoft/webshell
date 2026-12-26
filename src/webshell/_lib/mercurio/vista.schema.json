@@ -757,7 +757,12 @@
           ]
         },
         "decs": {
-          "type": "string"
+          "type": "string",
+          "description": "Decimals of a number column. Without it, a decimal field takes the configured decimals (_listas/decimales, 2 if the controller does not send them); \"none\" leaves it unformatted (a quantity)."
+        },
+        "button": {
+          "type": "boolean",
+          "description": "Shows the cell button (…): the lookup of the capture code or description, or the module's ButtonOnClick (taxes)."
         },
         "summary": {
           "type": "string"
@@ -926,6 +931,10 @@
             "saved": {
               "type": "boolean",
               "description": "true: only on a saved document."
+            },
+            "action": {
+              "type": "string",
+              "description": "With save: the V12 privilege that also shows the button when the user lacks the operation's (compras: saving an open document asks GA15, as today; the controller's authorize asks the same)."
             },
             "id": {
               "type": "string",
