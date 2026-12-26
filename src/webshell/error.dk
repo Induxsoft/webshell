@@ -83,6 +83,24 @@ module "error.dk"
 				#!
 				code = @('#http/response/headers/status')
 				error = @('$error/message')
+				// V12 Mercurio: el motor (elem.crudl.respuesta) da «(204) Sin privilegio para 'read' (acción VD10)» con 403; se
+				// muestra como hoy, «Denegado por falta de privilegio requerido: VD10», con 598. Otro «(nnn) » delante se quita.
+				pa = findstr(error, "(acción ")
+				if findstr(error, "(204) Sin privilegio para '") == 0 && pa > 0
+				{
+					accion = substring(error, pa + 8, length(error) - pa - 8)
+					pc = findstr(accion, ")")
+					if pc > 0 { accion = substring(accion, 0, pc) }
+					error = "Denegado por falta de privilegio requerido: " + accion
+					code = 598
+					ref hx = @('&http')
+					if not(isnull(hx)) { hx<"response/headers/status">: 598 }
+				}
+				pp = findstr(error, ") ")
+				if findstr(error, "(") == 0 && pp > 1 && pp < 6
+				{
+					if val(substring(error, 1, pp - 1)) > 0 { error = trim(substring(error, pp + 2, length(error) - pp - 2)) }
+				}
 				switch code
 				{
 					case 404

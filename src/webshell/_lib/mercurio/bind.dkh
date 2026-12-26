@@ -24,10 +24,56 @@ module "V12 Mercurio, enlace con las vistas comunes:"
 		exception
 		{
 			code = last_error_code()
-			msg = last_error()
 			do dbr.apps.action.log()
+			do errordet(@false)
+			msg = last_error()
+			do pop_exception()
 			do rise_error(code, msg)
 		}
+	}
+
+	// Avisos de las pantallas Mercurio sin «{código}» ni «[Ln= n]» (como hoy): last_error() da el texto solo desde aquí
+	// hasta el final de la petición, también en la página de error y en la respuesta JSON de CRUD-L.
+	mview.__sin_detalle::
+	{
+		do errordet(@false)
+		return 1
+	}
+
+	// La pantalla HTML de lista, lectura y alta en blanco del motor: «(204) Sin privilegio para 'read' (acción VD10)» con 403
+	// pasa a «Denegado por falta de privilegio requerido: VD10» con 598, como dbr.apps.action.grant hoy (la anotación en
+	// sys_action_log ya la hizo el adaptador). Lo demás se relanza con su código y su texto.
+	mview.__rechazo::
+	{
+		code = last_error_code()
+		do errordet(@false)
+		msg = trim(last_error())
+		do pop_exception()
+		p = findstr(msg, "Sin privilegio para '")
+		q = findstr(msg, "(acción ")
+		if p >= 0 && q > p
+		{
+			a = substring(msg, q + 8, length(msg) - q - 8)
+			r = findstr(a, ")")
+			if r > 0 { a = substring(a, 0, r) }
+			do rise_error(598, "Denegado por falta de privilegio requerido: " + a)
+		}
+		while findstr(msg, "(") == 0 && findstr(msg, ") ") > 1 && findstr(msg, ") ") < 6 { msg = trim(substring(msg, findstr(msg, ") ") + 2, length(msg) - findstr(msg, ") ") - 2)) }
+		do rise_error(code, msg)
+	}
+
+	mview.list::&db, &params
+	{
+		ref r = elem.crudl.list(db, params)
+		return r
+		exception { do mview.__rechazo() }
+	}
+
+	mview.read::&db, &params
+	{
+		ref r = elem.crudl.read(db, params)
+		return r
+		exception { do mview.__rechazo() }
 	}
 
 	// El motor no pide privilegio para el documento en blanco (GET ./_new/); hoy los model.dk piden el de read
@@ -44,7 +90,9 @@ module "V12 Mercurio, enlace con las vistas comunes:"
 				if a != "" { do mview.__grant_log(a) }
 			}
 		}
-		return elem.crudl.blank(db, params)
+		ref r = elem.crudl.blank(db, params)
+		return r
+		exception { do mview.__rechazo() }
 	}
 
 	// Entidad que solo muestra informes (report) del DDM, sin elemento: solo toma GET ./<informe>/. Las demás operaciones y
@@ -53,6 +101,7 @@ module "V12 Mercurio, enlace con las vistas comunes:"
 	{
 		ref @elem_cfg = elem.crudl.config(@elem_models)
 		@elem_name = ""
+		do mview.__sin_detalle()
 		new m {}
 		m<"element">: ""
 		m<"pack">: @base_path
@@ -66,6 +115,9 @@ module "V12 Mercurio, enlace con las vistas comunes:"
 	mview.bind::name, lista, forma
 	{
 		do elem.crudl.bind(name)
+		do mview.__sin_detalle()
+		point @list to mview.list
+		point @read to mview.read
 		point @blank to mview.blank
 		new m {}
 		m<"element">: name
