@@ -19,7 +19,7 @@
   'use strict';
   if (global.V12Capture) return;
 
-  const VERSION = '0.1.2';
+  const VERSION = '0.1.3';
   const SRC = 'v12capture';
   const addNative = (t, type, fn, capture) => EventTarget.prototype.addEventListener.call(t, type, fn, capture);
   const removeNative = (t, type, fn, capture) => EventTarget.prototype.removeEventListener.call(t, type, fn, capture);
@@ -171,6 +171,11 @@
       addNative(et, 'rowchange', this._ed, true);
       this._ui();
       if (this.lines) this._picker();
+      // RV-2: sin renglones no hay celda donde empezar (clic, flechas, F4 e Insert no hacen nada). EdiTable solo agrega el
+      // renglón vacío a las tablas con name (_dcIniciar); a las demás (precios por cliente) se lo pone aquí, sin eventos
+      if (this.lines && et.AutoAddRow !== false && !et.ReadOnly && !et.ShowAsTree && !(et.DataArray || []).length) {
+        try { et.InsertRow(undefined, true); } catch (x) { }
+      }
       const stored = this._readStored();
       this.setReader(o.reader !== undefined ? !!o.reader : stored);
       this.inited = true;
