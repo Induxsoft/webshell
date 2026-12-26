@@ -163,7 +163,7 @@
             if (o.capture && D.table && global.V12Capture) {
                 var cap = function () {
                     // lines.input: las partidas viajan en un input del elemento; la colección (protegida, la arma el sistema) no bloquea la cuadrícula
-                    if (D.input) { var mt = D.form.__el && D.form.__el.meta, cl = mt && mt.collections && mt.collections[o.lines]; if (cl && cl.protected) { cl.protected = 0; D.form.dispatchEvent(new Event('input')); } } D.capture = D.attachCapture(D.table, o.capture); ready(); };
+                    if (D.input) { var mt = D.form.__el && D.form.__el.meta, cl = mt && mt.collections && mt.collections[o.lines]; if (cl && cl.protected) { var sucio = D.dirty; cl.protected = 0; D.form.dispatchEvent(new Event('input')); D.dirty = sucio; } } D.capture = D.attachCapture(D.table, o.capture); ready(); };
                 // element.client.js enlaza el formulario (form.__el) en DOMContentLoaded, registrado antes: esperarlo
                 if (D.form.__el || document.readyState !== 'loading') cap(); else document.addEventListener('DOMContentLoaded', cap);
             } else if (document.readyState !== 'loading') ready(); else document.addEventListener('DOMContentLoaded', ready);

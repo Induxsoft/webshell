@@ -135,11 +135,19 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		return 1
 	}
 
-	// Dirección relativa de la lista de la entidad: ../ en ./_new/ y ./<id>/; ../../ si la ruta trae además la vista
-	// (./_new/entrada/ de inventario)
+	// Dirección relativa de la lista de la entidad: ../ en ./_new/ y ./<id>/; ../../ si la ruta termina en la vista
+	// (./_new/entrada/ de inventario). La vista también puede llegar por la consulta (./<id>/?_view=x): ahí es ../, así
+	// que se mira la ruta (REQUEST_URI sin la consulta), no el parámetro.
 	mview.up::
 	{
-		return ifstr(mview.param("_view") == "", "../", "../../")
+		v = tolower(mview.param("_view"))
+		id = tolower(mview.param("_entity_id"))
+		if v == "" || id == "" { return "../" }
+		ruta = tolower(list.str(split(field.dstr(@("&http"), "request/headers/REQUEST_URI", "") + "?", "?"), 0))
+		if right(ruta, 1) != "/" { ruta = ruta + "/" }
+		fin = "/" + id + "/" + v + "/"
+		if length(ruta) < length(fin) { return "../" }
+		return ifstr(right(ruta, length(fin)) == fin, "../../", "../")
 	}
 
 	mview.element::
