@@ -1,33 +1,99 @@
 #include "dkli.dkh"
 #!
-module "CfgfpageController"
+module "Páginas de inicio, elemento webshell.pagina_inicio con las vistas comunes"
 {
-    switch @@(@http_context,"$request/get/_view")
-    {
-        case "search-users"
-        {
-            point @list to cfgfpage.buscarUsuarios
-            break
-        }
-        case "search-groups"
-        {
-            point @list to cfgfpage.buscarGrupos
-            break
-        }
-        case "search-shortcuts"
-        {
-            point @list to cfgfpage.buscarShortcuts
-            break
-        }
-        default
-        {
-            point @list to cfgfpage.list
-            point @read to cfgfpage.read
-            point @blank to cfgfpage.blank
-            point @create to cfgfpage.create
-            point @update to cfgfpage.update
-            point @delete to cfgfpage.delete
-            break
-        }
-    }
+	#include "../_lib/mercurio/catalog.dkh"
+	@elem_models = "_ddm/paginas.ddm"
+
+	// La lista de hoy: trae el nombre del usuario o del grupo, que el elemento no tiene. En pantalla cada renglón se
+	// identifica por su sys_guid, como en las direcciones y acciones de siempre (Editar y Eliminar de DET08F)
+	fpageM.list::&db, &params
+	{
+		if trim(field.dstr(params, "_view", "")) != "" { return elem.crudl.list(db, params) }
+		ref d = cfgfpage.list(db, params)
+		ref l = @@(d, "&data")
+		for i = 0; i < list.count(l)
+		{
+			ref r = list.obj(l, i)
+			r<"sys_pk">: @@(r, "$sys_guid")
+		}
+		return d
+	}
+	// ./<sys_guid>/ (la dirección de siempre) o ./<sys_pk>/ (la que usa la vista común al guardar)
+	fpageM.read::&db, &params
+	{
+		if length(field.dstr(params, "_entity_id", "")) >= 32
+		{
+			params<"_entity_id">: str(dbr.num(db, "SELECT sys_pk FROM webshell_fpage WHERE sys_guid = @_entity_id", params))
+		}
+		return elem.crudl.read(db, params)
+	}
+	// ./_new/?type=groupid: el tipo del filtro de la lista
+	fpageM.blank::&db, &params
+	{
+		ref d = mview.blank(db, params)
+		if isanyword(field.dstr(params, "type", ""), "userid,groupid") { d<"type">: @@(params, "$type") }
+		return d
+	}
+	// El motor dice con su 212 que la clave está repetida; aquí, el mensaje de siempre
+	fpageM.repetida::&res
+	{
+		if not(isnull(res))
+		{
+			if field.dnum(res, "error/code", 0) == 212 || contains(field.dstr(res, "error/message", ""), "Duplicate entry")
+			{
+				res<"error/code">: 0
+				res<"error/message">: "Entrada duplicada, ya existe una configuración para el `Usuario` o `Grupo` seleccionado."
+			}
+		}
+		return res
+	}
+	fpageM.create::&db, &params, &data
+	{
+		ref res = elem.crudl.create(db, params, data)
+		return fpageM.repetida(res)
+	}
+	fpageM.update::&db, &params, &data
+	{
+		ref res = elem.crudl.update(db, params, data)
+		return fpageM.repetida(res)
+	}
+
+	switch @@(@http_context, "$request/get/_view")
+	{
+		// Buscadores del formulario
+		case "search-users"
+		{
+			point @list to cfgfpage.buscarUsuarios
+			break
+		}
+		case "search-groups"
+		{
+			point @list to cfgfpage.buscarGrupos
+			break
+		}
+		case "search-shortcuts"
+		{
+			point @list to cfgfpage.buscarShortcuts
+			break
+		}
+		default
+		{
+			point @list to cfgfpage.list
+			point @read to cfgfpage.read
+			point @blank to cfgfpage.blank
+			point @create to cfgfpage.create
+			point @update to cfgfpage.update
+			point @delete to cfgfpage.delete
+			if mview.catalog("webshell.pagina_inicio")
+			{
+				point @list to fpageM.list
+				point @read to fpageM.read
+				point @blank to fpageM.blank
+				point @create to fpageM.create
+				point @update to fpageM.update
+			}
+			break
+		}
+	}
 }
