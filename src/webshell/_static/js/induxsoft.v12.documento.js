@@ -140,6 +140,8 @@
             var mark = function (ev) { D.dirty = true; if (!ev || ev.isTrusted !== false) D.touched = true; };
             f.addEventListener('input', mark);
             f.addEventListener('change', mark);
+            var user = function (ev) { if (ev.isTrusted) D.user = true; };
+            ['keydown', 'pointerdown', 'paste', 'drop'].forEach(function (n) { f.addEventListener(n, user, true); });
             document.addEventListener('v12rulesready', function () { if (!D.touched) D.dirty = false; }, { once: true });
             f.querySelectorAll('edit-table[data-mv-design-key]').forEach(designFrom);
             f.querySelectorAll('edit-table').forEach(function (t) {
@@ -148,7 +150,9 @@
                     if (!t.Events) return setTimeout(hook, 50);
                     ['fieldupdated', 'rowdeleted', 'rowadded'].forEach(function (ev) {
                         var prev = t.Events[ev];
-                        t.Events[ev] = function (e) { D.dirty = true; if (!RU.quiet) D.touched = true; if (typeof prev === 'function') return prev(e); };
+                        // el renglón vacío que EdiTable agrega al iniciar (InsertRow de _dcIniciar) no es un cambio: solo
+                        // cuentan los eventos después de una acción de la persona en la forma (tecla, clic, pegar)
+                        t.Events[ev] = function (e) { if (D.user) { D.dirty = true; if (!RU.quiet) D.touched = true; } if (typeof prev === 'function') return prev(e); };
                     });
                 };
                 hook();
