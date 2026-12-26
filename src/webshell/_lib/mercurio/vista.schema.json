@@ -1303,6 +1303,42 @@
                 "type": "string",
                 "description": "Shows a select with this list of the response (rows with sys_pk and descripcion), set by the controller."
               },
+              "lookup": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "source"
+                ],
+                "description": "Shows a search box (input-key) instead of a select. The value travels in a hidden input; the controller answers ?_view=buscar-<source> and puts the chosen record in _sel_<name>. Without a choice it sends all_value.",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "description": "Search view and its parameters, such as corte&s=@search."
+                  },
+                  "key": {
+                    "type": "string",
+                    "description": "Field sent as the value. Default: sys_pk."
+                  },
+                  "search": {
+                    "type": "string",
+                    "description": "Field shown in the small box. Default: key."
+                  },
+                  "text": {
+                    "type": "string",
+                    "description": "Field shown as the description. Default: descripcion."
+                  },
+                  "columns": {
+                    "type": "string"
+                  },
+                  "colcaptions": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string",
+                    "description": "Title of the search window. Default: the caption."
+                  }
+                }
+              },
               "hidden": {
                 "type": "boolean",
                 "description": "The parameter is taken from the URL but not shown."

@@ -85,6 +85,15 @@ module "V12 Mercurio, vista común de reportes (report del DDM → rpt.tabla)"
 				if field.exist(o, "all_value") { fx<"all_value">: field.dstr(o, "all_value", "*") }
 				if mview.flag(o, "no_all", @false) { fx<"no_all">: 1 }
 			}
+			// lookup: buscador (?_view=buscar-<source>, lo atiende el controlador); el registro elegido llega en _sel_<nombre>
+			if field.exist(o, "lookup")
+			{
+				fx<"type">: "lookup"
+				fx<"lookup*">: @@(o, "&lookup")
+				fx<"all_value">: field.dstr(o, "all_value", "*")
+				ref se = @("&./_sel_" + replace(n, ".", "_"))
+				if not(isnull(se)) { fx<"sel*">: se }
+			}
 			// options: select de opciones fijas, sin «Todos»
 			if field.exist(o, "options")
 			{
