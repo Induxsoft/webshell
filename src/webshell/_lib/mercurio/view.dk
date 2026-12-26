@@ -1337,6 +1337,9 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 				#!
 				if mview.has(sec, "fields") { do mview.controls(@@(sec, "&fields"), doc, nuevo, E, regular) }
 				#$
+				// sin campos (una sección que solo trae su colección) el div saldría como <div/>: el navegador no lo cierra
+				// y las pestañas siguientes quedan dentro de esta (producto: Precio y control dentro de Ensamble)
+				$""
 			}
 			#!
 			if mview.has(sec, "collection")

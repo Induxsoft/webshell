@@ -559,6 +559,8 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 						#!
 					}
 					#$
+					// sin filtros el div saldría como <div/>: el navegador no lo cierra y la búsqueda queda dentro
+					$""
 				}
 				#!
 				// Búsqueda de texto: solo si vista.json la pide (search_param o search)
