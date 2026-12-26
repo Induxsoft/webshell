@@ -30,12 +30,12 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 
 	// Versión del paquete que instaló la carpeta <carpeta> de la raíz (para ?v= de sus recursos): «version» del
 	// manifiesto más reciente que deployv12 dejó en _deployed/<md5>/<carpeta>.manifest; si no lo hay, el manifiesto
-	// cuyo «installable» trae la carpeta. Vacío si no se sabe. Se guarda por petición en @http_context<"mercurio_packver">.
+	// cuyo «installable» trae la carpeta. Vacío si no se sabe. Se guarda por petición en @http_context<"mercurio_packver_<carpeta>">.
 	do _map_function(-1, "System.IO.Directory", "GetDirectories", "mview.__dirs", "System.String", "*")
 	mview.packver::carpeta
 	{
 		ref hc = @http_context
-		k = "mercurio_packver/" + carpeta
+		k = "mercurio_packver_" + carpeta
 		if field.exist(hc, k) { return @@(hc, "$" + k) }
 		v = ""
 		if dir.exists("_deployed")
