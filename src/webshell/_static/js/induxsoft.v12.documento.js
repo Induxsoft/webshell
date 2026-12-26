@@ -35,6 +35,16 @@
     var isEmpty = function (v) { return v === null || v === undefined || String(v).trim() === ''; };
     var isObject = function (v) { return v !== null && typeof v === 'object' && !Array.isArray(v); };
 
+    // Pantalla hija (vista.json parent): «parent=5» se agrega a las direcciones de la misma pantalla
+    var KEEP = { qs: '' };
+    function keep(url) {
+        var q = KEEP.qs;
+        if (!q || !url || /^(javascript:|https?:)/i.test(url) || url.indexOf(q) >= 0) return url;
+        var h = url.split('#');
+        h[0] += (h[0].indexOf('?') >= 0 ? '&' : '?') + q;
+        return h.join('#');
+    }
+
     // Base del elemento: la lista. /!/p/e/ (lista), /!/p/e/_new/ y /!/p/e/5/ (formulario)
     function baseOf(path, isForm) {
         return isForm ? path.replace(/[^/]+\/?$/, '') : path.replace(/[^/]*$/, '');
@@ -84,6 +94,8 @@
             D.form = f;
             try { D.requires = JSON.parse(f.getAttribute('data-mv-requires') || '[]'); } catch (e) { D.requires = []; }
             D.base = baseOf(global.location.pathname, true);
+            KEEP.qs = f.getAttribute('data-mv-keep') || '';
+            D.parent = { field: f.getAttribute('data-mv-parent-field') || '', value: f.getAttribute('data-mv-parent-value') || '' };
             if (o.lines) D.table = f.querySelector('edit-table[name="' + o.lines + '"]');
             var n = sessionStorage.getItem(NOTICE_KEY);
             if (n) { sessionStorage.removeItem(NOTICE_KEY); setTimeout(function () { toast(n); }, 50); }
@@ -205,6 +217,9 @@
             var ident = function (o) {
                 var ks = ['codigo', 'referencia', 'sys_pk'];
                 for (var i = 0; i < ks.length; i++) if (!isEmpty(o[ks[i]])) { var r = {}; r[ks[i]] = o[ks[i]]; return r; }
+                // una referencia con otra clave (usuario externo: userid): la única clave con valor que trae
+                var otras = Object.keys(o).filter(function (k) { return k.indexOf('__') !== 0 && !isObject(o[k]) && !isEmpty(o[k]); });
+                if (otras.length === 1) { var r1 = {}; r1[otras[0]] = o[otras[0]]; return r1; }
                 return null;
             };
             // Una referencia se reduce a su identidad; una parte del DDM (domicilio) va completa, con sus referencias
@@ -369,7 +384,7 @@
         go: function (url, notice) {
             if (notice) sessionStorage.setItem(NOTICE_KEY, notice);
             D.dirty = false; D.busy = true;
-            global.location.href = url;
+            global.location.href = keep(url);
         },
 
         // Módulo propio de la entidad (<paquete>/_static/js/<entidad>.js), antes de init: hooks.capture(opciones) cambia
@@ -398,6 +413,8 @@
             D.setBusy(true);
             try {
                 var body = Object.assign(D.read(), extra || {});
+                // pantalla hija: el alta lleva la referencia al padre (?parent=), que no es un control de la pantalla
+                if (!id && D.parent && D.parent.field && D.parent.value && isEmpty(body[D.parent.field])) body[D.parent.field] = { sys_pk: Number(D.parent.value) };
                 if (typeof D.hooks.beforeSave === 'function') body = D.hooks.beforeSave(body, { id: id, extra: extra }) || body;
                 // Como CRUD-L hoy: alta con POST ./ y cambio con PATCH ./<id>/ (los eventos reciben la misma operación)
                 var d = await request(D.base + (id ? id + '/' : ''), id ? 'PATCH' : 'POST', body);
@@ -448,7 +465,7 @@
         },
 
         exit: async function (url, target) {
-            url = url || D.base;
+            url = url || keep(D.base);
             if (D.dirty && !(await ask('Hay cambios sin guardar. ¿Salir sin guardarlos?', { okText: 'Salir', cancelText: 'Seguir aquí' }))) return;
             D.dirty = false;
             if (target === '_top' && global.top) global.top.location.href = url;
@@ -950,6 +967,7 @@
             o = o || {};
             L.table = $(o.table);
             L.base = baseOf(global.location.pathname, false);
+            KEEP.qs = o.keep || '';
             var n = sessionStorage.getItem(NOTICE_KEY);
             if (n) { sessionStorage.removeItem(NOTICE_KEY); setTimeout(function () { toast(n); }, 50); }
             if (L.table && o.cards) {
