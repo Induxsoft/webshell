@@ -63,7 +63,7 @@
     }
 
     // Petición JSON al enlace del elemento; devuelve data o lanza {code, message}
-    async function request(url, method, body) {
+    async function request(url, method, body, opts) {
         var r;
         try {
             r = await fetch(url, {
@@ -73,6 +73,9 @@
                 body: body ? JSON.stringify(body) : undefined
             });
         } catch (x) { throw { code: 0, message: 'No hay conexión con el servidor. Lo capturado sigue en la pantalla: inténtelo de nuevo.' }; }
+        // RV-4: el servidor redirigió (un evento de V12, p. ej. mxcfdi manda la factura procesada a timbrar) y fetch ya
+        // siguió la redirección. La operación se hizo: se va a esa página, como el formulario de hoy, aunque responda error
+        if (opts && opts.follow && r.redirected && r.url) return { redirect: r.url };
         if (r.status === 204) return null;
         var t = await r.text(), j = null;
         if (r.ok && /^\s*(null)?\s*$/.test(t)) return null;   // eliminar responde 200 con «null»: no es error
@@ -1178,7 +1181,7 @@
             D.clearError();
             try {
                 // redirect: a dónde manda el controlador (la página de la que se llegó o la de un evento de V12); si no, la de siempre
-                var res = await request('./', 'POST', OP.body(f));
+                var res = await request('./', 'POST', OP.body(f), { follow: true });
                 global.location.href = (res && res.redirect) || (OP.base + OP.then);
             } catch (e) {
                 OP.busy = false;
