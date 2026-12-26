@@ -36,6 +36,7 @@ module "Vista común de reportes para imprimir (webshell):"
     //   groups       lista de niveles {field, header, subtotal}: field es el campo que corta; header, el texto del
     //                encabezado con {campo} (p. ej. "Divisa: {divisa}"); subtotal: false = sin renglón de subtotal.
     //   decimales    número fijo de decimales para money, qty y amount, en lugar de los configurados;
+    //   notice       aviso arriba de la tabla, también al imprimir (Mercurio: renglones cortados por el tope);
     //  Decimales: money con V12-0A-001, qty con V12-0A-002 y amount con divisa.decimales (2 si no hay base).
     //  Se llama dentro de un elemento declarativo.
 
@@ -655,6 +656,7 @@ module "Vista común de reportes para imprimir (webshell):"
                 .rpt-cab .rpt-emp { text-align:center; font-weight:400; }
                 .rpt-cab .rpt-lin { display:flex; justify-content:space-between; gap:1rem; font-weight:400; }
                 .rpt-pie { text-align:center; font-size:8pt; margin-top:.5rem; }
+                .rpt-aviso { font-size:8.5pt; margin:0 0 .4rem 0; padding:.3rem .5rem; border:.75pt solid #b7791f; background:#fff8e1; color:#000; }
                 @media screen and (max-width: 900px) {
                     .rpt-papel { overflow-x:auto; padding:2mm; }
                     table.rpt { min-width: #<ancho_min>; }
@@ -803,6 +805,14 @@ module "Vista común de reportes para imprimir (webshell):"
             }
             div(class="rpt-papel" id="section-to-print")
             {
+                #!
+                aviso = field.dstr(def,"notice","")
+                if aviso != ""
+                {
+                    #$
+                    div(class="rpt-aviso" role="alert"){"#<aviso>"}
+                }
+                #$
                 table(class="rpt" id="rpt_tabla")
                 {
                     colgroup

@@ -126,6 +126,17 @@ module "V12 Mercurio, vista común de reportes (report del DDM → rpt.tabla)"
 	def<"fechas">: mview.opt(D, "dates", fechas)
 	if list.count(filtros) > 0 { def<"filters*">: filtros }
 
+	// Tope de renglones (cfg.report_limit del motor): el motor pide uno más y marca truncated; la hoja lo dice en vez de
+	// cortar sin avisar (D122). Los subtotales y totales de la hoja son de los renglones que se muestran.
+	if field.exist(d, "truncated")
+	{
+		if @@(d, "#truncated")
+		{
+			ref lst = ifnull(@("&./lista"), list.create())
+			def<"notice">: "Se muestran los primeros " + format(list.count(lst), "#,0") + " renglones de " + format(field.dnum(d, "rows_total", 0), "#,0") + " (tope de renglones de la configuración). Los subtotales y totales son de los renglones mostrados: acote el periodo o los filtros para ver todo."
+		}
+	}
+
 	#$
 	div(class="rpt-vista")
 	{
