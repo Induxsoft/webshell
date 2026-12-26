@@ -19,7 +19,7 @@
   'use strict';
   if (global.V12Capture) return;
 
-  const VERSION = '0.1.0';
+  const VERSION = '0.1.1';
   const SRC = 'v12capture';
   const addNative = (t, type, fn, capture) => EventTarget.prototype.addEventListener.call(t, type, fn, capture);
   const removeNative = (t, type, fn, capture) => EventTarget.prototype.removeEventListener.call(t, type, fn, capture);
@@ -92,6 +92,7 @@
         initialQty: 1,
         includedEditable: null,       // por omisión [qtyField, notesField]
         notifyField: null,            // campo con el que se avisa rowchange tras llenar (element.client recalcula); por omisión qtyField
+        edited: null,                 // (row, field, info): la celda que cambió el usuario, antes que element.client y calc
         reader: undefined,
         keysLegend: true,
         toolbar: true,
@@ -164,6 +165,10 @@
       addNative(et, 'dblclick', this._d, true);
       this._rc = (e) => this._onRowChange(e);
       et.addEventListener('rowchange', this._rc);   // EdiTable deja pasar rowchange como evento DOM
+      // edited: en la fase de captura, para correr antes que los demás oyentes de rowchange (element.client recalcula
+      // ahí los virtual y pisaría lo escrito en una columna calculada, p. ej. %Descuento)
+      this._ed = (e) => this._onEdited(e);
+      addNative(et, 'rowchange', this._ed, true);
       this._ui();
       if (this.lines) this._picker();
       const stored = this._readStored();
@@ -367,6 +372,19 @@
         this.et.dispatchEvent(new CustomEvent('rowchange', { bubbles: true, composed: true, detail: { index: idx, row, field: this.o.notifyField, source: SRC } }));
       } catch (e) { }
       this._rowsChanged();
+    }
+    // Gancho edited (0.1.1): el módulo de la entidad recibe una copia de la partida con lo que escribió el usuario y el
+    // campo; lo que cambie en ella (también claves __) se escribe en la partida y se pinta, sin otro rowchange. Después
+    // siguen element.client (recalcula la fila) y calc, como siempre. Solo para cambios del usuario (no los de V12Capture).
+    _onEdited(e) {
+      const d = e.detail || {};
+      if (d.source === SRC || typeof this.o.edited !== 'function' || !d.field) return;
+      const row = d.row || this.rows[d.index];
+      const idx = this.rows.indexOf(row);
+      if (!row || idx < 0) return;
+      const before = clone(row), work = clone(row);
+      try { this.o.edited(work, d.field, { index: idx, value: get(row, d.field) }); } catch (x) { console.error('V12Capture.edited', x); return; }
+      this.commit(idx, before, work);
     }
     _rowsChanged() { if (typeof this.o.onRowsChange === 'function') { try { this.o.onRowsChange(this.rows); } catch (e) { console.error('V12Capture.onRowsChange', e); } } }
     _calc(idx) {
@@ -953,6 +971,7 @@
       const et = this.et;
       if (this._k) { removeNative(et, 'keydown', this._k, true); removeNative(et, 'paste', this._p, true); removeNative(et, 'dblclick', this._d, true); }
       if (this._rc) EventTarget.prototype.removeEventListener.call(et, 'rowchange', this._rc);
+      if (this._ed) removeNative(et, 'rowchange', this._ed, true);
       if (this._saved) Object.keys(this._saved).forEach((k) => { const cur = et.Events[k]; delete et.Events[k]; if (cur !== undefined) et.Events[k] = cur; });
       [this.bar, this.msg, this.legend, this.ik].forEach((x) => { if (x && x.parentNode) x.parentNode.removeChild(x); });
       this.state.clear();
