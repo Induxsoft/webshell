@@ -22,12 +22,13 @@ module "V12 Mercurio, vista común de reportes (report del DDM → rpt.tabla)"
 
 	new def {}
 	def<"title">: mview.opt(D, "title", field.dstr(rep, "title", field.dstr(d, "title", id)))
-	def<"file">: id
+	def<"file">: mview.opt(D, "file", id)
 	def<"urlexit">: mview.opt(D, "exit", mview.opt(R, "exit", "/"))
 	def<"parameters*">: @("&parameters")
 	def<"usuario">: @("$http/session/user/name")
 	def<"footer">: mview.opt(D, "footer", "")
 	def<"currency">: mview.opt(D, "currency", "")
+	if field.exist(D, "decimals") { def<"decimales">: @@(D, "#decimals") }
 	def<"columns*">: mview.report.columns(d, rep, D)
 	// Carta horizontal por omisión cuando no caben las columnas en vertical (más de 8)
 	def<"orientation">: mview.opt(D, "orientation", ifstr(list.count(list.create_from_fields(@@(def, "&columns"))) > 8, "landscape", "portrait"))
@@ -81,6 +82,31 @@ module "V12 Mercurio, vista común de reportes (report del DDM → rpt.tabla)"
 				fx<"type">: "select"
 				fx<"data">: field.dstr(o, "list", "")
 				if field.exist(o, "all") { fx<"all">: field.dstr(o, "all", "") }
+				if field.exist(o, "all_value") { fx<"all_value">: field.dstr(o, "all_value", "*") }
+				if mview.flag(o, "no_all", @false) { fx<"no_all">: 1 }
+			}
+			// options: select de opciones fijas, sin «Todos»
+			if field.exist(o, "options")
+			{
+				ref ol = list.create()
+				ref os = @@(o, "&options")
+				for j = 0; j < list.count(os)
+				{
+					new ox {}
+					ox<"sys_pk">: field.dstr(list.obj(os, j), "value", "")
+					ox<"descripcion">: field.dstr(list.obj(os, j), "caption", "")
+					do list.add(ol, ox)
+				}
+				fx<"type">: "select"
+				fx<"opciones*">: ol
+			}
+			// search: la caja de búsqueda de rpt.tabla (una por reporte, antes de los demás filtros)
+			if mview.flag(o, "search", @false) && not(oculto)
+			{
+				def<"texto">: 1
+				def<"texto_name">: n
+				def<"texto_caption">: field.dstr(fx, "caption", n)
+				oculto = @true
 			}
 			if not(oculto) { do list.add(filtros, fx) }
 		}

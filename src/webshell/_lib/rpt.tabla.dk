@@ -33,6 +33,7 @@ module "Vista común de reportes para imprimir (webshell):"
     //                una constante de cdocumentos (cFactura → Factura);
     //   groups       lista de niveles {field, header, subtotal}: field es el campo que corta; header, el texto del
     //                encabezado con {campo} (p. ej. "Divisa: {divisa}"); subtotal: false = sin renglón de subtotal.
+    //   decimales    número fijo de decimales para money, qty y amount, en lugar de los configurados;
     //  Decimales: money con V12-0A-001, qty con V12-0A-002 y amount con divisa.decimales (2 si no hay base).
     //  Se llama dentro de un elemento declarativo.
 
@@ -469,7 +470,13 @@ module "Vista común de reportes para imprimir (webshell):"
         ref params = ifnull(@@(def,"&parameters"), record.create())
         ref groups = ifnull(@@(def,"&groups"), list.create())
         ref todas = rpt.tabla.columnas(@@(def,"&columns"))
-        ref decs = rpt.tabla.decimales()
+        ref decs = record.create()
+        if field.exist(def,"decimales")
+        {
+            decs<"money">: field.dnum(def,"decimales",2)
+            decs<"qty">: field.dnum(def,"decimales",2)
+        }
+        else { ref decs = rpt.tabla.decimales() }
 
         title = field.dstr(def,"title","")
         archivo = field.dstr(def,"file","reporte")
