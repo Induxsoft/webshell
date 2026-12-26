@@ -931,6 +931,8 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		v = mview.value(doc, n)
 		if tipo == "date" && length(v) > 10 { v = substring(v, 0, 10) }
 		if tipo == "datetime" && length(v) > 16 { v = substring(v, 0, 16) }
+		// datetime-local no acepta una fecha sola («2026-12-26»): se veía vacío
+		if tipo == "datetime" && length(v) == 10 { v = v + "T00:00" }
 		num = isanyword(tipo, "int,decimal,double,float,money")
 		// zero: en un registro nuevo se ve el 0 (sin la clave, sale vacío)
 		cero = mview.flag(c, "zero", @false)

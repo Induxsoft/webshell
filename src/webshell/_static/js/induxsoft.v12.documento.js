@@ -75,6 +75,7 @@
         } catch (x) { throw { code: 0, message: 'No hay conexión con el servidor. Lo capturado sigue en la pantalla: inténtelo de nuevo.' }; }
         if (r.status === 204) return null;
         var t = await r.text(), j = null;
+        if (r.ok && /^\s*(null)?\s*$/.test(t)) return null;   // eliminar responde 200 con «null»: no es error
         try { j = JSON.parse(t); } catch (x) { /* no es JSON */ }
         if (j === null) throw { code: r.status, message: /perdido sesi/.test(t) ? 'La sesión terminó. Inicie sesión en otra pestaña y vuelva a intentarlo.' : 'El servidor no pudo completar la operación.' };
         if (j.ok === 0) throw j.error || { code: r.status, message: 'El servidor no pudo completar la operación.' };
