@@ -459,7 +459,7 @@ module "V12 Mercurio, vista común de operación (vista.json → operations.<ope
 		#!
 		for i = 0; i < list.count(scs)
 		{
-			#$ script(src="#<list.str(scs,i)>"){$""}
+			#$ script(src="#<mview.src(list.str(scs,i))>"){$""}
 			#!
 		}
 		#$

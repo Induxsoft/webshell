@@ -28,6 +28,79 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 
 	// ---------------------------------------------------------------- utilerías
 
+	// Versión del paquete que instaló la carpeta <carpeta> de la raíz (para ?v= de sus recursos): «version» del
+	// manifiesto más reciente que deployv12 dejó en _deployed/<md5>/<carpeta>.manifest; si no lo hay, el manifiesto
+	// cuyo «installable» trae la carpeta. Vacío si no se sabe. Se guarda por petición en @http_context<"mercurio_packver">.
+	do _map_function(-1, "System.IO.Directory", "GetDirectories", "mview.__dirs", "System.String", "*")
+	mview.packver::carpeta
+	{
+		ref hc = @http_context
+		k = "mercurio_packver/" + carpeta
+		if field.exist(hc, k) { return @@(hc, "$" + k) }
+		v = ""
+		if dir.exists("_deployed")
+		{
+			ref ds = mview.__dirs("_deployed")
+			mejor = ""
+			for i = 0; i < list.count(ds)
+			{
+				p = list.str(ds, i) + "/" + carpeta + ".manifest"
+				if file.exists(p)
+				{
+					if mejor == "" { mejor = p }
+					if file.newer(p, mejor) == 1 { mejor = p }
+				}
+			}
+			if mejor == ""
+			{
+				for i = 0; i < list.count(ds)
+				{
+					ref ms = list.files(list.str(ds, i), "*.manifest")
+					for j = 0; j < list.count(ms)
+					{
+						ref mf = from.json(file.rtext(list.str(ms, j)))
+						ref ins = ifnull(@@(mf, "&installable"), list.create())
+						for n = 0; n < list.count(ins)
+						{
+							if list.str(ins, n) == carpeta
+							{
+								if mejor == "" { mejor = list.str(ms, j) }
+								if file.newer(list.str(ms, j), mejor) == 1 { mejor = list.str(ms, j) }
+							}
+						}
+					}
+				}
+			}
+			if mejor != ""
+			{
+				ref m = from.json(file.rtext(mejor))
+				v = @@(m, "$version")
+			}
+		}
+		hc<k>: v
+		return v
+
+		exception
+		{
+			do pop_exception()
+			return ""
+		}
+	}
+
+	// src con ?v= de la versión del paquete dueño del archivo (/$/<carpeta>/…); si ya trae «?», tal cual; si no se
+	// sabe el paquete, la versión de webshell (como antes).
+	mview.src::src
+	{
+		if findstr(src, "?") >= 0 { return src }
+		if findstr(src, "/$/") != 0 { return src + @MV_VER }
+		resto = substring(src, 3, length(src) - 3)
+		fin = findstr(resto, "/")
+		if fin <= 0 { return src + @MV_VER }
+		v = mview.packver(substring(resto, 0, fin))
+		if v == "" { return src + @MV_VER }
+		return src + "?v=" + v
+	}
+
 	// Título de la pestaña del navegador
 	mview.title::texto
 	{

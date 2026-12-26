@@ -442,13 +442,13 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 			for i = 0; i < list.count(fscr)
 			{
 				ssrc = list.str(fscr, i)
-				#$ script(src="#<ssrc>#<@MV_VER>"){$""}
+				#$ script(src="#<mview.src(ssrc)>"){$""}
 				#!
 			}
 			// Módulo propio de la entidad (<paquete>/_static/js/<entidad>.js): lo que no se puede declarar
 			if mview.has(F, "script")
 			{
-				#$ script(src="#<mview.opt(F,'script','')>#<@MV_VER>"){$""}
+				#$ script(src="#<mview.src(mview.opt(F,'script',''))>"){$""}
 				#!
 			}
 			cap = "null"

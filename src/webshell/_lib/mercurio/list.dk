@@ -736,7 +736,7 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 			for i = 0; i < list.count(lscr)
 			{
 				ssrc = list.str(lscr, i)
-				#$ script(src="#<ssrc>"){$""}
+				#$ script(src="#<mview.src(ssrc)>"){$""}
 				#!
 			}
 			if mview.opt(L, "script", "") != ""

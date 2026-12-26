@@ -9,7 +9,7 @@ program ""
     @IMG_MINIS = "/$/webshell/img/minis/"
 
     // Versión de los recursos del shell en ?v= (rompe la caché); igual a "version" de pack.manifest
-    @WS_RES_VER = "1.6.0"
+    @WS_RES_VER = "1.6.1"
     @CSS_WEBSHELL = "/$/webshell/css/webshell.css?v=" + @WS_RES_VER
     @CSS_NOTIMAN = "/$/webshell/css/notiman.css"
     
