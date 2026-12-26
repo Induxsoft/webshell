@@ -648,6 +648,7 @@
           "enum": [
             "",
             "memo",
+            "text",
             "check",
             "select",
             "hidden"

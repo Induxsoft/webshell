@@ -709,7 +709,7 @@ module "Vista común de reportes para imprimir (webshell):"
                         div
                         {
                             label("for"="rpt_texto"){"#<field.dstr(def,'texto_caption','Cliente')>"}
-                            input(class="form-control form-control-sm rounded-0" type="search" id="rpt_texto" name="#<texto_name>" value="#<field.dstr(params,texto_name,vacio)>" placeholder="Código, nombre o RFC")
+                            input(class="form-control form-control-sm rounded-0" type="search" id="rpt_texto" name="#<texto_name>" value="#<field.dstr(params,texto_name,vacio)>" placeholder="#<field.dstr(def,'texto_placeholder','Código, nombre o RFC')>")
                         }
                     }
                     #!
