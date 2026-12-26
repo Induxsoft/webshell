@@ -365,16 +365,10 @@ module "Administración de notificaciones:notiman"
 
         rep=@@(programacion,"$programacion")
             
-        c_proximo=GetFechaProximo(db,@@(programacion,"#first"),@@(p,"$start"))
-        
-        p<"c_proximo">:c_proximo
+        // La que se acaba de enviar cuenta como la primera si cae en un día programado; la próxima es siempre posterior
         c_veces= 0
-        if dbr.num(db,"SELECT DATE(@start)=DATE(@c_proximo)",p)
-        {
-            c_veces= 1
-            //start=dbr.str(db,"select trim(date_add(@start,interval 1 day))",p)
-            c_proximo=GetFechaProximo(db,@@(programacion,"#next"),@@(p,"$start"))
-        }
+        if EsDiaProgramado(db,repetir,@@(p,"$start")){c_veces= 1}
+        c_proximo=GetFechaSiguiente(db,repetir,@@(p,"$start"))
         
         new sys_notif_template
         {
@@ -532,6 +526,12 @@ module "Administración de notificaciones:notiman"
 
         return list.create()
     }
+    // Desde la pantalla, borrar una programada pide XW20 (administración de notificaciones); update la reemplaza con delete
+    borrar::&db,&params
+    {
+        do dbr.apps.action.grant("XW20")
+        return notiman.delete(db,params)
+    }
     delete::&db,&params
     {
         do dbr.execute(db,"delete from sys_notif_template_receipts where ref_template=@_entity_id",params)
@@ -559,6 +559,7 @@ module "Administración de notificaciones:notiman"
     }
     update::&db,&params,&data
     {
+        do dbr.apps.action.grant("XW20")
         if trim(@@(data,"$arrayrep"))==""{do rise_error(500,"No ha elegido una programación")}
         params<"_entity_id">:@@(data,"#sys_pk")
 

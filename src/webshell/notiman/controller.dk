@@ -34,7 +34,7 @@ module "NotimanController"
         }
         case "delete-notif"
         {
-            point @delete to notiman.delete
+            point @delete to notiman.borrar
             break
         }
     }

@@ -76,9 +76,25 @@ module ""
         return dbr.rec(db,"select * from tuser where userid=@uid",p)
     }
     
+    // Lo que es el usuario de la sesión en una conversación: 2 administrador o quien la creó, 1 miembro, 0 ninguno
+    interchat.nivel::&db,id
+    {
+        new p
+        {
+            @"id":id
+            @"uid":@@(@http_context,"$session/user/uid")
+        }
+        return dbr.num(db,"select max(if(t.sys_user=@uid or (u.sys_pk is not null and ifnull(m.admin,0)=1), 2, if(u.sys_pk is not null, 1, 0)))
+            from interchat_topic t
+            left join interchat_topic_topic_member m on m.topic=t.sys_pk
+            left join tuser u on u.sys_pk=m.user and u.userid=@uid
+            where t.sys_guid=@id or cast(t.sys_pk as char)=@id",p)
+    }
     read::&db,&params
     {
-        return dbr.rec(db,"select * from interchat_topic where (sys_pk = @_entity_id or sys_guid = @_entity_id)",params)
+        // De otros, solo con XW32 (acceder a cualquier conversación)
+        if interchat.nivel(db,@@(params,"$_entity_id")) < 1 { do dbr.apps.action.grant("XW32") }
+        return dbr.rec(db,"select * from interchat_topic where (cast(sys_pk as char) = @_entity_id or sys_guid = @_entity_id)",params)
     }
     create::&db,&params,&data
     {
@@ -135,6 +151,8 @@ module ""
         params<"topic">:@@(data,"$topic")
         ref topic=dbr.rec(db,"select sys_pk,sys_guid from interchat_topic where sys_guid=@topic",params)
         if isnull(topic){do rise_error(500,"Debe indicar una conversación")}
+        nivel=interchat.nivel(db,@@(topic,"$sys_guid"))
+        if nivel < 1{do rise_error(511,"Solo sus participantes pueden agregar usuarios a la conversación.")}
 
         ref users=@@(data,"&users")
         params<"pk_topic">:@@(topic,"#sys_pk")
@@ -148,6 +166,7 @@ module ""
             
             if exist_user < 1
             {
+                if nivel < 2 && parse.bool(@@(user,"admin")){do rise_error(511,"Solo un administrador de la conversación puede nombrar a otro.")}
                 new interchat_topic_topic_member
                 {
                     @"topic":@@(topic,"#sys_pk")
@@ -195,6 +214,8 @@ module ""
         if isnull(topic){do rise_error(500,"Debe indicar una conversación")}
 
         params<"pk_topic">:@@(topic,"#sys_pk")
+        nivel=interchat.nivel(db,@@(topic,"$sys_guid"))
+        yo=@@(CurrentUser(db),"#sys_pk")
 
         ref users=@@(data,"&users")
 
@@ -203,6 +224,8 @@ module ""
         {
             user=list.str(users,i)
             params<"user">:user
+            // Cualquiera puede salirse; a los demás los quita un administrador
+            if nivel < 2 && val(user) != yo{do rise_error(511,"Solo un administrador de la conversación puede quitar a otros usuarios.")}
 
             res= dbr.execute(db,"delete from interchat_topic_topic_member where topic=@pk_topic and user=@user",params)
             if res
@@ -256,7 +279,7 @@ module ""
     #!
     chat.readed::&db,&params,&data
     {
-        ref user=CurrentUser()
+        ref user=CurrentUser(db)
         data<"user">:@@(user,"#sys_pk")
 
         do dbr.execute(db,"update interchat_readed  ir
