@@ -37,6 +37,11 @@
     "report": {
       "$ref": "#/$defs/report"
     },
+    "operations": {
+      "type": "object",
+      "description": "Operation screens of the element (procesar, cancelar…), keyed by operation: operation.dk (title, exit, css, scripts, data, summary, choices, plain).",
+      "additionalProperties": {"type": "object"}
+    },
     "parent": {
       "type": "object",
       "additionalProperties": false,
