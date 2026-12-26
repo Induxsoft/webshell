@@ -98,8 +98,11 @@
             var llave = E._f3Sha256(global.location.origin + k);
             var hoy = E._f3Sha256(m.fields.join('\u001f'));
             var ren = m.rename || {};
-            if (!(t._f3Declarado || []).length) { fin(); return; }
-            var nueva = E._f3Sha256((t._f3Declarado || []).map(function (d) { return String(d.field == null ? '' : d.field); }).join('\u001f'));
+            // los campos declarados: los de la tabla ya iniciada o, si todavía no, los edit-th del marcado (de ahí salen)
+            var dec = (t._f3Declarado || []).map(function (d) { return String(d.field == null ? '' : d.field); });
+            if (!dec.length) dec = Array.prototype.map.call(t.querySelectorAll('edit-th'), function (th) { return th.getAttribute('field') || ''; });
+            if (!dec.length) { fin(); return; }
+            var nueva = E._f3Sha256(dec.join('\u001f'));
             E._f3Op('readonly', function (st) { return st.get(llave); }).then(function (rec) {
                 if (!rec || !rec.layout || rec.huella !== hoy || !nueva) return null;
                 (rec.layout.columns || []).forEach(function (c) { if (c && ren[c.field]) c.field = ren[c.field]; });
