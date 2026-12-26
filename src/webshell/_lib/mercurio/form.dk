@@ -136,6 +136,27 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 	datos_json = "{}"
 	ref datos_cfg = @@(doc, "&_listas/datos")
 	if not(isnull(datos_cfg)) { datos_json = to.json(datos_cfg) }
+	// D121: la divisa del documento decide los decimales de presentación de sus importes (divisa.decimales); el campo es
+	// document.decs_currency o, si no, totals_currency
+	dcur_campo = mview.opt(F, "decs_currency", mview.opt(F, "totals_currency", ""))
+	dcur = ""
+	if dcur_campo != ""
+	{
+		dcur = mview.value(doc, dcur_campo + ".codigo")
+		dpk = mview.value(doc, dcur_campo + ".sys_pk")
+		if dpk == "" { dpk = mview.value(doc, dcur_campo) }
+		if dcur == "" && val(dpk) > 0 && isset("@crud_context")
+		{
+			ref ddb = @@(@crud_context, "&database")
+			if not(isnull(ddb))
+			{
+				new dqp { @"pk": val(dpk) }
+				dcur = trim(dbr.str(ddb, "SELECT IFNULL(MAX(codigo),'') FROM divisa WHERE sys_pk=@pk", dqp))
+			}
+		}
+	}
+	doc<"_decs_cur">: toupper(dcur)
+	decs_json = mview.decs.json(doc)
 	if keep != ""
 	{
 		padre_campo = field.dstr(V, "parent/field", "")
@@ -187,7 +208,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 			#$
 			form(id="mv_form" class="px-1 mv-#<@mv_kind>" action="./" method="POST" autocomplete="off" novalidate=""
 				"data-el-element"="#<@elem_name>" "data-el-id"="#<mview.value(doc,'sys_pk')>" "data-mv-after"="#<despues>"
-				"data-mv-requires"="#<mview.requires_json(E)>" "data-mv-decimales"="#<str(field.dnum(doc,'_listas/decimales',0))>" "data-mv-datos"="#<datos_json>" "data-mv-currency"="#<mview.opt(F,'totals_currency','')>"
+				"data-mv-requires"="#<mview.requires_json(E)>" "data-mv-decimales"="#<str(field.dnum(mview.decs(doc),'calc',2))>" "data-mv-datos"="#<datos_json>" "data-mv-currency"="#<mview.opt(F,'totals_currency','')>" "data-mv-decs"="#<decs_json>" "data-mv-decs-currency"="#<dcur_campo>"
 				"data-mv-keep"="#<keep>" "data-mv-parent-field"="#<padre_campo>" "data-mv-parent-value"="#<padre_valor>")
 			{
 				input(type="hidden" name="sys_recver" value="#<mview.value(doc,'sys_recver')>")
@@ -374,9 +395,14 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 									tf = mview.opt(x, "field", "")
 									// sin decs: los decimales de la configuración que manda el controlador (_listas/decimales,
 									// FXCA001 en ventas), como la pantalla de hoy; si no los manda, 2
-									dd = field.dnum(doc, "_listas/decimales", 0)
-									if dd <= 0 { dd = 2 }
+									// D121: el total se ve con los de presentación (en la divisa del documento) y se redondea
+									// el total calculado, no la suma de lo ya redondeado. Los campos que forman una suma van
+									// ocultos con los de cálculo
+									dd = mview.decs.div(doc, field.dstr(doc, "_decs_cur", ""))
 									nd = val(str(mview.opt(x, "decs", str(dd))))
+									nc = field.dnum(mview.decs(doc), "calc", 2)
+									fmtc = "#,0" + ifstr(nc > 0, ".", "")
+									for z = 0; z < nc { fmtc = fmtc + "0" }
 									fmt = "#,0" + ifstr(nd > 0, ".", "")
 									for z = 0; z < nd { fmt = fmt + "0" }
 									if not(mview.has(x, "sum"))
@@ -407,7 +433,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 												for z = 0; z < list.count(sm)
 												{
 													sf = list.str(sm, z)
-													#$ span(hidden="" "data-el-field"="#<sf>" "data-el-format"="#<fmt>"){$"#<format(val(mview.value(doc,sf)),fmt)>"}
+													#$ span(hidden="" "data-el-field"="#<sf>" "data-el-format"="#<fmtc>"){$"#<format(val(mview.value(doc,sf)),fmtc)>"}
 													#!
 												}
 												#$

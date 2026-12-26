@@ -1,0 +1,53 @@
+#!
+module "Decimales de presentación de V12 (rpt.tabla y la vista común de Mercurio, D121):"
+{
+    // rpt.tabla.decimales(): {money: V12-0A-001, qty: V12-0A-002, d_<codigo>: divisa.decimales} de la base del
+    // @crud_context (2 si no hay base). rpt.tabla.decs.div(decs, codigo): los de esa divisa, o money.
+    rpt.tabla.decs.div::&decs, cur
+    {
+        k = "d_" + cur
+        if cur != ""
+        {
+            if field.exist(decs,k) { return @@(decs,"#"+k) }
+        }
+        return @@(decs,"#money")
+    }
+
+    rpt.tabla.decimales.db::&db, &d
+    {
+        ref l = dbr.list(db,"SELECT varname, IFNULL(NULLIF(varvalue,''),vardefault) AS v FROM globalvar WHERE varname IN ('V12-0A-001','V12-0A-002')",@null)
+        for i = 0; i < list.count(l)
+        {
+            ref o = list.obj(l,i)
+            v = parse.num(field.dstr(o,"v","2"))
+            if field.dstr(o,"varname","") == "V12-0A-001" { d<"money">: v }
+            if field.dstr(o,"varname","") == "V12-0A-002" { d<"qty">: v }
+        }
+        ref dv = dbr.list(db,"SELECT codigo, IFNULL(decimales,-1) AS decimales FROM divisa WHERE NOT IFNULL(sys_deleted,0)",@null)
+        for i = 0; i < list.count(dv)
+        {
+            ref o = list.obj(dv,i)
+            n = field.dnum(o,"decimales",-1)
+            if n >= 0 { d<"d_" + field.dstr(o,"codigo","")>: n }
+        }
+        exception
+        {
+            do clear_exceptions()
+        }
+    }
+
+    rpt.tabla.decimales::
+    {
+        new d
+        {
+            @"money": 2
+            @"qty": 2
+        }
+        if isset("@crud_context")
+        {
+            ref db = @@(@crud_context,"&database")
+            if not(isnull(db)) { do rpt.tabla.decimales.db(db,d) }
+        }
+        return d
+    }
+}

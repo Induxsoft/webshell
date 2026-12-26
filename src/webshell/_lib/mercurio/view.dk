@@ -17,6 +17,9 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 	#include "dbr.security.dkl"
 	#include "uielements.v12.dkl"
 	#include "webshell/config.dk"
+	#include "dbr.vars.dkl"
+	// D121: la lectura de los decimales de presentación es la de rpt.tabla (rpt.tabla.decimales, en rpt.decimales.dk)
+	#include "../rpt.decimales.dk"
 	// La vista no incluye el motor de elementos (ddm-element.dkh): Devkron vuelve a compilarlo en cada runscript, unos
 	// 25 ms por página. mview.bind deja en @http_context<"mercurio/def"> la definición del elemento ya compilada.
 
@@ -663,7 +666,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		}
 		if kind == "form" || kind == "document"
 		{
-			do mview.__known(k, ctx, "title,exit,after_save,actions,hidden,container,controls,sections,tabs,lines,totals,status,capture,buttons,scripts,script,rules,totals_currency", errs)
+			do mview.__known(k, ctx, "title,exit,after_save,actions,hidden,container,controls,sections,tabs,lines,totals,status,capture,buttons,scripts,script,rules,totals_currency,decs_currency", errs)
 			if mview.has(k, "rules") { do mview.__rules(@@(k, "&rules"), ctx + ".rules", E, k, errs) }
 			if mview.has(k, "sections") { do mview.__sections(@@(k, "&sections"), ctx + ".sections", E, errs) }
 			if mview.has(k, "tabs")
@@ -1131,6 +1134,94 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		return "Text"
 	}
 
+	// Decimales (D121): en pantalla los de presentación y en lo que se calcula, se edita y se guarda los de cálculo.
+	//   money / qty: presentación de dinero (V12-0A-001) y de volúmenes (V12-0A-002), con la lectura de rpt.tabla;
+	//   d_<codigo>: un importe en otra divisa (divisa.decimales, si la divisa los tiene);
+	//   calc / qty_calc: cálculo de dinero (FXCA001; el que manda el controlador en _listas/decimales, si lo manda) y de
+	//   volúmenes (FXCA002). Se calcula una vez por petición y se queda en doc<"_decs">.
+	mview.decs::&doc
+	{
+		if field.exist(doc, "_decs") { return @@(doc, "&_decs") }
+		ref d = rpt.tabla.decimales()
+		c = -1
+		if field.exist(doc, "_listas")
+		{
+			if field.exist(@@(doc, "&_listas"), "decimales") { c = field.dnum(doc, "_listas/decimales", 2) }
+		}
+		cv = 2
+		if isset("@crud_context")
+		{
+			ref db = @@(@crud_context, "&database")
+			if not(isnull(db))
+			{
+				if c < 0 { c = parse.num(dbr.vars.getd(db, "FXCA001", "2")) }
+				cv = parse.num(dbr.vars.getd(db, "FXCA002", "2"))
+				// la divisa predeterminada (FXCA013) no es «otra divisa»: va con V12-0A-001
+				new bp { @"pk": val(dbr.vars.getd(db, "FXCA013", "0")) }
+				d<"base">: toupper(trim(dbr.str(db, "SELECT IFNULL(MAX(codigo),'') FROM divisa WHERE sys_pk=@pk", bp)))
+			}
+		}
+		if c < 0 { c = 2 }
+		d<"calc">: c
+		d<"qty_calc">: cv
+		doc<"_decs*">: d
+		return d
+	}
+
+	// Decimales de presentación del dinero en la divisa (codigo; vacío: la moneda base, V12-0A-001)
+	mview.decs.div::&doc, cur
+	{
+		ref d = mview.decs(doc)
+		if cur == field.dstr(d, "base", "") { return field.dnum(d, "money", 2) }
+		return rpt.tabla.decs.div(d, cur)
+	}
+
+	// Decimales de una columna o campo numérico (D121). kind: «money» (dinero, lo de omisión de un decimal), «qty»
+	// (volumen), «none» (sin formato: -1) o un número fijo. Lo que solo se lee lleva los de presentación; lo que se
+	// edita, los de cálculo (al entrar a editar se ve completo y guardar sin tocarlo no lo redondea).
+	mview.decs.de::&doc, kind, solo_lectura, cur
+	{
+		if kind == "none" { return -1 }
+		ref d = mview.decs(doc)
+		if kind == "qty"
+		{
+			if solo_lectura { return field.dnum(d, "qty", 2) }
+			return field.dnum(d, "qty_calc", 2)
+		}
+		if kind == "money" || kind == "config" || kind == ""
+		{
+			if solo_lectura { return mview.decs.div(doc, cur) }
+			return field.dnum(d, "calc", 2)
+		}
+		return val(kind)
+	}
+
+	// Código de la divisa del documento (form.dk lo deja en doc<"_decs_cur"> con document.decs_currency o
+	// totals_currency de vista.json); vacío: la moneda base
+	mview.decs.cur::&doc
+	{
+		return field.dstr(doc, "_decs_cur", "")
+	}
+
+	// Lo que pide el script de la vista (data-mv-decs): los mismos, y los de cada divisa
+	mview.decs.json::&doc
+	{
+		ref d = mview.decs(doc)
+		new o {}
+		o<"money">: field.dnum(d, "money", 2)
+		o<"qty">: field.dnum(d, "qty", 2)
+		o<"calc">: field.dnum(d, "calc", 2)
+		o<"qty_calc">: field.dnum(d, "qty_calc", 2)
+		o<"base">: field.dstr(d, "base", "")
+		new dv {}
+		go foreach.fobj(index:i, key:k, value:v) with(d)
+		{
+			if substring(k, 0, 2) == "d_" { dv<substring(k, 2, length(k) - 2)>: field.dnum(d, k, 2) }
+		}
+		o<"div*">: dv
+		return to.json(o)
+	}
+
 	// EdiTable de una colección del documento (form-associated: name = colección). Las columnas Lookup de una clave
 	// las completa element.client.js con el buscador del DDM; aquí solo van los textos y anchos de vista.json.
 	mview.grid::&def, &doc, &E, design_prefix
@@ -1181,13 +1272,19 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 							if @@(c, "$field") == field.dstr(def, "__capture_code", "") { tipo = "Text" }
 							// decs: el de vista.json; sin él, un decimal lleva los decimales de la configuración (_listas/decimales,
 							// como los totales; si no los manda el controlador, 2); "none" lo deja sin formato (una cantidad)
+							// D121: «qty» es un volumen; «config», dinero en una columna que no es decimal del elemento (extra). Lo
+							// que solo se lee (NoEditable o readonly) va con los de presentación (en la divisa del documento) y
+							// lo que se edita, con los de cálculo (EdiTable edita y guarda el texto de la celda: con menos
+							// decimales que los guardados, entrar y salir los perdería)
 							decs = mview.__th(c, "decs")
-							dd = field.dnum(doc, "_listas/decimales", 0)
-							if dd <= 0 { dd = 2 }
-							if decs == "" && field.dstr(f, "type", "") == "decimal" && tipo != "Lookup" { decs = str(dd) }
+							dkind = ""
+							if decs == "" && field.dstr(f, "type", "") == "decimal" && tipo != "Lookup" { dkind = "money" }
+							if decs == "config" || decs == "money" { dkind = "money" }
+							if decs == "qty" { dkind = "qty" }
 							if decs == "none" { decs = "" }
-							// "config": los decimales de la configuración también en una columna que no es decimal del elemento (extra)
-							if decs == "config" { decs = str(dd) }
+							dro = (tipo == "NoEditable" || parse.bool(mview.__th(c, "readonly")))
+							if dkind != "" { decs = str(mview.decs.de(doc, dkind, dro, mview.decs.cur(doc))) }
+							mvdk = ifstr(dkind == "money" && dro, "money", ifstr(dkind != "", dkind + ifstr(dro, "", "_calc"), ""))
 							// button: el botón «…» de la celda (abre el buscador o la ventana del módulo; el módulo lo quita si no se edita)
 							boton = ifstr(mview.flag(c, "button", @false), "true", "")
 							#$
@@ -1211,6 +1308,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 								"#<ifstr(mview.__th(c,'columns')!='','columns','')>"="#<mview.__th(c,'columns')>"
 								"#<ifstr(mview.__th(c,'colcaptions')!='','colcaptions','')>"="#<mview.__th(c,'colcaptions')>"
 								"#<ifstr(mview.__th(c,'box-title-text')!='','box-title-text','')>"="#<mview.__th(c,'box-title-text')>"
+								"#<ifstr(mvdk!='','data-mv-decs','')>"="#<mvdk>"
 								"#<ifstr(mview.__th(c,'lookup')!='','data-mv-lookup','')>"="#<mview.__th(c,'lookup')>"){$"#<mview.opt(c,'caption',@@(c,'$field'))>"}
 							#!
 						}

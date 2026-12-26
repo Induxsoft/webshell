@@ -36,6 +36,8 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 	// «extra» no es campo del elemento (la trae la lista del controlador: textos, constantes, importes ya calculados).
 	// decs_param: los decimales salen de ese parámetro de la petición (p. ej. «decimals», la configuración FXCA001)
 	new cols {}
+	new ldoc {}
+	ref ldecs = mview.decs(ldoc)
 	// ¿La respuesta trae el campo en 1 o verdadero? (when de columnas y del buscador de la barra)
 	mview.__when::campo
 	{
@@ -68,11 +70,23 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 			}
 			// rules: reglas de formato de EdiTable (arreglo); uie.dbeditable las recibe como texto JSON
 			if mview.has(c, "rules") { d<"rules">: to.json(@@(c, "&rules")) }
+			// D121: la lista solo se lee: dinero con los decimales de presentación (V12-0A-001) y volúmenes («qty») con
+			// los suyos (V12-0A-002). decs_param (los de cálculo que manda la pantalla) ya no decide lo que se ve
 			if field.exist(d, "decs_param")
 			{
-				d<"decs">: field.dnum(@("&parameters"), @@(d, "$decs_param"), 2)
+				d<"decs">: field.dnum(ldecs, "money", 2)
 				do field.remove(d, "decs_param")
 			}
+			lk = ""
+			if field.exist(d, "decs") { lk = field.dstr(d, "decs", "") }
+			if lk == "config" || lk == "money" || lk == "qty"
+			{
+				d<"format">: @true
+				d<"thousandssep">: @true
+				d<"decs">: field.dnum(ldecs, ifstr(lk == "qty", "qty", "money"), 2)
+				if not(field.exist(d, "align")) { d<"align">: "end" }
+			}
+			if lk == "none" { do field.remove(d, "decs") }
 			if not(field.exist(d, "caption"))
 			{
 				if extra { d<"caption">: @@(c, "$field") }
@@ -84,7 +98,7 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 				{
 					d<"format">: @true
 					d<"thousandssep">: @true
-					d<"decs">: 2
+					d<"decs">: field.dnum(ldecs, "money", 2)
 					if not(field.exist(d, "align")) { d<"align">: "end" }
 				}
 			}

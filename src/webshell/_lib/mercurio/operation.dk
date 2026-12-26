@@ -70,21 +70,40 @@ module "V12 Mercurio, vista común de operación (vista.json → operations.<ope
 
 	// Texto con formato: number (miles y decimales, como number_format de hoy) o decimals (solo los decimales de
 	// /parameters/decimals)
-	mview.opfmt::v, formato
+	// D121: un importe que solo se lee (static, disabled o readonly) va con los decimales de presentación
+	// (V12-0A-001); lo que se edita o viaja (hidden), con los de cálculo. 0 decimales es válido.
+	mview.opfmt::v, formato, solo_lectura
 	{
 		if v == "" || (formato != "number" && formato != "decimals") { return v }
-		d = val(mview.opget("/parameters/decimals"))
-		if d <= 0 { d = 2 }
+		dp = mview.opget("/parameters/decimals")
+		d = val(dp)
+		if trim(dp) == "" || d < 0 { d = 2 }
+		if formato == "number" && solo_lectura
+		{
+			new od {}
+			d = field.dnum(mview.decs(od), "money", 2)
+		}
+		if d == 0
+		{
+			if formato == "number" { return format(val(v), "#,0") }
+			return format(val(v), "0")
+		}
 		// number: con separador de miles, como number_format de los paquetes
 		if formato == "number" { return format(val(v), "#,0." + padright("", d, "0")) }
 		return format(val(v), "0." + padright("", d, "0"))
 	}
 
-	mview.opvalue::&fd
+	mview.opvalue.de::&fd, ro
 	{
 		v = mview.opt(fd, "value", "")
 		if mview.has(fd, "from") { v = mview.opget(mview.opt(fd, "from", "")) }
-		return mview.opfmt(v, mview.opt(fd, "format", ""))
+		return mview.opfmt(v, mview.opt(fd, "format", ""), ro)
+	}
+
+	mview.opvalue::&fd
+	{
+		c = mview.opt(fd, "control", "text")
+		return mview.opvalue.de(fd, c == "static" || mview.flag(fd, "disabled", @false) || mview.flag(fd, "readonly", @false))
 	}
 
 	mview.opfield::&fd
@@ -382,7 +401,7 @@ module "V12 Mercurio, vista común de operación (vista.json → operations.<ope
 					{
 						ref sfx = list.obj(sf, i)
 						cap = mview.opt(sfx, "caption", "")
-						sval = mview.opvalue(sfx)
+						sval = mview.opvalue.de(sfx, @true)   // el resumen solo se lee (D121)
 						#$
 						div(class="mv-op-dato")
 						{

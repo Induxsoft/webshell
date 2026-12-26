@@ -136,8 +136,11 @@
           "type": "boolean"
         },
         "decs": {
-          "type": "integer",
-          "minimum": 0
+          "description": "Decimals of a number column of the list (D121: the list is read only). Without it, a decimal field takes the presentation decimals of money (V12-0A-001); \"qty\" takes those of volumes (V12-0A-002); \"config\" or \"money\" the money ones in a column that is not a decimal field of the element; \"none\" leaves it unformatted.",
+          "oneOf": [
+            {"type": "integer", "minimum": 0},
+            {"enum": ["money", "qty", "config", "none"]}
+          ]
         },
         "summary": {
           "enum": [
@@ -793,7 +796,7 @@
         },
         "decs": {
           "type": "string",
-          "description": "Decimals of a number column. Without it, a decimal field takes the configured decimals (_listas/decimales, 2 if the controller does not send them); \"none\" leaves it unformatted (a quantity); \"config\" uses the configured decimals in a column that is not a decimal field of the element (extra)."
+          "description": "Decimals of a number column (D121). Without it, a decimal field is money; \"qty\" is a volume; \"config\" or \"money\" is money in a column that is not a decimal field of the element (extra); \"none\" leaves it unformatted. A read-only column (NoEditable or readonly) shows the presentation decimals (V12-0A-001 for money, in the document currency with divisa.decimales; V12-0A-002 for volumes); an editable one shows the calculation decimals (FXCA001 from _listas/decimales, FXCA002), so that entering and leaving the cell never rounds what is stored."
         },
         "button": {
           "type": "boolean",
@@ -1050,6 +1053,10 @@
         },
         "exit": {
           "type": "string"
+        },
+        "decs_currency": {
+          "type": "string",
+          "description": "Field whose chosen option gives the document currency (codigo) for the presentation decimals of the totals and the read-only amount columns (divisa.decimales; the default currency FXCA013 uses V12-0A-001). Without it, totals_currency."
         },
         "totals_currency": {
           "type": "string",

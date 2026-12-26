@@ -197,6 +197,7 @@
 
             D._tools();
             D._sums();
+            D._decsCurrency();
             D._money();
             var ready = function () {
                 if (typeof D.hooks.ready === 'function') D.hooks.ready(D);
@@ -701,7 +702,8 @@
                 var cur = codigo(), t = x.textContent || '';
                 var v = parseFloat(t.replace(/[^0-9.\-]/g, ''));
                 if (!cur || isNaN(v)) return;
-                var m = /\.(\d+)\D*$/.exec(t), dec = m ? m[1].length : 2;
+                // D121: los decimales de presentación de esa divisa (con 0, el texto ya no trae punto y antes salían 2)
+                var dec = D.moneyDecs(cur);
                 var r; try { r = new Intl.NumberFormat(undefined, { style: 'currency', currency: cur, currencyDisplay: 'symbol', minimumFractionDigits: dec, maximumFractionDigits: dec }).format(v); } catch (e) { return; }
                 if (r !== t) x.textContent = r;
             };
@@ -709,6 +711,57 @@
             Array.prototype.forEach.call(celdas(), function (x) { pinta(x); mo.observe(x, { childList: true, characterData: true, subtree: true }); });
             var c = RU.control(campo);
             if (c) c.addEventListener('change', function () { Array.prototype.forEach.call(celdas(), pinta); });
+        },
+        // Decimales (D121; data-mv-decs del formulario): money y qty de presentación (V12-0A-001 y V12-0A-002), calc y
+        // qty_calc de cálculo (FXCA001 y FXCA002), div los de cada divisa (divisa.decimales) y base la predeterminada
+        decs: function () {
+            if (D.__decs) return D.__decs;
+            var o = null; try { o = JSON.parse((D.form && D.form.getAttribute('data-mv-decs')) || 'null'); } catch (e) { o = null; }
+            var n = function (v, d) { v = Number(v); return isFinite(v) && v >= 0 ? v : d; };
+            o = o || {};
+            D.__decs = { money: n(o.money, 2), qty: n(o.qty, 2), calc: n(o.calc, 2), qty_calc: n(o.qty_calc, 2), div: o.div || {}, base: String(o.base || '').toUpperCase() };
+            return D.__decs;
+        },
+        // Decimales de presentación de un importe en la divisa (código; vacío o la predeterminada: V12-0A-001)
+        moneyDecs: function (cur) {
+            var d = D.decs(); cur = String(cur == null ? D._decsCur() : cur).toUpperCase();
+            if (cur && cur !== d.base && d.div[cur] != null && isFinite(Number(d.div[cur]))) return Number(d.div[cur]);
+            return d.money;
+        },
+        // Texto de un importe que solo se lee: el valor calculado redondeado a los decimales de presentación
+        fmtMoney: function (v, cur) {
+            var dec = D.moneyDecs(cur), x = Number(v) || 0;
+            return x.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+        },
+        fmtQty: function (v) {
+            var dec = D.decs().qty, x = Number(v) || 0;
+            return x.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: dec });
+        },
+        _decsCur: function () {
+            var campo = D.form && D.form.getAttribute('data-mv-decs-currency');
+            if (!campo) return '';
+            var c = RU.control(campo), it = RU.item(c), k = it && (it.codigo != null ? it.codigo : it.code);
+            return k ? String(k).trim().toUpperCase() : '';
+        },
+        // Al cambiar la divisa del documento, los totales y las columnas de importes que solo se leen toman los decimales
+        // de presentación de esa divisa (el valor no cambia: solo cómo se ve)
+        _decsCurrency: function () {
+            var campo = D.form && D.form.getAttribute('data-mv-decs-currency');
+            if (!campo) return;
+            var c = RU.control(campo);
+            if (!c) return;
+            var aplica = function () {
+                var dec = D.moneyDecs(), fmt = '#,0' + (dec > 0 ? '.' + '0'.repeat(dec) : '');
+                D.form.querySelectorAll('.mv-totales td[data-el-format]').forEach(function (td) { td.setAttribute('data-el-format', fmt); });
+                D.form.querySelectorAll('.mv-totales [data-mv-sum]').forEach(function (td) { td.setAttribute('data-mv-sum', fmt); });
+                D.form.querySelectorAll('edit-table').forEach(function (t) {
+                    var cambio = false;
+                    (t.Columns || []).forEach(function (cd) { if (cd && cd['data-mv-decs'] === 'money' && String(cd.decs) !== String(dec)) { cd.decs = String(dec); cambio = true; } });
+                    if (cambio && typeof t.UpdateRow === 'function') (t.DataArray || []).forEach(function (r, i) { if (r) t.UpdateRow(i); });
+                });
+            };
+            c.addEventListener('change', aplica);
+            setTimeout(aplica, 0);
         },
         _tools: function () {
             document.querySelectorAll('[data-mv-menu]').forEach(function (b) {
