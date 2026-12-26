@@ -132,7 +132,7 @@ module "V12 Mercurio, vista común de operación (vista.json → operations.<ope
 		div(class="#<mview.opt(fd,'col','col-12')>" id="#<mview.opt(fd,'box_id','')>")
 		{
 			#!
-			if cap != "" && c != "radio"
+			if cap != "" && c != "radio" && c != "check"
 			{
 				#$ label(class="form-label" "for"="#<cid>"){$"#<cap>:"}
 				#!
@@ -146,7 +146,7 @@ module "V12 Mercurio, vista común de operación (vista.json → operations.<ope
 			}
 			if c == "memo"
 			{
-				#$ textarea(class="form-control rounded-0" name="#<nm>" id="#<cid>" "#<req>"=""){$"#<v>"}
+				#$ textarea(class="form-control rounded-0" name="#<nm>" id="#<cid>" "#<req>"=""){"#<v>"}
 				#!
 			}
 			if c == "select"
@@ -208,6 +208,18 @@ module "V12 Mercurio, vista común de operación (vista.json → operations.<ope
 						#!
 					}
 					#$
+				}
+				#!
+			}
+			if c == "check"
+			{
+				// casilla: manda su valor (options no hace falta; value, "1") solo si está marcada
+				cv = mview.opt(fd, "value", "1")
+				#$
+				div(class="form-check")
+				{
+					input(class="form-check-input" type="checkbox" name="#<nm>" id="#<cid>" value="#<cv>" "#<num>"="")
+					label(class="form-check-label" "for"="#<cid>"){$"#<cap>"}
 				}
 				#!
 			}

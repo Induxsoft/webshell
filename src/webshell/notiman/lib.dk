@@ -2,7 +2,8 @@
 #!
 module ""
 {
-    @sql_day="SELECT trim(DATE_ADD(DATE(@start), INTERVAL ((@target_day + 7 - DAYOFWEEK(DATE(@start))) % 7) DAY));"
+    // Siempre un día posterior a @start: si @start ya cae en ese día, el de la semana siguiente (1 a 7 días)
+    @sql_day="SELECT trim(DATE_ADD(DATE(@start), INTERVAL (((@target_day + 6 - DAYOFWEEK(DATE(@start))) % 7) + 1) DAY));"
     @sql_month="SELECT trim(DATE_ADD(DATE(@start), INTERVAL @target_month month));"
     @sql_year="SELECT trim(DATE_ADD(DATE(@start), INTERVAL @target_year year));"
     
@@ -57,6 +58,33 @@ module ""
         }
 
         return c_proximo
+    }
+    // La fecha más próxima, posterior a finicio, de todas las repeticiones ("0,3" = lunes y jueves)
+    GetFechaSiguiente::&db,&repeticiones,finicio
+    {
+        siguiente=""
+        for a = 0; a < @count(repeticiones)
+        {
+            fecha=trim(GetFechaProximo(db,parse.num(list.str(repeticiones,a)),finicio))
+            new p
+            {
+                @"fecha":fecha
+                @"siguiente":siguiente
+            }
+            if fecha!="" && (siguiente=="" || dbr.num(db,"SELECT DATE(@fecha)<DATE(@siguiente)",p)){siguiente=fecha}
+        }
+        return siguiente
+    }
+    // Si finicio cae en uno de los días de la semana programados
+    EsDiaProgramado::&db,&repeticiones,finicio
+    {
+        new p{@"start":finicio}
+        for a = 0; a < @count(repeticiones)
+        {
+            rep=parse.num(list.str(repeticiones,a))
+            if rep < 10 && dbr.num(db,"SELECT WEEKDAY(DATE(@start))",p)==rep{return @true}
+        }
+        return @false
     }
     function GetProgramacion(&repetir)
     {

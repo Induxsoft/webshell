@@ -1,0 +1,46 @@
+{
+  "$schema": "../_lib/mercurio/vista.schema.json",
+  "element": "webshell.pagina_inicio",
+  "title": "Configuración de páginas de inicio",
+  "item_type": "DET08F",
+  "list": {
+    "source": "data",
+    "container": "container-lg",
+    "main": "XW42,XW43",
+    "hidden": ["print"],
+    "buttons": [{ "caption": "Agregar", "href": "./_new/", "op": "create" }],
+    "filters_bar": true,
+    "filters": [
+      { "name": "type", "title": "Filtrar por tipo", "caption": "(Todos)", "all_value": "*", "options": [{ "value": "userid", "caption": "Usuarios" }, { "value": "groupid", "caption": "Grupos" }] }
+    ],
+    "search_param": "search",
+    "table": { "table_footer": "Mostrando los primeros # registros" },
+    "columns": [
+      { "field": "type", "caption": "Tipo" },
+      { "field": "id", "caption": "ID" },
+      { "field": "name", "caption": "Nombre", "extra": true }
+    ],
+    "scripts": ["/$/webshell/js/cfgfpage.js"]
+  },
+  "form": {
+    "title": { "new": "Agregar página de inicio", "edit": "Editar página de inicio" },
+    "container": "container-lg",
+    "exit": "../",
+    "hidden": ["print"],
+    "buttons": ["save"],
+    "script": "/$/webshell/js/cfgfpage.js",
+    "sections": [
+      {
+        "fields": [
+          { "field": "type", "caption": "Tipo", "col": "col-md-2 col-sm-3", "main": true, "control": "select", "options": [{ "value": "userid", "caption": "Usuario" }, { "value": "groupid", "caption": "Grupo" }] },
+          { "field": "id", "control": "hidden" },
+          { "break": true },
+          { "field": "shortcut_type", "caption": "Destino", "col": "col-md-2 col-sm-3", "main": true, "control": "select", "options": [{ "value": "choose", "caption": "Acceso directo" }, { "value": "write", "caption": "URL" }] },
+          { "field": "shortcut", "control": "hidden" },
+          { "field": "href", "caption": "", "col": "col-md-10 col-sm-9 align-self-end mt-2 mt-sm-0", "rows": 1, "placeholder": "Url asociado:" },
+          { "field": "relevance", "caption": "Relevancia", "col": "col-md-2 col-sm-3 col-6", "zero": true }
+        ]
+      }
+    ]
+  }
+}

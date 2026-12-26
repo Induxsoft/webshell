@@ -162,8 +162,30 @@
         var campos = (t.getAttribute('group-by') || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
         if (!campos.length || typeof t.GroupBy !== 'function') return;
         if (!window.matchMedia('(min-width: 992px)').matches) return;   // en vertical la tabla va en tarjetas: sin grupos
-        if (typeof t.getGroups === 'function' && t.getGroups().length) return;   // el usuario ya tiene su agrupación
-        t.GroupBy(campos);
+        // Se espera a que la tabla restaure el diseño que guardó el usuario
+        var clave = 'v12.sin-grupos:' + location.pathname + '#' + (t.id || '');
+        Promise.resolve(typeof t.whenLayoutReady === 'function' ? t.whenLayoutReady() : false).then(function () {
+            var quitados = false;
+            try { quitados = localStorage.getItem(clave) === '1'; } catch (e) { }
+            // El usuario ya tiene su agrupación, o los quitó todos
+            if (!quitados && !(typeof t.getGroups === 'function' && t.getGroups().length)) t.GroupBy(campos);
+            encadenar(t, 'groupchanged', function (e) { recordarSinGrupos(clave, !((e && e.groups) || []).length); });
+            encadenar(t, 'layoutchanged', function (e) { if (e && e.reason === 'reset') recordarSinGrupos(clave, false); });
+        });
+    }
+    // Quitar todos los grupos se recuerda en el equipo; volver a agrupar o «Restablecer diseño» lo olvida
+    function recordarSinGrupos(clave, si) {
+        try { if (si) localStorage.setItem(clave, '1'); else localStorage.removeItem(clave); } catch (e) { }
+    }
+    // Agrega un manejador a un evento de la tabla sin quitar el que ya tenga
+    function encadenar(t, nombre, fn) {
+        if (!t.Events) return;
+        var antes = t.Events[nombre];
+        t.Events[nombre] = function (e) {
+            var r = typeof antes === 'function' ? antes.apply(this, arguments) : undefined;
+            fn(e);
+            return r;
+        };
     }
 
     // ---- 3. Constantes de catálogo en las listas de opciones: cVentas_de_escritorio → «Ventas de escritorio»

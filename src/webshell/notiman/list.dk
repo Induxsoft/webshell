@@ -6,6 +6,7 @@ module "Administración de notificaciones"
     #include "serialize.dkh"
     #include "uielements.v12.dkl"
     #include "webshell/config.dk"
+    #include "_tarjetas.dk"
 
     do @context.begin(@crud_context)
 
@@ -22,7 +23,6 @@ module "Administración de notificaciones"
     curr_ndt = ndatetime.now()
     curr_year = ndatetime.year(curr_ndt)
     curr_month = ndatetime.month(curr_ndt)
-    curr_day = ndatetime.day(curr_ndt)
 
     fdr_year_opt = ""
     for i = 2024; i <= curr_year { fdr_year_opt = fdr_year_opt + str(i) + "," }
@@ -39,24 +39,6 @@ module "Administración de notificaciones"
         // [range]
         @"fdr_from": field.dstr(@_GET,"fdr_from","")
         @"fdr_to": field.dstr(@_GET,"fdr_to","")
-    }
-
-    new fil_fdr_field
-    {
-        @"datatable*": from.json('[
-            {"id":1, "const":"Inicio"},
-            {"id":2, "const":"Cierre"}
-        ]')
-        member "attributes"
-        {
-            @"name": "fdr_field"
-            @"class": "induxsoft-form-select"
-            @"title": "Elegir método de filtro para el rango de fechas"
-            @"onchange": "filter(this);"
-        }
-        @"value_field": "id"
-        @"text_field": "const"
-        @"selected": @("#parameters/fdr_field")
     }
 
     new fil_remitente
@@ -152,11 +134,6 @@ module "Administración de notificaciones"
                     div(class="d-flex align-items-center")
                     {
                         div{ #! do uie.dbSelect(fil_limit) } #$
-                        // #! if not(show_only_limit)
-                        // {
-                        //     #$
-                        //     div{ #! do uie.dbSelect(fil_fdr_field) } #$
-                        // }
                         #! if show_only_limit
                         {
                             #$
@@ -202,274 +179,8 @@ module "Administración de notificaciones"
         section(id="work_area")
         {
             #!
-            for i = 0; i < list.count(data)
-            {
-                ref obj = list.obj(data,i)
-                notif_id = @@(obj,"$id")
-                target = @@(obj,"$target")
-                href = @@(obj,"$href")
-                img = @@(obj,"$img")
-
-                show_btn_go = (href != "")
-                show_btn_done = (show_tab == "pendientes")
-                show_btn_info = (show_tab == "enviadas")
-                show_btn_delete=(show_tab=="programadas")
-
-                #$
-                div(class="card mb-2 p-1 p-md-3 notif")
-                {
-                    div(class="notif-grid") //d-flex d-md-row g-0 justify-content-between 
-                    {
-                        div(class="notif-img-col") //col-md-auto 
-                        {
-                            figure(class="figure text-center w-100 h-100 m-0")
-                            {
-                                #! if img != "" {
-                                    #$ img(class="figure-img img-fluid rounded ratio ratio-1x1" alt="..." src="#<img>")
-                                }
-                                #! else if show_tab == "pendientes" {
-                                    #$
-                                    $'<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" fill="currentColor" class="bi bi-exclamation-circle" viewBox="0 0 16 16">
-                                        <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
-                                        <path d="M7.002 11a1 1 0 1 1 2 0 1 1 0 0 1-2 0M7.1 4.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0z"/>
-                                    </svg>'
-                                }
-                                #! else if show_tab == "leidas" {
-                                    #$
-                                    $'<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" fill="currentColor" class="bi bi-check-circle" viewBox="0 0 16 16">
-                                        <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
-                                        <path d="m10.97 4.97-.02.022-3.473 4.425-2.093-2.094a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-1.071-1.05"/>
-                                    </svg>'
-                                }
-                                #! else if show_tab == "enviadas" {
-                                    #$
-                                    $'<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" fill="currentColor" class="bi bi-send" viewBox="0 0 16 16">
-                                        <path d="M15.854.146a.5.5 0 0 1 .11.54l-5.819 14.547a.75.75 0 0 1-1.329.124l-3.178-4.995L.643 7.184a.75.75 0 0 1 .124-1.33L15.314.037a.5.5 0 0 1 .54.11ZM6.636 10.07l2.761 4.338L14.13 2.576zm6.787-8.201L1.591 6.602l4.339 2.76z"/>
-                                    </svg>'
-                                }
-                                #! else if show_btn_delete
-                                {
-                                    #$
-                                    $'<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" fill="currentColor" class="bi bi-calendar-event" viewBox="0 0 16 16">
-                                    <path d="M11 6.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5z"/>
-                                    <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5M1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4z"/>
-                                    </svg>'
-                                }
-                                #! else {
-                                    #$
-                                    $""
-                                }
-                                #$
-                            }
-                        }
-                        div(class="notif-body-col") //flex-fill 
-                        {
-                            div(class="card-body py-0")
-                            {
-                                h5(class="card-title"){"#<@@(obj,'$title')>"}
-                                div(class="card-text"){$"#<@@(obj,'$body')>"}
-                                a(class="card-link text-decoration-none expand" href="#" onclick="notiman.vermas(this)"){$"Ver mas"}
-                            }
-                            div(class="card-footer bg-white py-0")
-                            {
-                                div(class="d-flex #<ifstr(show_tab!='programadas','justify-content-between','')> gap-2 container-#<show_tab>" )
-                                {
-                                    #!
-                                    if show_btn_delete && @("#parameters/topara")==@_topara_destinatario
-                                    {
-                                        #$
-                                        div(class="" style="white-space:nowrap;"){ small(class="text-muted"){"#<@@(obj,'$sndrid')>"} }    
-                                    }
-                                    div(class="" style="white-space:nowrap;")
-                                    {
-                                        small(class="fw-bold"){"Inicio: "} 
-                                        small(class="text-muted"){" #<@@(obj,'$start')>"} 
-                                    }
-                                    div(class="" style="max-height:1.5rem; overflow:auto;") //white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-                                    {
-                                        #!
-                                        check0 = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-check-all" viewBox="0 0 16 16"><path d="M8.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L2.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093L8.95 4.992zm-.92 5.14.92.92a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 1 0-1.091-1.028L9.477 9.417l-.485-.486z"/></svg>'
-                                        check1 = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-check-all text-primary" viewBox="0 0 16 16"><path d="M8.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L2.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093L8.95 4.992zm-.92 5.14.92.92a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 1 0-1.091-1.028L9.477 9.417l-.485-.486z"/></svg>'
-
-                                        usuarios = replace(replace(@@(obj,"$usuarios"), ":0",check0), ":1",check1)
-                                        #$
-                                        small{$"#<usuarios>"}
-                                    }
-                                    #!
-                                    if show_btn_delete
-                                    {
-                                        vigencia=@@(@vigencias,"$"+@@(obj,"$vigencia"))
-
-                                        if @@(obj,"#vigencia")==99 && trim(@@(obj,"$unafecha"))!=""{vigencia=vigencia + " ["+@@(obj,"$unafecha")+"]"}
-
-                                        programacion=@@(obj,"$programacion")
-                                        cada=""
-                                        if contains(programacion,",")
-                                        {
-                                            ref prgs=split(programacion,",")
-                                            __count=@count(prgs)
-                                            for i = 0; i < __count
-                                            {
-                                                prg=list.str(prgs,i)
-                                                is_equal=__count==(i+1)
-                                                cada=cada + @@(@notiman_repeat,"$"+prg) + ifstr(is_equal,""," , ")
-                                            }
-                                        }
-                                        else 
-                                        {
-                                            if parse.num(programacion) > 9{cada=@@(@notiman_repeat,"$buttons/"+str(programacion))}
-                                            else{cada=@@(@notiman_repeat,"$"+programacion)}
-                                        }
-                                        
-                                        intervalo=ifstr(@@(obj,"#veces")>0,@@(obj,"$veces")+" Veces",@@(@intervalo,"$0"))
-                                        #$
-                                        div
-                                        {
-                                            small(class="fw-bold"){"Vigencia: "}
-                                            small{" #<vigencia>"}
-                                        }
-                                        div
-                                        {
-                                            small(class="fw-bold"){"Cada: "}
-                                            small{" #<cada>"}
-                                        }
-                                        div
-                                        {
-                                            small(class="fw-bold"){"Intervalo: "}
-                                            small{" #<intervalo>"}
-                                        }
-                                        div
-                                        {
-                                            small(class="fw-bold"){"Próxima notificación: "}
-                                            small{" #<@@(obj,'$c_proximo')>"}
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        div(class="notif-act-col") //col-md-auto 
-                        {$""
-                            #!
-                            if show_btn_go || show_btn_done || show_btn_info || show_btn_delete
-                            {
-                                #$ 
-                                div(class="btn-goup d-sm-none notif-gp-act-cont2" role="group")
-                                {
-                                    //dropdown-toggle
-                                    button(class="btn bg-transparent btn-sm rounded-0 no-shadow" type="button" id="notif-group-actions" "data-bs-toggle"="dropdown" "aria-expanded"="false")
-                                    {$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-three-dots" viewBox="0 0 16 16"><path d="M3 9.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3m5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3m5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3"/></svg>'}
-                                    ul(class="dropdown-menu" "aria-labelledby"="notif-group-actions")
-                                    {$""
-                                        #!
-                                        if show_btn_info {
-                                            // "data-bs-toggle"="offcanvas" "data-source"="#<notif_id>" "data-bs-target"="#notif-info" "aria-controls"="notif-info"
-                                            #$ li{ a(class="dropdown-item" href="#" onclick="notiman.getInfo('#<notif_id>')"){$"Info."} }
-                                        }
-                                        #!
-                                        if show_btn_go 
-                                        {
-                                            #$ li{ a(class="dropdown-item" href="#" onclick="notiman.goto('#<href>','#<target>',event)"){$"Abrir vínculo"} }
-                                        }
-                                        #!
-                                        if show_btn_done 
-                                        {
-                                            #$ li{ a(class="dropdown-item" href="#" onclick="notiman.readed('#<notif_id>',event)"){$"Marcar como leído"} }
-                                        }
-                                        #! if show_btn_delete && parse.bool(@@(obj,"$candel"))
-                                        {
-                                            #$ li{a(class="dropdown-item" href="#" onclick="notiman.Edit(#<@@(obj,'#sys_pk')>)"){"Editar"}}
-                                            #$ li{a(class="dropdown-item" href="#" onclick="notiman.Delete(#<@@(obj,'#sys_pk')>)"){"Eliminar"}}
-                                        }
-                                    }
-                                }
-                                div(class="d-none d-sm-flex flex-lg-row flex-sm-column justify-content-end gap-1 notif-gp-act-cont1")
-                                {$""
-                                    #!
-                                    if show_btn_go 
-                                    {
-                                        #$ button(class="btn btn-primary btn-sm" type="button" onclick="notiman.goto('#<href>','#<target>',event)"){$"Abrir vínculo"}
-                                    }
-                                    #!
-                                    if show_btn_done {
-                                        #$ button(class="btn btn-light btn-sm" type="button" onclick="notiman.readed('#<notif_id>',event)"){$"Marcar como leído"}
-                                    }
-                                    #! if show_btn_delete && parse.bool(@@(obj,"$candel"))
-                                    {
-                                        #$ button(class="btn btn-sm border-secondary induxsoft-corners btn-main-action no-print" onclick="notiman.Editar(#<@@(obj,'#sys_pk')>)")
-                                        {
-                                            $'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-pencil" viewBox="0 0 16 16">
-                                            <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325"/>
-                                            </svg>'
-                                        }
-                                        #$ button(class="btn btn-sm border-secondary induxsoft-corners btn-main-action no-print" onclick="notiman.Delete(#<@@(obj,'#sys_pk')>)")
-                                        {
-                                            $'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16">
-                                            <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
-                                            <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
-                                            </svg>'
-                                        }
-                                    }
-                                }
-                            }
-                            #$
-                        }
-                    }
-                }
-            }
-            #!
-            if list.count(data) < 1 
-            {
-                #$ div(class="d-flex justify-content-center align-items-center") 
-                {
-                    figure(class="figure")
-                    {
-                        #! if show_tab == "pendientes" {
-                            #$
-                            img(src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAABkCAYAAABw4pVUAAAACXBIWXMAAAsTAAALEwEAmpwYAAADfUlEQVR4nO2dy27TQBSGfxKEEKSIyzMg9RnoBXpBagCx4wWQYAFPAay5lELTPgE7YIUEGyT2sER0BzS0UBawYFuMRppI4WjS2I5n5oz9f9KRqiiecebPfHbssQoQQgghhBBCCCGEEEIIIYSQcVwCsAsga3j1AazE/rq07Y7EHoxMSfXtmETjgoJByJTV+ZiBPFUwAJmyehIrjBaAHbEzy2geF8UYfI+lLamrnwAOo3m0AfzQoC2pq000l83Y2qKu/mdZBLIbWlvUlTJtSV1thOxcKdG05dLVUqjOFRNNW2Yq8uwqn7bmEQAzFakrNxtibNYQQFffqKuRLIXWFnWlTFtSVz2fnSVKMG25dLXoq7OECaatedHRXkOvXZXR1hw8YKYedZWPnhirx6gY6qoYi761RV0Vo23vi3jTltTVepWN15SeL225dLVQVeMN01ariobNVOPZVTXamkUFmKlGXZVjXYzdKiak5Vh3RV3lZ0GM3c6k2prTsqIiUVz3jmar1JW5U0giaculK3MvnUTSlpla1JUfbc2UachMLerKz6KQR0UboK78LpsqrC3qSpm2VrWs6K4RpbV1CMDXmKvwGqKtfl5tzcRa8NVAbZ3Ls+FDsVHo2gbQDfRs5Hbkz2rGeqyu9iLvZGaV6ZvYYWT23vuB2jquYCczW1Mew5hS8PkGdWzczmZK6qzHQKYVfL5BjaXwBhVxT/S74vn4MdyX6TsUyQRy2ffSmQN+E4Q4iUgukDMA/g71+8XT6XZbHND3AZxGOJIJxPBa9H0d1XND9PEKYUkqkKuib/NN7lR8diVX0FxBWJIKpA3gk+j/uf19NCnmfP+laPtjVUtz6hoI7HWz4WOJqQcThtJyXIHY97UIum6BuJ6xGMyUTklNyZkRc/VlkoEcAfDGsS/mCunNnI9BmFlxDcBnRztvARxFHJIMxHACwAfH/gyuda3Z3w/TduZ07N9de/9m1LWq97btWCQbyEA3z0YMbJl6AeAk4pJ0IANuA/g1QRBm21vQQS0CMZwCcBfA7wJBmPfeUTArahnI8AF/2Z4KvwOwBeCPrS372n378KV5rzZqF0jqMBBlMBBlMBBlMBBlMBBlMBBlMBBlMBBlMBBlMBBlMJC6BcKC1zFgIND1JUtimX7WkMr12EXX8UgbC17CiP5PxAghhBBCCCGEEEIIIYTAA/8Ar1T5hpdY+RIAAAAASUVORK5CYII=" alt="inbox" class="opacity-50 mt-4"){$""}
-                        }
-                        #! if show_tab == "leidas" {
-                            #$
-                            img(src="data:image/png;base64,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" alt="check-inbox--v2" class="opacity-50 mt-4"){$""}
-                        }
-                        #! if show_tab == "enviadas" {
-                            #$
-                            $'
-                            <svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" fill="currentColor" viewBox="0 0 48 48">
-                                <style type="text/css">
-                                    .st0 { display: none; }
-                                    .st1 {
-                                        fill: none;
-                                        stroke: #6c757d;
-                                        stroke-width: 0.7;
-                                        stroke-linecap: round;
-                                        stroke-linejoin: round;
-                                        stroke-miterlimit: 10;
-                                    }
-                                    .st2 { fill: #6c757d; }
-                                </style>
-                                <g class="st0" id="Padding__x26__Artboard" />
-                                <g id="Icons">
-                                    <g>
-                                        <polyline class="st1" points="29.20388,31.39837 34.76982,13.18629 16.555,18.74949 13.23018,23.79638 21.4132,25.36696     21.4132,25.36882 30.95678,16.99933 22.60923,26.63069 24.17982,34.81371 29.20388,31.39837" />
-                                        <line class="st1" x1="24.47414" x2="26.14364" y1="17.99184" y2="17.47815" />
-                                        <line class="st1" x1="19.1341" x2="23.30684" y1="19.63493" y2="18.35101" />
-                                    </g>
-                                </g>
-                            </svg>
-                            '
-                        }
-                        #! else if show_tab=="programadas"
-                        {
-                            #$
-                            $'<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" fill="currentColor" class="bi bi-calendar-event" viewBox="0 0 16 16">
-                            <path d="M11 6.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5z"/>
-                            <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5M1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4z"/>
-                            </svg>'
-                        }
-                        #$ figcaption(class="figure-caption text-center h5"){$"Sin resultados"}
-                    }
-                }
-            }
+            for i = 0; i < list.count(data) { do notif.tarjeta(list.obj(data,i),show_tab,@("#parameters/topara")) }
+            if list.count(data) < 1 { do notif.sin_resultados(show_tab) }
             #$
             div(class="offcanvas offcanvas-end" tabindex="-1" id="notif-info" "aria-labelledby"="notif-info-title")
             {

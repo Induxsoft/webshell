@@ -151,26 +151,7 @@ program ""
         ref programacion=split(@@(notif,"$programacion"),",")
         if @count(programacion) < 1{do rise_error(99,"No hay una programación: programación "+@@(notif,"$sys_guid"))}
 
-        c_proximo=""
-        for a = 0; a < @count(programacion)
-        {
-            rep=parse.num(list.str(programacion,i))
-            c_proximo=GetFechaProximo(db,rep,fecha_inicio)
-
-            if trim(c_proximo)!="" && trim(@@(notif,"$_c_proximo"))!=""
-            {
-                new p
-                {
-                    @"_c_proximo":@@(notif,"$_c_proximo")
-                    @"c_proximo":c_proximo
-                }
-                
-                if dbr.num(db,"SELECT DATE(@c_proximo)>DATE(@_c_proximo)",p)
-                {
-                    break
-                }
-            }
-        }
+        c_proximo=GetFechaSiguiente(db,programacion,fecha_inicio)
         
         //actualizamos sys_template
         new sys_template

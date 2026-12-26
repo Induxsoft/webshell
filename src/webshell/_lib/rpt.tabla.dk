@@ -23,6 +23,8 @@ module "Vista común de reportes para imprimir (webshell):"
     //   filters      lista de {name, caption, data[, opciones, default]}, como la vista anterior. Desde 1.2.2:
     //                type ("select" por omisión, "number", "date" o "text"); en select, all (texto de la opción
     //                «Todos»), all_value (su valor, "*" por omisión) y no_all (true: sin «Todos», con data de root);
+    //                "lookup": buscador (input-key) con lookup {source, key, search, text, columns, colcaptions, title};
+    //                el valor viaja en un campo oculto y el registro elegido llega en sel (registro);
     //   columns      registro campo → {caption, kind, align, width, sum, sub, sub_caption, print, blank_zero}:
     //                kind: "money" (importe en moneda base, suma con gran total), "amount" (importe en la divisa
     //                del documento, suma por divisa), "qty" (cantidad), "count" (cuenta de filas), "date"
@@ -199,6 +201,8 @@ module "Vista común de reportes para imprimir (webshell):"
                 @"blank_zero": rpt.tabla.bool(opt,"blank_zero",@false)
                 @"const": rpt.tabla.bool(opt,"const",@false)
                 @"sub_const": rpt.tabla.bool(opt,"sub_const",@false)
+                @"href": field.dstr(opt,"href","")
+                @"href_when": field.dstr(opt,"href_when","")
             }
             do list.add(cols,c)
         }
@@ -349,6 +353,22 @@ module "Vista común de reportes para imprimir (webshell):"
                 #$
                 td(class="rpt-#<@@(col,'$align')>")
                 {
+                    #!
+                    // liga (columns.<col>.href con {campo}); href_when: campo que debe venir con valor distinto de 0
+                    liga = @@(col,"$href")
+                    if liga != "" && @@(col,"$href_when") != ""
+                    {
+                        lv = trim(field.dstr(o,@@(col,"$href_when"),""))
+                        if lv == "" || lv == "0" { liga = "" }
+                    }
+                    if liga != ""
+                    {
+                        liga = rpt.tabla.plantilla(liga,o)
+                        #$ a(href="#<liga>"){"#<txt>"}
+                    }
+                    #!
+                    if liga != "" { txt = "" }
+                    #$
                     "#<txt>"
                     #!
                     if sub != ""
@@ -454,6 +474,7 @@ module "Vista común de reportes para imprimir (webshell):"
                         if field.dstr(obj,"sys_pk","") == fval { texto = field.dstr(obj,"descripcion","") }
                     }
                 }
+                if ftipo == "lookup" { texto = field.dstr(ifnull(@@(flt,"&sel"), record.create()), field.dstr(flt,"lookup/text","descripcion"), fval) }
                 if s != "" { s = s + " · " }
                 s = s + field.dstr(flt,"caption","") + ": " + texto
             }
@@ -690,7 +711,7 @@ module "Vista común de reportes para imprimir (webshell):"
                         div
                         {
                             label("for"="rpt_texto"){"#<field.dstr(def,'texto_caption','Cliente')>"}
-                            input(class="form-control form-control-sm rounded-0" type="search" id="rpt_texto" name="#<texto_name>" value="#<field.dstr(params,texto_name,vacio)>" placeholder="Código, nombre o RFC")
+                            input(class="form-control form-control-sm rounded-0" type="search" id="rpt_texto" name="#<texto_name>" value="#<field.dstr(params,texto_name,vacio)>" placeholder="#<field.dstr(def,'texto_placeholder','Código, nombre o RFC')>")
                         }
                     }
                     #!
@@ -711,7 +732,31 @@ module "Vista común de reportes para imprimir (webshell):"
                         todos_txt = field.dstr(flt,"all","Todos")
                         todos_val = field.dstr(flt,"all_value","*")
                         if fval == "" { fval = field.dstr(flt,"default","") }
-                        if ftipo != "select"
+                        if ftipo == "lookup"
+                        {
+                            ref lk = @@(flt,"&lookup")
+                            clave = field.dstr(lk,"key","sys_pk")
+                            ref elegido = ifnull(@@(flt,"&sel"), record.create())
+                            if fval == "" { fval = todos_val }
+                            if fval == todos_val { ref elegido = record.create() }
+                            // CSS id sin puntos (los parámetros pueden llamarse p.<nombre>)
+                            fid = replace(fname,".","_")
+                            #$
+                            div(style="min-width:20rem")
+                            {
+                                label("for"="ik_#<fid>"){"#<field.dstr(flt,'caption',vacio)>"}
+                                input(type="hidden" id="rpt_#<fid>" name="#<fname>" value="#<fval>")
+                                "input-key"(id="ik_#<fid>" "data-key"="#<clave>" "data-search"="#<field.dstr(lk,'search',clave)>" "data-text"="#<field.dstr(lk,'text','descripcion')>" "data-source"="./?_view=buscar-#<field.dstr(lk,'source',vacio)>" "data-value"="#<to.json(elegido)>" columns="#<field.dstr(lk,'columns','sys_pk,descripcion')>" colcaptions="#<field.dstr(lk,'colcaptions','#,Descripción')>" "box-title-text"="#<field.dstr(lk,'title',field.dstr(flt,'caption',vacio))>" "box-placeholder-text"="Buscar datos..." "box-nodata-text"="No se encontraron datos" title="#<field.dstr(flt,'caption',vacio)>" "empty-search"="true" "hidden-input"="false"){$""}
+                                script{$'
+                                    document.addEventListener("DOMContentLoaded", function () {
+                                        var ik = document.getElementById("ik_#<fid>"), h = document.getElementById("rpt_#<fid>");
+                                        if (ik) ik.change_event = function (d) { var v = d ? d["#<clave>"] : null; h.value = (v === null || v === undefined || v === "") ? "#<todos_val>" : String(v); };
+                                    });
+                                '}
+                            }
+                        }
+                        #!
+                        if not(isanyword(ftipo,"select,lookup"))
                         {
                             #$
                             div
