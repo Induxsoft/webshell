@@ -82,6 +82,37 @@
         return ('ok' in j) ? j.data : j;
     }
 
+    // lines.design_from (vista.json): las columnas que el usuario acomodó en la captura de hoy (misma design-key, otros
+    // nombres de campo) se conservan. EdiTable borra un diseño guardado cuya huella (los campos declarados) no es la de la
+    // tabla; antes de que lo restaure, el diseño de hoy se traduce una vez (rename) con la huella nueva. La tabla llega
+    // sin design-key (data-mv-design-key) y se la pone aquí, después de traducir.
+    function designFrom(t) {
+        var k = t.getAttribute('data-mv-design-key'), m = null;
+        try { m = JSON.parse(t.getAttribute('data-mv-design-from') || 'null'); } catch (e) { m = null; }
+        var fin = function () {
+            try { t.setAttribute('design-key', k); if (typeof t._f8Restaurar === 'function') t._f8Restaurar(); } catch (e) { /* sin diseño */ }
+        };
+        var E = global.EditTable || (global.customElements && customElements.get('edit-table'));
+        if (!m || !Array.isArray(m.fields) || !E || typeof E._f3Op !== 'function' || typeof E._f3Sha256 !== 'function') { fin(); return; }
+        try {
+            var llave = E._f3Sha256(global.location.origin + k);
+            var hoy = E._f3Sha256(m.fields.join('\u001f'));
+            var ren = m.rename || {};
+            // los campos declarados: los de la tabla ya iniciada o, si todavía no, los edit-th del marcado (de ahí salen)
+            var dec = (t._f3Declarado || []).map(function (d) { return String(d.field == null ? '' : d.field); });
+            if (!dec.length) dec = Array.prototype.map.call(t.querySelectorAll('edit-th'), function (th) { return th.getAttribute('field') || ''; });
+            if (!dec.length) { fin(); return; }
+            var nueva = E._f3Sha256(dec.join('\u001f'));
+            E._f3Op('readonly', function (st) { return st.get(llave); }).then(function (rec) {
+                if (!rec || !rec.layout || rec.huella !== hoy || !nueva) return null;
+                (rec.layout.columns || []).forEach(function (c) { if (c && ren[c.field]) c.field = ren[c.field]; });
+                if (rec.layout.sort && ren[rec.layout.sort.field]) rec.layout.sort.field = ren[rec.layout.sort.field];
+                rec.huella = nueva;
+                return E._f3Op('readwrite', function (st) { return st.put(rec, llave); });
+            }).then(fin, fin);
+        } catch (e) { fin(); }
+    }
+
     // ------------------------------------------------------------------ documento
 
     var D = {
@@ -93,6 +124,8 @@
             if (!f) return;
             D.form = f;
             try { D.requires = JSON.parse(f.getAttribute('data-mv-requires') || '[]'); } catch (e) { D.requires = []; }
+            // Configuración de la pantalla que manda el controlador (_listas/datos: variables, privilegios, el usuario)
+            try { D.data = JSON.parse(f.getAttribute('data-mv-datos') || '{}') || {}; } catch (e) { D.data = {}; }
             D.base = baseOf(global.location.pathname, true);
             if (o.up === '../../') D.base = baseOf(D.base, true);   // ./_new/<vista>/: la lista está dos carpetas arriba
             D.input = o.input || '';
@@ -104,16 +137,24 @@
 
             f.addEventListener('submit', function (ev) { ev.preventDefault(); D.save(); });
             // Cambios: controles, tablas (EdiTable dispara input/change en el host y sus eventos propios)
-            var mark = function () { D.dirty = true; };
+            // Lo que escriben las reglas al abrir (eventos sintéticos) no es un cambio de la persona: una captura que no se
+            // tocó no pregunta al salir (como hoy). D.touched: hubo un evento de la persona.
+            var mark = function (ev) { D.dirty = true; if (!ev || ev.isTrusted !== false) D.touched = true; };
             f.addEventListener('input', mark);
             f.addEventListener('change', mark);
+            var user = function (ev) { if (ev.isTrusted) D.user = true; };
+            ['keydown', 'pointerdown', 'paste', 'drop'].forEach(function (n) { f.addEventListener(n, user, true); });
+            document.addEventListener('v12rulesready', function () { if (!D.touched) D.dirty = false; }, { once: true });
+            f.querySelectorAll('edit-table[data-mv-design-key]').forEach(designFrom);
             f.querySelectorAll('edit-table').forEach(function (t) {
                 t.addEventListener('keydown', function () { D.lastTableKey = Date.now(); }, true);
                 var hook = function () {
                     if (!t.Events) return setTimeout(hook, 50);
                     ['fieldupdated', 'rowdeleted', 'rowadded'].forEach(function (ev) {
                         var prev = t.Events[ev];
-                        t.Events[ev] = function (e) { D.dirty = true; if (typeof prev === 'function') return prev(e); };
+                        // el renglón vacío que EdiTable agrega al iniciar (InsertRow de _dcIniciar) no es un cambio: solo
+                        // cuentan los eventos después de una acción de la persona en la forma (tecla, clic, pegar)
+                        t.Events[ev] = function (e) { if (D.user) { D.dirty = true; if (!RU.quiet) D.touched = true; } if (typeof prev === 'function') return prev(e); };
                     });
                 };
                 hook();
@@ -156,6 +197,7 @@
 
             D._tools();
             D._sums();
+            D._money();
             var ready = function () {
                 if (typeof D.hooks.ready === 'function') D.hooks.ready(D);
                 if (o.rules && o.rules.length) D.rules.init(o.rules);   // vista.json rules: después del módulo de la entidad
@@ -360,9 +402,13 @@
             var f = D.form;
             var miss = Array.from(f.querySelectorAll('[required]')).find(function (c) { return c.matches('input,select,textarea') && isEmpty(c.value) && !c.readOnly && !(c.disabled && c.hasAttribute('data-uf')); });
             if (miss) {
-                var req = D.requires.find(function (r) { return r.fields.indexOf(miss.name) >= 0; });
+                // un select de referencia se llama <referencia>.sys_pk; el require del DDM nombra la referencia
+                var base = String(miss.name || '').replace(/\.sys_pk$/, '');
+                var req = D.requires.find(function (r) { return r.fields.indexOf(miss.name) >= 0 || r.fields.indexOf(base) >= 0; });
                 var uf = D.ufLabel(miss);
-                D.showError({ code: 210, message: uf ? 'Falta capturar \'' + uf + '\'' : (req ? req.message : 'Falta \'' + miss.name + '\'') });
+                var etq = miss.labels && miss.labels[0] ? miss.labels[0].textContent.trim() : base;
+                D.showError({ code: 210, message: uf ? 'Falta capturar \'' + uf + '\'' : (req ? req.message : 'Falta \'' + etq + '\'') });
+                D.showTabOf(miss); if (miss.classList) miss.classList.add('is-invalid'); if (typeof miss.focus === 'function') miss.focus();
                 return false;
             }
             if (D.capture) {
@@ -643,6 +689,27 @@
                 Array.prototype.forEach.call(parts, function (x) { mo.observe(x, { childList: true, characterData: true, subtree: true }); });
             });
         },
+        // vista.json document.totals_currency: los totales con el formato de moneda de la divisa del documento (el código
+        // de la opción elegida en ese campo), como la captura de compra de hoy (Intl.NumberFormat, style currency, con el
+        // idioma del navegador y los mismos decimales)
+        _money: function () {
+            var campo = D.form.getAttribute('data-mv-currency');
+            if (!campo) return;
+            var codigo = function () { var c = RU.control(campo), it = RU.item(c); var k = it && (it.codigo != null ? it.codigo : it.code); return k ? String(k).trim().toUpperCase() : ''; };
+            var celdas = function () { return D.form.querySelectorAll('.mv-totales td[data-el-field], .mv-totales [data-mv-sum-value]'); };
+            var pinta = function (x) {
+                var cur = codigo(), t = x.textContent || '';
+                var v = parseFloat(t.replace(/[^0-9.\-]/g, ''));
+                if (!cur || isNaN(v)) return;
+                var m = /\.(\d+)\D*$/.exec(t), dec = m ? m[1].length : 2;
+                var r; try { r = new Intl.NumberFormat(undefined, { style: 'currency', currency: cur, currencyDisplay: 'symbol', minimumFractionDigits: dec, maximumFractionDigits: dec }).format(v); } catch (e) { return; }
+                if (r !== t) x.textContent = r;
+            };
+            var mo = new MutationObserver(function (ms) { ms.forEach(function (m) { var x = m.target.nodeType === 3 ? m.target.parentNode : m.target; if (x) pinta(x); }); });
+            Array.prototype.forEach.call(celdas(), function (x) { pinta(x); mo.observe(x, { childList: true, characterData: true, subtree: true }); });
+            var c = RU.control(campo);
+            if (c) c.addEventListener('change', function () { Array.prototype.forEach.call(celdas(), pinta); });
+        },
         _tools: function () {
             document.querySelectorAll('[data-mv-menu]').forEach(function (b) {
                 var l = document.getElementById(b.getAttribute('data-mv-menu'));
@@ -833,7 +900,10 @@
                 if (r.options) return await RU.applyOptions(r, depth);
                 if (r.readonly) return RU.lock(r);
                 var c = RU.control(r.field);
-                if (!c || !RU.editable(c)) return;
+                // bloqueado por las partidas (readonly: "lines") no es lo mismo que bloqueado por el estado: la persona no
+                // lo cambia, pero lo que trae una referencia sí entra (la divisa del proveedor o del cliente, como hoy)
+                var porPartidas = c && c.hasAttribute('data-mv-locked') && !c.__mvBase;
+                if (!c || (!RU.editable(c) && !porPartidas)) return;
                 if (RU.touched[r.field] && r.manual !== 'replace') return;
                 var v = r.__x ? RU.eval(r.__x.tree) : null;
                 if (v === null && r.__x && !r.clear) return;   // falta un dato: no se toca

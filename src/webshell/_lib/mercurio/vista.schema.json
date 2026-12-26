@@ -37,6 +37,11 @@
     "report": {
       "$ref": "#/$defs/report"
     },
+    "operations": {
+      "type": "object",
+      "description": "Operation screens of the element (procesar, cancelar…), keyed by operation: operation.dk (title, exit, css, scripts, data, summary, choices, plain).",
+      "additionalProperties": {"type": "object"}
+    },
     "parent": {
       "type": "object",
       "additionalProperties": false,
@@ -792,7 +797,12 @@
           ]
         },
         "decs": {
-          "type": "string"
+          "type": "string",
+          "description": "Decimals of a number column. Without it, a decimal field takes the configured decimals (_listas/decimales, 2 if the controller does not send them); \"none\" leaves it unformatted (a quantity); \"config\" uses the configured decimals in a column that is not a decimal field of the element (extra)."
+        },
+        "button": {
+          "type": "boolean",
+          "description": "Shows the cell button (…): the lookup of the capture code or description, or the module's ButtonOnClick (taxes)."
         },
         "summary": {
           "type": "string"
@@ -883,6 +893,15 @@
         "design_key": {
           "type": "string"
         },
+        "design_from": {
+          "type": "object",
+          "description": "Keeps the column layout the user saved in today's capture (same design_key, other field names): fields = today's declared fields in order (the layout fingerprint), rename = today's field -> field of this grid. Translated once, before the grid restores it.",
+          "properties": {
+            "fields": {"type": "array", "items": {"type": "string"}},
+            "rename": {"type": "object", "additionalProperties": {"type": "string"}}
+          },
+          "required": ["fields"]
+        },
         "tools": {
           "type": "array",
           "items": {
@@ -970,6 +989,10 @@
               "type": "boolean",
               "description": "true: only on a saved document."
             },
+            "action": {
+              "type": "string",
+              "description": "With save: the V12 privilege that also shows the button when the user lacks the operation's (compras: saving an open document asks GA15, as today; the controller's authorize asks the same)."
+            },
             "id": {
               "type": "string",
               "description": "Optional id of the button, so the entity module can change its text or hide it."
@@ -1020,6 +1043,10 @@
         },
         "exit": {
           "type": "string"
+        },
+        "totals_currency": {
+          "type": "string",
+          "description": "Field whose chosen option gives the currency code (divisa): the totals are shown in that currency (Intl.NumberFormat, browser locale), like the purchase capture of today."
         },
         "after_save": {
           "enum": [
@@ -1159,6 +1186,10 @@
             "caption": {
               "type": "string",
               "description": "Caption shown before the status text (\"Administrativo: Abierto\")."
+            },
+            "hide_new": {
+              "type": "boolean",
+              "description": "true: the status chips are not shown on a new document (compras today)."
             },
             "badges": {
               "type": "array",

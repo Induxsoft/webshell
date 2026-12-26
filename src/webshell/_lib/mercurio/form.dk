@@ -97,9 +97,13 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 				// guardado, save = guardar con esos valores, then = a dónde ir después ({id}), click = función
 				// del módulo propio de la entidad. op = la operación del DDM cuyo privilegio se pide.
 				ve = mview.__boton_ve(o, op, @mv_E)
-				if ve && mview.has(o, "save") && @puede_guardar
+				// action: el privilegio que pide ese guardado si no es el de la operación (compras: guardar un documento
+				// abierto pide GA15, como hoy)
+				puede = @puede_guardar
+				if mview.opt(o, "action", "") != "" { puede = @puede_guardar || mview.can(mview.opt(o, "action", "")) }
+				if ve && mview.has(o, "save") && puede
 				{
-					#$ button(type="button" class="#<@MV_BTN>" title="#<mview.opt(o,'title',cap)>" "data-mv-save"="" onclick="V12Document.save(#<to.json(@@(o,'&save'))>, '#<mview.opt(o,'then','')>')"){$"#<cap>"}
+					#$ button(type="button" class="#<@MV_BTN>" "#<ifstr(mview.opt(o,'id','')!='','id','')>"="#<mview.opt(o,'id','')>" title="#<mview.opt(o,'title',cap)>" "data-mv-save"="" onclick="V12Document.save(#<to.json(@@(o,'&save'))>, '#<mview.opt(o,'then','')>')"){$"#<cap>"}
 					#!
 				}
 				if ve && not(mview.has(o, "save")) && mview.has(o, "click")
@@ -109,7 +113,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 				}
 				if ve && not(mview.has(o, "save")) && not(mview.has(o, "click")) && mview.has(o, "then")
 				{
-					#$ button(type="button" class="#<@MV_BTN>" title="#<mview.opt(o,'title',cap)>" "data-mv-op"="#<op>" onclick="V12Document.goto('#<mview.opt(o,'then','')>')"){$"#<cap>"}
+					#$ button(type="button" class="#<@MV_BTN>" "#<ifstr(mview.opt(o,'id','')!='','id','')>"="#<mview.opt(o,'id','')>" title="#<mview.opt(o,'title',cap)>" "data-mv-op"="#<op>" onclick="V12Document.goto('#<mview.opt(o,'then','')>')"){$"#<cap>"}
 					#!
 				}
 				if ve && not(mview.has(o, "save")) && not(mview.has(o, "click")) && not(mview.has(o, "then")) && op != "" && not(@nuevo)
@@ -127,6 +131,11 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 	subtitulo = mview.parent_title(V, E)
 	padre_campo = ""
 	padre_valor = ""
+	// Configuración de la pantalla que manda el controlador en _listas/datos (variables, privilegios, el usuario): el
+	// módulo de la entidad la lee en V12Document.data
+	datos_json = "{}"
+	ref datos_cfg = @@(doc, "&_listas/datos")
+	if not(isnull(datos_cfg)) { datos_json = to.json(datos_cfg) }
 	if keep != ""
 	{
 		padre_campo = field.dstr(V, "parent/field", "")
@@ -178,7 +187,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 			#$
 			form(id="mv_form" class="px-1 mv-#<@mv_kind>" action="./" method="POST" autocomplete="off" novalidate=""
 				"data-el-element"="#<@elem_name>" "data-el-id"="#<mview.value(doc,'sys_pk')>" "data-mv-after"="#<despues>"
-				"data-mv-requires"="#<mview.requires_json(E)>" "data-mv-decimales"="#<str(field.dnum(doc,'_listas/decimales',0))>"
+				"data-mv-requires"="#<mview.requires_json(E)>" "data-mv-decimales"="#<str(field.dnum(doc,'_listas/decimales',0))>" "data-mv-datos"="#<datos_json>" "data-mv-currency"="#<mview.opt(F,'totals_currency','')>"
 				"data-mv-keep"="#<keep>" "data-mv-parent-field"="#<padre_campo>" "data-mv-parent-value"="#<padre_valor>")
 			{
 				input(type="hidden" name="sys_recver" value="#<mview.value(doc,'sys_recver')>")
@@ -190,10 +199,12 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 					etq = field.dstr(F, "status/labels/" + sv, sv)
 					scap = field.dstr(F, "status/caption", "")
 					stit = ifstr(scap != "", "Estado " + tolower(scap), "Estado")
+					// status.hide_new: en un documento nuevo no se ven los estados (compras de hoy)
+					ocultar_edo = @nuevo && parse.bool(field.dstr(F, "status/hide_new", "false"))
 					// Insignias con borde y texto del tema (en Bootstrap 5.0, .badge sin color de fondo pinta el texto en blanco)
 					#$
 					style{$".mv-chip { display:inline-block; border:1px solid rgba(128,128,128,.45); border-radius:.25rem; padding:.05rem .4rem; font-size:.78rem; line-height:1.4; color:inherit; background:transparent; white-space:nowrap; }"}
-					div(class="d-flex flex-wrap gap-1 mt-1 mv-estados")
+					div(class="#<ifstr(ocultar_edo,'d-none','d-flex')> flex-wrap gap-1 mt-1 mv-estados")
 					{
 						#!
 						if scap != ""

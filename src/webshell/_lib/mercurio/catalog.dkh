@@ -341,11 +341,11 @@ module "V12 Mercurio, catálogo con las vistas comunes:"
 				if tope > 500 { ref res = mview.__long_list(db, params, tope) }
 				else { params<"size">: str(tope) }
 			}
-			if isnull(res) { ref res = elem.crudl.list(db, params) }
+			if isnull(res) { ref res = mview.list(db, params) }
 			do mview.__catalog_extras(db, V, params, res)
 			return res
 		}
-		return elem.crudl.list(db, params)
+		return mview.list(db, params)
 	}
 
 	mview.catalog::name

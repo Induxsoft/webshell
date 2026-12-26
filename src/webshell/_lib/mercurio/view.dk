@@ -489,13 +489,13 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 
 	mview.__coll::&c, ctx, &E, &errs
 	{
-		do mview.__known(c, ctx, "name,input,caption,columns,buttons,compact,hint,height,design_key,tools,tab", errs)
+		do mview.__known(c, ctx, "name,input,caption,columns,buttons,compact,hint,height,design_key,design_from,tools,tab", errs)
 		n = mview.opt(c, "name", "")
 		if n == "" { return mview.__err(errs, ctx, "missing 'name' (a collection of the element)") }
 		ref st = mview.collection(E, n)
 		if isnull(st) { return mview.__err(errs, ctx, "'" + n + "' is not a collection of element '" + @elem_name + "'") }
 		if not(mview.has(c, "columns")) { return mview.__err(errs, ctx, "missing 'columns'") }
-		do mview.__fields(@@(c, "&columns"), ctx + ".columns", st, errs, "field,caption,type,width,minwidth,align,fixed,decs,prefix,summary,summary-label,lookup,columns,colcaptions,box-title-text,options,template,chooser,readonly,extra")
+		do mview.__fields(@@(c, "&columns"), ctx + ".columns", st, errs, "field,caption,type,width,minwidth,align,fixed,decs,prefix,summary,summary-label,lookup,columns,colcaptions,box-title-text,options,template,chooser,readonly,extra,button")
 		return 1
 	}
 
@@ -587,7 +587,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		}
 		if kind == "form" || kind == "document"
 		{
-			do mview.__known(k, ctx, "title,exit,after_save,actions,hidden,container,controls,sections,tabs,lines,totals,status,capture,buttons,script,rules", errs)
+			do mview.__known(k, ctx, "title,exit,after_save,actions,hidden,container,controls,sections,tabs,lines,totals,status,capture,buttons,script,rules,totals_currency", errs)
 			if mview.has(k, "rules") { do mview.__rules(@@(k, "&rules"), ctx + ".rules", E, k, errs) }
 			if mview.has(k, "sections") { do mview.__sections(@@(k, "&sections"), ctx + ".sections", E, errs) }
 			if mview.has(k, "tabs")
@@ -951,7 +951,15 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		if op != ""
 		{
 			if not(mview.has(@@(E, "&operations"), op)) { return @false }
-			if not(mview.can(mview.action(E, op))) { return @false }
+			// action: el privilegio propio del botón si no es el de la operación (compras: reabrir pide GA15, como hoy)
+			if mview.opt(o, "action", "") != ""
+			{
+				if not(mview.can(mview.opt(o, "action", ""))) { return @false }
+			}
+			else
+			{
+				if not(mview.can(mview.action(E, op))) { return @false }
+			}
 		}
 		return @true
 	}
@@ -1061,12 +1069,18 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		compacta = mview.flag(def, "compact", @true)
 		estilos = ifstr(compacta, @MV_ET_SM, "")
 		dk = ifstr(compacta, mview.opt(def, "design_key", design_prefix + "/" + nombre), "")
+		// design_from: el diseño de la captura de hoy se traduce antes de restaurarlo (V12Document, designFrom); la
+		// design-key la pone el script después
+		dfrom = ""
+		if dk != "" && mview.has(def, "design_from") { dfrom = to.json(@@(def, "&design_from")) }
+		dkat = ifstr(dfrom != "", "data-mv-design-key", "design-key")
 		#$
 		"edit-table"(id="et_#<nombre>" name="#<nombre>" data="#<to.json(filas)>" "html-encode"="true" "auto-confirm"="true"
 			"#<ifstr(compacta,'style','')>"="width:100%;"
 			"#<ifstr(compacta,'row-height','')>"="1.2rem"
 			"#<ifstr(compacta,'column-chooser','')>"="true"
-			"#<ifstr(dk!='','design-key','')>"="#<dk>"
+			"#<ifstr(dk!='',dkat,'')>"="#<dk>"
+			"#<ifstr(dfrom!='','data-mv-design-from','')>"="#<dfrom>"
 			"#<ifstr(botones!='bar','row-buttons','')>"="false"
 			"#<ifstr(botones=='bar','row-add-text','')>"="Agregar"
 			"#<ifstr(botones=='bar','row-delete-text','')>"="Quitar"
@@ -1089,8 +1103,17 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 						{
 							tipo = mview.__coltype(c, f)
 							if @@(c, "$field") == field.dstr(def, "__capture_code", "") { tipo = "Text" }
+							// decs: el de vista.json; sin él, un decimal lleva los decimales de la configuración (_listas/decimales,
+							// como los totales; si no los manda el controlador, 2); "none" lo deja sin formato (una cantidad)
 							decs = mview.__th(c, "decs")
-							if decs == "" && field.dstr(f, "type", "") == "decimal" && tipo != "Lookup" { decs = "2" }
+							dd = field.dnum(doc, "_listas/decimales", 0)
+							if dd <= 0 { dd = 2 }
+							if decs == "" && field.dstr(f, "type", "") == "decimal" && tipo != "Lookup" { decs = str(dd) }
+							if decs == "none" { decs = "" }
+							// "config": los decimales de la configuración también en una columna que no es decimal del elemento (extra)
+							if decs == "config" { decs = str(dd) }
+							// button: el botón «…» de la celda (abre el buscador o la ventana del módulo; el módulo lo quita si no se edita)
+							boton = ifstr(mview.flag(c, "button", @false), "true", "")
 							#$
 							"edit-th"(type="#<tipo>" field="#<@@(c,'$field')>"
 								"#<ifstr(decs!='','format','')>"="true"
@@ -1108,6 +1131,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 								"#<ifstr(mview.__th(c,'template')!='','template','')>"="#<mview.__th(c,'template')>"
 								"#<ifstr(mview.__th(c,'chooser')!='','chooser','')>"="#<mview.__th(c,'chooser')>"
 								"#<ifstr(mview.__th(c,'readonly')!='','readonly','')>"="#<mview.__th(c,'readonly')>"
+								"#<ifstr(boton!='','button','')>"="#<boton>"
 								"#<ifstr(mview.__th(c,'columns')!='','columns','')>"="#<mview.__th(c,'columns')>"
 								"#<ifstr(mview.__th(c,'colcaptions')!='','colcaptions','')>"="#<mview.__th(c,'colcaptions')>"
 								"#<ifstr(mview.__th(c,'box-title-text')!='','box-title-text','')>"="#<mview.__th(c,'box-title-text')>"
