@@ -388,6 +388,10 @@
         },
 
         showTabOf: function (el) {
+            // Partidas en pantalla angosta: la cuadrícula no está en un .tab-pane; se ve con la pestaña «Productos»
+            // (#tab_lines, d-lg-none: solo cuenta si está a la vista)
+            var bl = document.getElementById('tab_lines');
+            if (el.closest && el.closest('.mv-partidas') && bl && bl.offsetParent !== null && !bl.classList.contains('active')) { bl.click(); return; }
             var pane = el.closest && el.closest('.tab-pane');
             if (!pane || pane.classList.contains('active')) return;
             var b = document.querySelector('[data-bs-target="#' + pane.id + '"]');
