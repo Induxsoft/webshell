@@ -366,10 +366,9 @@ module "Vista común de reportes para imprimir (webshell):"
                         #$ a(href="#<liga>"){"#<txt>"}
                     }
                     #!
-                    if liga == ""
-                    {
-                        #$ "#<txt>"
-                    }
+                    if liga != "" { txt = "" }
+                    #$
+                    "#<txt>"
                     #!
                     if sub != ""
                     {
