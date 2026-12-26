@@ -294,6 +294,10 @@
                 var rows = (t.FormRows || t.DataArray || []).map(function (r) { return clean(r, sub); }).filter(function (r) {
                     return Object.keys(r).some(function (k) { return k !== 'sys_pk' && k !== 'sys_guid' && k !== 'sys_recver' && !isEmpty(r[k]); });
                 });
+                // Un texto de la partida que no se escribió (columna Memo, como las notas) viaja vacío, no ausente: si falta,
+                // el alta lo deja NULL y la captura de hoy guarda '' (bandeja 20261225-2185)
+                var memos = (t.Columns || []).filter(function (c) { return c && String(c.type) === 'Memo' && c.field; }).map(function (c) { return String(c.field); });
+                rows.forEach(function (r) { memos.forEach(function (m) { if (r[m] === null || r[m] === undefined) r[m] = ''; }); });
                 out[D.input && t === D.table ? D.input : t.getAttribute('name')] = rows;
             });
             return out;
