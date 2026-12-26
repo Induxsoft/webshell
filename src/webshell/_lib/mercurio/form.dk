@@ -416,7 +416,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 		}
 		section(id="bottom_area")
 		{
-			script(src="../?_view=client.js"){$""}
+			script(src="#<mview.up()>?_view=client.js"){$""}
 			#!
 			if @mv_kind == "document"
 			{
@@ -435,12 +435,14 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 			cap = "null"
 			if @mv_kind == "document" && mview.has(F, "capture") { cap = to.json(@@(F, "&capture")) }
 			lin = ""
+			lin_input = ""
+			if @mv_kind == "document" && mview.has(F, "lines") { lin_input = field.dstr(F, "lines/input", "") }
 			if @mv_kind == "document" && mview.has(F, "lines") { lin = field.dstr(F, "lines/name", "") }
 			// rules de vista.json (D115): las ejecuta V12Document.rules
 			reglas = "null"
 			if mview.has(F, "rules") { reglas = to.json(@@(F, "&rules")) }
 			#$
-			script{$'V12Document.init({ form: "mv_form", lines: "#<lin>", capture: #<cap>, rules: #<reglas> });'}
+			script{$'V12Document.init({ form: "mv_form", lines: "#<lin>", capture: #<cap>, rules: #<reglas>, input: "#<lin_input>", up: "#<mview.up()>" });'}
 		}
 	}
 	#! do @context.end()

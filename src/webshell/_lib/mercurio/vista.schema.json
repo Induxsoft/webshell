@@ -196,6 +196,14 @@
             "date"
           ],
           "description": "Date and time shown as the list of today (minute: 2026-12-25 17:46), not ISO."
+        },
+        "prefix": {
+          "type": "string",
+          "description": "Text before the number, e.g. $"
+        },
+        "no_print": {
+          "type": "boolean",
+          "description": "Column left out of the printed list"
         }
       }
     },
@@ -792,6 +800,10 @@
         "extra": {
           "type": "boolean",
           "description": "true: a column that is not a field of the element (for example lot or serial that a hook reads from the input); type defaults to Text."
+        },
+        "prefix": {
+          "type": "string",
+          "description": "Text before the number, e.g. $"
         }
       }
     },
@@ -850,6 +862,10 @@
             "$ref": "#/$defs/button"
           },
           "description": "Toolbar above the grid (documents): buttons that call a function of the entity module (click), with when, new, saved, op and id like the header buttons; menu: true puts them in «Más ▾» (lot, serial, include a document, global discount…)."
+        },
+        "input": {
+          "type": "string",
+          "description": "The captured rows are sent in this json input of the element, not in the collection (which the element protects because the system builds it)"
         }
       }
     },

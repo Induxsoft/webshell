@@ -135,6 +135,13 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		return 1
 	}
 
+	// Dirección relativa de la lista de la entidad: ../ en ./_new/ y ./<id>/; ../../ si la ruta trae además la vista
+	// (./_new/entrada/ de inventario)
+	mview.up::
+	{
+		return ifstr(mview.param("_view") == "", "../", "../../")
+	}
+
 	mview.element::
 	{
 		do mview.__ctx()
@@ -226,6 +233,8 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 	// Estructura de una colección del elemento
 	mview.collection::&E, nombre
 	{
+		// partidas que viajan en un input json del elemento (lines.input): todas sus columnas son extra
+		if nombre == "" { return record.create() }
 		if not(mview.has(@@(E, "&collections"), nombre)) { return @null }
 		return @@(E, "&collections/" + nombre)
 	}
@@ -472,13 +481,13 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 
 	mview.__coll::&c, ctx, &E, &errs
 	{
-		do mview.__known(c, ctx, "name,caption,columns,buttons,compact,hint,height,design_key,tools,tab", errs)
+		do mview.__known(c, ctx, "name,input,caption,columns,buttons,compact,hint,height,design_key,tools,tab", errs)
 		n = mview.opt(c, "name", "")
 		if n == "" { return mview.__err(errs, ctx, "missing 'name' (a collection of the element)") }
 		ref st = mview.collection(E, n)
 		if isnull(st) { return mview.__err(errs, ctx, "'" + n + "' is not a collection of element '" + @elem_name + "'") }
 		if not(mview.has(c, "columns")) { return mview.__err(errs, ctx, "missing 'columns'") }
-		do mview.__fields(@@(c, "&columns"), ctx + ".columns", st, errs, "field,caption,type,width,minwidth,align,fixed,decs,summary,summary-label,lookup,columns,colcaptions,box-title-text,options,template,chooser,readonly,extra")
+		do mview.__fields(@@(c, "&columns"), ctx + ".columns", st, errs, "field,caption,type,width,minwidth,align,fixed,decs,prefix,summary,summary-label,lookup,columns,colcaptions,box-title-text,options,template,chooser,readonly,extra")
 		return 1
 	}
 
@@ -544,7 +553,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		{
 			do mview.__known(k, ctx, "columns,buttons,search,search_placeholder,filters,group_by,group_panel,column_chooser,main,exclude,exit,hidden,footer,print_title,container,cards,design_key,source,period,filters_menu,form_id,lookup_filter,clear_filters,search_param,csv,limit_warning,table,table_id,scripts,script,actions,more_actions,element_actions,rules,filters_apply,search_below", errs)
 			if not(mview.has(k, "columns")) { do mview.__err(errs, ctx, "missing 'columns'") }
-			else { do mview.__fields(@@(k, "&columns"), ctx + ".columns", E, errs, "field,caption,width,minwidth,align,format,thousandssep,decs,summary,pill,const,fixed,hidden,extra,summary_label,decs_param,groupable,when,template,chooser,textalign,datetime") }
+			else { do mview.__fields(@@(k, "&columns"), ctx + ".columns", E, errs, "field,caption,width,minwidth,align,format,thousandssep,decs,summary,pill,const,fixed,hidden,extra,summary_label,decs_param,groupable,when,template,chooser,textalign,datetime,prefix,no_print") }
 			if mview.has(k, "buttons")
 			{
 				ref bl = @@(k, "&buttons")
@@ -812,7 +821,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			texto = field.dstr(c, "lookup/text", "nombre")
 			// input: lo que se teclea en la caja (data-search); por omisión la clave (usuarios externos: el nombre, no el uuid)
 			tecleo = field.dstr(c, "lookup/input", clave)
-			fuente = "../?_view=buscar-" + field.dstr(c, "lookup/source", "") + "&f." + field.dstr(c, "lookup/search", clave + "|" + texto) + "__like=@search"
+			fuente = mview.up() + "?_view=buscar-" + field.dstr(c, "lookup/source", "") + "&f." + field.dstr(c, "lookup/search", clave + "|" + texto) + "__like=@search"
 			ref actual = record.create()
 			ref hallado = mview.obj(doc, rn)
 			if not(isnull(hallado)) { ref actual = hallado }
@@ -1074,6 +1083,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 								"#<ifstr(decs!='','thousandssep','')>"="true"
 								"#<ifstr(decs!='','decs','')>"="#<decs>"
 								"#<ifstr(decs!='','textalign','')>"="right"
+								"#<ifstr(mview.__th(c,'prefix')!='','prefix','')>"="#<mview.__th(c,'prefix')>"
 								"#<ifstr(mview.__th(c,'align')!='','textalign','')>"="#<mview.__th(c,'align')>"
 								"#<ifstr(mview.__th(c,'width')!='','width','')>"="#<mview.__th(c,'width')>"
 								"#<ifstr(mview.__th(c,'minwidth')!='','minwidth','')>"="#<mview.__th(c,'minwidth')>"

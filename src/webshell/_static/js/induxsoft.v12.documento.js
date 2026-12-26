@@ -94,6 +94,8 @@
             D.form = f;
             try { D.requires = JSON.parse(f.getAttribute('data-mv-requires') || '[]'); } catch (e) { D.requires = []; }
             D.base = baseOf(global.location.pathname, true);
+            if (o.up === '../../') D.base = baseOf(D.base, true);   // ./_new/<vista>/: la lista está dos carpetas arriba
+            D.input = o.input || '';
             KEEP.qs = f.getAttribute('data-mv-keep') || '';
             D.parent = { field: f.getAttribute('data-mv-parent-field') || '', value: f.getAttribute('data-mv-parent-value') || '' };
             if (o.lines) D.table = f.querySelector('edit-table[name="' + o.lines + '"]');
@@ -159,7 +161,9 @@
                 if (o.rules && o.rules.length) D.rules.init(o.rules);   // vista.json rules: después del módulo de la entidad
             };
             if (o.capture && D.table && global.V12Capture) {
-                var cap = function () { D.capture = D.attachCapture(D.table, o.capture); ready(); };
+                var cap = function () {
+                    // lines.input: las partidas viajan en un input del elemento; la colección (protegida, la arma el sistema) no bloquea la cuadrícula
+                    if (D.input) { var mt = D.form.__el && D.form.__el.meta, cl = mt && mt.collections && mt.collections[o.lines]; if (cl && cl.protected) { cl.protected = 0; D.form.dispatchEvent(new Event('input')); } } D.capture = D.attachCapture(D.table, o.capture); ready(); };
                 // element.client.js enlaza el formulario (form.__el) en DOMContentLoaded, registrado antes: esperarlo
                 if (D.form.__el || document.readyState !== 'loading') cap(); else document.addEventListener('DOMContentLoaded', cap);
             } else if (document.readyState !== 'loading') ready(); else document.addEventListener('DOMContentLoaded', ready);
@@ -246,7 +250,7 @@
                 var rows = (t.FormRows || t.DataArray || []).map(function (r) { return clean(r, sub); }).filter(function (r) {
                     return Object.keys(r).some(function (k) { return k !== 'sys_pk' && k !== 'sys_guid' && k !== 'sys_recver' && !isEmpty(r[k]); });
                 });
-                out[t.getAttribute('name')] = rows;
+                out[D.input && t === D.table ? D.input : t.getAttribute('name')] = rows;
             });
             return out;
         },
