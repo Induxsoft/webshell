@@ -198,6 +198,8 @@ module "Vista común de reportes para imprimir (webshell):"
                 @"blank_zero": rpt.tabla.bool(opt,"blank_zero",@false)
                 @"const": rpt.tabla.bool(opt,"const",@false)
                 @"sub_const": rpt.tabla.bool(opt,"sub_const",@false)
+                @"href": field.dstr(opt,"href","")
+                @"href_when": field.dstr(opt,"href_when","")
             }
             do list.add(cols,c)
         }
@@ -348,7 +350,24 @@ module "Vista común de reportes para imprimir (webshell):"
                 #$
                 td(class="rpt-#<@@(col,'$align')>")
                 {
-                    "#<txt>"
+                    #!
+                    // liga (columns.<col>.href con {campo}); href_when: campo que debe venir con valor distinto de 0
+                    liga = @@(col,"$href")
+                    if liga != "" && @@(col,"$href_when") != ""
+                    {
+                        lv = trim(field.dstr(o,@@(col,"$href_when"),""))
+                        if lv == "" || lv == "0" { liga = "" }
+                    }
+                    if liga != ""
+                    {
+                        liga = rpt.tabla.plantilla(liga,o)
+                        #$ a(href="#<liga>"){"#<txt>"}
+                    }
+                    #!
+                    if liga == ""
+                    {
+                        #$ "#<txt>"
+                    }
                     #!
                     if sub != ""
                     {

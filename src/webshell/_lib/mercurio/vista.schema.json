@@ -1421,6 +1421,14 @@
               "blank_zero": {
                 "type": "boolean"
               },
+              "href": {
+                "type": "string",
+                "description": "Link of the cell; {field} is replaced with the value of the row."
+              },
+              "href_when": {
+                "type": "string",
+                "description": "Field that must not be empty or 0 to show the link."
+              },
               "const": {
                 "type": "boolean",
                 "description": "The text is a constant of cdocumentos (cFactura is shown as Factura)."
