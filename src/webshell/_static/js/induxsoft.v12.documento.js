@@ -1049,8 +1049,9 @@
             if (btn) btn.disabled = true;
             D.clearError();
             try {
-                await request('./', 'POST', OP.body(f));
-                global.location.href = OP.base + OP.then;
+                // redirect: a dónde manda el controlador (la página de la que se llegó o la de un evento de V12); si no, la de siempre
+                var res = await request('./', 'POST', OP.body(f));
+                global.location.href = (res && res.redirect) || (OP.base + OP.then);
             } catch (e) {
                 OP.busy = false;
                 if (btn) btn.disabled = false;

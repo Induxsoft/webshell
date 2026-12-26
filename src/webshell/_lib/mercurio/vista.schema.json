@@ -60,6 +60,13 @@
         }
       },
       "description": "Child screen (e.g. the users of a client, ?parent=<sys_pk>): the list is always filtered by the parent, the parameter is kept in exit, Agregar, Editar, the actions and the save, a new record gets the reference to the parent, and the name of the parent is the subtitle."
+    },
+    "operations": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/operation"
+      },
+      "description": "Operations over a record (operation.dk): /<list>/<id>/<operation>/."
     }
   },
   "$defs": {
@@ -1571,6 +1578,196 @@
         }
       },
       "description": "One rule: {field, value} sets a field; {lines} sets a field of every line; {field, readonly} locks; {field, from, options} is a cascading list."
+    },
+    "operationField": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "caption": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "from": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string"
+        },
+        "class": {
+          "type": "string"
+        },
+        "col": {
+          "type": "string"
+        },
+        "box_id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "when": {
+          "type": "string"
+        },
+        "list": {
+          "type": "string"
+        },
+        "value_field": {
+          "type": "string"
+        },
+        "text_field": {
+          "type": "string"
+        },
+        "input_class": {
+          "type": "string"
+        },
+        "min": {
+          "type": "string"
+        },
+        "max": {
+          "type": "string"
+        },
+        "step": {
+          "type": "string"
+        },
+        "minlength": {
+          "type": "string"
+        },
+        "maxlength": {
+          "type": "string"
+        },
+        "inputmode": {
+          "type": "string"
+        },
+        "autocomplete": {
+          "type": "string"
+        },
+        "tabindex": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "num": {
+          "type": "boolean"
+        },
+        "readonly": {
+          "type": "boolean"
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "control": {
+          "enum": [
+            "text",
+            "number",
+            "date",
+            "static",
+            "memo",
+            "select",
+            "radio",
+            "check",
+            "hidden",
+            "note",
+            "alert"
+          ]
+        },
+        "attrs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "select: up to three attributes per option, from the fields of its row."
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string"
+              },
+              "caption": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "group": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/operationField"
+          }
+        }
+      }
+    },
+    "operation": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "container": {
+          "type": "string"
+        },
+        "exit": {
+          "type": "string"
+        },
+        "then": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "css": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "scripts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "summary": {
+          "type": "object"
+        },
+        "plain": {
+          "type": "array"
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "fields": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/operationField"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }
