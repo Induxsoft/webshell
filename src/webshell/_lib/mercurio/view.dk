@@ -928,7 +928,15 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		if op != ""
 		{
 			if not(mview.has(@@(E, "&operations"), op)) { return @false }
-			if not(mview.can(mview.action(E, op))) { return @false }
+			// action: el privilegio propio del botón si no es el de la operación (compras: reabrir pide GA15, como hoy)
+			if mview.opt(o, "action", "") != ""
+			{
+				if not(mview.can(mview.opt(o, "action", ""))) { return @false }
+			}
+			else
+			{
+				if not(mview.can(mview.action(E, op))) { return @false }
+			}
 		}
 		return @true
 	}
