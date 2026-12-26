@@ -82,6 +82,34 @@
         return ('ok' in j) ? j.data : j;
     }
 
+    // lines.design_from (vista.json): las columnas que el usuario acomodó en la captura de hoy (misma design-key, otros
+    // nombres de campo) se conservan. EdiTable borra un diseño guardado cuya huella (los campos declarados) no es la de la
+    // tabla; antes de que lo restaure, el diseño de hoy se traduce una vez (rename) con la huella nueva. La tabla llega
+    // sin design-key (data-mv-design-key) y se la pone aquí, después de traducir.
+    function designFrom(t) {
+        var k = t.getAttribute('data-mv-design-key'), m = null;
+        try { m = JSON.parse(t.getAttribute('data-mv-design-from') || 'null'); } catch (e) { m = null; }
+        var fin = function () {
+            try { t.setAttribute('design-key', k); if (typeof t._f8Restaurar === 'function') t._f8Restaurar(); } catch (e) { /* sin diseño */ }
+        };
+        var E = global.EditTable || (global.customElements && customElements.get('edit-table'));
+        if (!m || !Array.isArray(m.fields) || !E || typeof E._f3Op !== 'function' || typeof E._f3Sha256 !== 'function') { fin(); return; }
+        try {
+            var llave = E._f3Sha256(global.location.origin + k);
+            var hoy = E._f3Sha256(m.fields.join('\u001f'));
+            var ren = m.rename || {};
+            if (!(t._f3Declarado || []).length) { fin(); return; }
+            var nueva = E._f3Sha256((t._f3Declarado || []).map(function (d) { return String(d.field == null ? '' : d.field); }).join('\u001f'));
+            E._f3Op('readonly', function (st) { return st.get(llave); }).then(function (rec) {
+                if (!rec || !rec.layout || rec.huella !== hoy || !nueva) return null;
+                (rec.layout.columns || []).forEach(function (c) { if (c && ren[c.field]) c.field = ren[c.field]; });
+                if (rec.layout.sort && ren[rec.layout.sort.field]) rec.layout.sort.field = ren[rec.layout.sort.field];
+                rec.huella = nueva;
+                return E._f3Op('readwrite', function (st) { return st.put(rec, llave); });
+            }).then(fin, fin);
+        } catch (e) { fin(); }
+    }
+
     // ------------------------------------------------------------------ documento
 
     var D = {
@@ -110,6 +138,7 @@
             f.addEventListener('input', mark);
             f.addEventListener('change', mark);
             document.addEventListener('v12rulesready', function () { if (!D.touched) D.dirty = false; }, { once: true });
+            f.querySelectorAll('edit-table[data-mv-design-key]').forEach(designFrom);
             f.querySelectorAll('edit-table').forEach(function (t) {
                 t.addEventListener('keydown', function () { D.lastTableKey = Date.now(); }, true);
                 var hook = function () {

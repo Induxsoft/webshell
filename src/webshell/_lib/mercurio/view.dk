@@ -472,7 +472,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 
 	mview.__coll::&c, ctx, &E, &errs
 	{
-		do mview.__known(c, ctx, "name,caption,columns,buttons,compact,hint,height,design_key,tools,tab", errs)
+		do mview.__known(c, ctx, "name,caption,columns,buttons,compact,hint,height,design_key,design_from,tools,tab", errs)
 		n = mview.opt(c, "name", "")
 		if n == "" { return mview.__err(errs, ctx, "missing 'name' (a collection of the element)") }
 		ref st = mview.collection(E, n)
@@ -1046,12 +1046,18 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		compacta = mview.flag(def, "compact", @true)
 		estilos = ifstr(compacta, @MV_ET_SM, "")
 		dk = ifstr(compacta, mview.opt(def, "design_key", design_prefix + "/" + nombre), "")
+		// design_from: el diseño de la captura de hoy se traduce antes de restaurarlo (V12Document, designFrom); la
+		// design-key la pone el script después
+		dfrom = ""
+		if dk != "" && mview.has(def, "design_from") { dfrom = to.json(@@(def, "&design_from")) }
+		dkat = ifstr(dfrom != "", "data-mv-design-key", "design-key")
 		#$
 		"edit-table"(id="et_#<nombre>" name="#<nombre>" data="#<to.json(filas)>" "html-encode"="true" "auto-confirm"="true"
 			"#<ifstr(compacta,'style','')>"="width:100%;"
 			"#<ifstr(compacta,'row-height','')>"="1.2rem"
 			"#<ifstr(compacta,'column-chooser','')>"="true"
-			"#<ifstr(dk!='','design-key','')>"="#<dk>"
+			"#<ifstr(dk!='',dkat,'')>"="#<dk>"
+			"#<ifstr(dfrom!='','data-mv-design-from','')>"="#<dfrom>"
 			"#<ifstr(botones!='bar','row-buttons','')>"="false"
 			"#<ifstr(botones=='bar','row-add-text','')>"="Agregar"
 			"#<ifstr(botones=='bar','row-delete-text','')>"="Quitar"
