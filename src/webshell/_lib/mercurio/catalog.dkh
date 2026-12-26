@@ -165,6 +165,29 @@ module "V12 Mercurio, catálogo con las vistas comunes:"
 		return out
 	}
 
+	// La caja de búsqueda de la lista común (y quien pida la lista con f.<a|b|c>__like) manda los campos juntos: sin los
+	// numéricos si el texto no es número (T030 #60)
+	mview.__search_params::&params
+	{
+		ref pks = list.create_from_fields(params)
+		for i = 0; i < list.count(pks)
+		{
+			pk = list.str(pks, i)
+			if findstr(pk, "f.") == 0 && findstr(pk, "__like") > 0 && contains(pk, "|")
+			{
+				campos = substring(pk, 2, findstr(pk, "__like") - 2)
+				tv = mview.__pv(params, pk)
+				nuevos = mview.__search_fields(campos, tv)
+				if nuevos != campos
+				{
+					do field.remove(params, pk)
+					if nuevos != "" { params<"f." + nuevos + "__like">: tv }
+				}
+			}
+		}
+		return 1
+	}
+
 	// Filtros de vista.json con nombre propio (filters[].name, el de la lista de hoy: cliente, ilinea…) y field: el valor
 	// pasa al motor como f.<field><op>. Sin valor, con el de «todos» (all_value) o, en un buscador, 0 o -1: no filtra.
 	// Pantalla hija (parent): la lista siempre va filtrada por el padre (sin él, por -1: vacía, como hoy).
@@ -295,6 +318,7 @@ module "V12 Mercurio, catálogo con las vistas comunes:"
 	// La lista en pantalla: tantos renglones como hoy (dbr.vars.max_rows_list) y ?s= como la búsqueda de vista.json
 	mview.catalog_list::&db, &params
 	{
+		if trim(field.dstr(params, "_view", "")) == "" { do mview.__search_params(params) }
 		if elem.crudl.es_html() && trim(field.dstr(params, "_view", "")) == ""
 		{
 			ref V = record.create()
