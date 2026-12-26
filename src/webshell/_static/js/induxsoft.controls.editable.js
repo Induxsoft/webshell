@@ -2513,6 +2513,10 @@ class EditTable extends HTMLElement
                 // F1 (P37): con click-propagation="true" el clic sigue a la fila y a los ancestros.
                 if (!this.ClickPropagation) e.stopPropagation();
                 else if (e._f1EdiTableProcesado) return;   // ya lo procesó el selector (inició la edición)
+                // RV-15 (Mercurio): un control de una celda con plantilla (casilla, select, botón, enlace) atiende su propio
+                // clic. CellFocus vuelve a dibujar la celda y la casilla se reemplazaba antes de su change (hacían falta dos clics).
+                const f15c = e.target?.closest?.('input,select,textarea,button,a,label');
+                if (f15c && f15c !== this.EdiTable.GetInput() && td.contains(f15c) && this.GetColumnDefOfTd(td)?.template) return;
                 this.CellFocus(td);
             }
         });
