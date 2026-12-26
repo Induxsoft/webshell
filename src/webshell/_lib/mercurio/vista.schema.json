@@ -141,6 +141,13 @@
             "max"
           ]
         },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "EdiTable format rules of the column (op, value, pill, class)."
+        },
         "pill": {
           "type": "boolean",
           "description": "Show the V12 constant as a colored pill."
@@ -530,6 +537,10 @@
             }
           },
           "description": "Filter by one record with an input-key; the hidden parameter 'name' takes its key (-1 = all)."
+        },
+        "filters_bar": {
+          "type": "boolean",
+          "description": "Filters in the V12 bar with their own parameter names, always visible (without filters_menu)."
         },
         "clear_filters": {
           "type": "boolean",

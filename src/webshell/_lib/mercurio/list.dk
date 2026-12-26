@@ -59,6 +59,8 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 				d<"summary-label">: @@(d, "$summary_label")
 				do field.remove(d, "summary_label")
 			}
+			// rules: reglas de formato de EdiTable (arreglo); uie.dbeditable las recibe como texto JSON
+			if mview.has(c, "rules") { d<"rules">: to.json(@@(c, "&rules")) }
 			if field.exist(d, "decs_param")
 			{
 				d<"decs">: field.dnum(@("&parameters"), @@(d, "$decs_param"), 2)
@@ -602,7 +604,7 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 		#!
 		return 1
 	}
-	filtros_v12 = mview.has(L, "period") || mview.flag(L, "filters_menu", @false) || mview.has(L, "lookup_filter")
+	filtros_v12 = mview.has(L, "period") || mview.flag(L, "filters_bar", @false) || mview.flag(L, "filters_menu", @false) || mview.has(L, "lookup_filter")
 	// un filtro con buscador o con opciones de una tabla usa la barra de filtros de las listas de documentos
 	ref filv = ifnull(@@(L, "&filters"), list.create())
 	for i = 0; i < list.count(filv)
