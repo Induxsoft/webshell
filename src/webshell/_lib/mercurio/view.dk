@@ -194,6 +194,14 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		n = list.str(partes, list.count(partes) - 1)
 		if not(mview.has(o, n)) { return "" }
 		if field.typeof(o, n) == 2 { return str(@@(o, "#" + n)) }
+		// un booleano (tinyint(1) de MySQL llega como true/false) se ve como «True»/«False»: antes salía vacío y la
+		// casilla no se marcaba (vendesk config_notif, «Enviar notificación»)
+		if field.typeof(o, n) == 3
+		{
+			b = @@(o, "$" + n)
+			if b == "True" || b == "False" { return b }
+			return ""
+		}
 		if field.typeof(o, n) != 1 { return "" }
 		return @@(o, "$" + n)
 	}
