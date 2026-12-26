@@ -580,6 +580,11 @@
             "$ref": "#/$defs/rule"
           },
           "description": "Rules of the list filters. Only {field, from, options}: the options of the select filter field come from options.source filtered by the value of the filter from (both are filter names); without a value of from, it has no options. catalog.dkh runs them on the server."
+        },
+        "search_below": {
+          "type": "boolean",
+          "default": false,
+          "description": "The search box goes in its own row, below the filters."
         }
       }
     },

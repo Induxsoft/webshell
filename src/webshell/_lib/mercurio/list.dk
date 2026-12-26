@@ -535,10 +535,12 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 				// Búsqueda de texto: solo si vista.json la pide (search_param o search)
 				sp = mview.opt(L, "search_param", "")
 				if sp == "" && mview.opt(L, "search", "") != "" { sp = "f." + mview.opt(L, "search", "") + "__like" }
+				// search_below: la búsqueda en su propio renglón, debajo de los filtros (compatibilidad de hoy)
+				cls_busca = ifstr(mview.flag(L, "search_below", @false), "w-100", "flex-grow-1")
 				if sp != ""
 				{
 					#$
-					div(class="flex-grow-1")
+					div(class="#<cls_busca>")
 					{
 						"filter-text"("id"="mv_fil_text" "text-field"="#<sp>" "placeholder"="#<mview.opt(L,'search_placeholder','Buscar ...')>" "form"="##<@mv_form>" "value"="#<field.dstr(P,sp,'')>" "auto-submit"="true" "class"="w-100"){$""}
 					}
