@@ -145,7 +145,7 @@ module "Tarjetas de notificaciones:"
                 }
                 #! if show_btn_edit
                 {
-                    #$ li{a(class="dropdown-item" href="#" onclick="notiman.Edit(#<@@(obj,'#sys_pk')>)"){"Editar"}}
+                    #$ li{a(class="dropdown-item" href="#" onclick="notiman.Editar(#<@@(obj,'#sys_pk')>)"){"Editar"}}
                     #$ li{a(class="dropdown-item" href="#" onclick="notiman.Delete(#<@@(obj,'#sys_pk')>)"){"Eliminar"}}
                 }
             }
