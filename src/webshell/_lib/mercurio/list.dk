@@ -150,7 +150,9 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 		for i = 0; i < list.count(tks)
 		{
 			tk = list.str(tks, i)
-			tabla<tk>: field.dstr(tx, tk, "")
+			// un registro (tree-opt: árbol) pasa completo, no como texto
+			if field.typeof(tx, tk) == 3 { tabla<tk + "*">: @@(tx, "&" + tk) }
+			else { tabla<tk>: field.dstr(tx, tk, "") }
 		}
 	}
 	gb = mview.csv(L, "group_by")
