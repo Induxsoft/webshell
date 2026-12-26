@@ -1107,6 +1107,13 @@
             }
           }
         },
+        "scripts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Shared scripts, loaded before the screen's own script."
+        },
         "script": {
           "type": "string",
           "description": "Module of the entity (<pack>/_static/js/<entity>.js), loaded before V12Document.init: only what cannot be declared."
