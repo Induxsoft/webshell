@@ -492,6 +492,10 @@
                 "lastdays"
               ],
               "description": "Mode when the list opens without dates; range opens on the current month."
+            },
+            "years_forward": {
+              "type": "string",
+              "description": "Years after the current one offered in the year filter. Default: 0."
             }
           },
           "description": "Period with filter-date-range (fdr_mode, fdr_year, fdr_month, fdr_range, fdr_from, fdr_to) and, optionally, a select of the date field. The controller applies them."

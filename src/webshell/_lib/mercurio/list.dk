@@ -378,7 +378,9 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 				hoy = date_str(now(), "yyyy-MM-dd")
 				y = val(date_str(now(), "yyyy"))
 				anios = ""
-				for i = 0; i <= 10 { anios = anios + ifstr(i > 0, ",", "") + str(y - i) }
+				// years_forward: años siguientes al actual (órdenes de producción: 5, por la fecha prevista)
+				adelante = val(mview.opt(pe, "years_forward", "0"))
+				for i = 0; i <= 10 + adelante { anios = anios + ifstr(i > 0, ",", "") + str(y + adelante - i) }
 				mes = val(date_str(now(), "MM"))
 				// mode: el modo con que abre (month por omisión; range abre en el mes actual, como ventas por salir)
 				modo0 = mview.opt(pe, "mode", "month")
