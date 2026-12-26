@@ -365,16 +365,10 @@ module "Administración de notificaciones:notiman"
 
         rep=@@(programacion,"$programacion")
             
-        c_proximo=GetFechaProximo(db,@@(programacion,"#first"),@@(p,"$start"))
-        
-        p<"c_proximo">:c_proximo
+        // La que se acaba de enviar cuenta como la primera si cae en un día programado; la próxima es siempre posterior
         c_veces= 0
-        if dbr.num(db,"SELECT DATE(@start)=DATE(@c_proximo)",p)
-        {
-            c_veces= 1
-            //start=dbr.str(db,"select trim(date_add(@start,interval 1 day))",p)
-            c_proximo=GetFechaProximo(db,@@(programacion,"#next"),@@(p,"$start"))
-        }
+        if EsDiaProgramado(db,repetir,@@(p,"$start")){c_veces= 1}
+        c_proximo=GetFechaSiguiente(db,repetir,@@(p,"$start"))
         
         new sys_notif_template
         {
