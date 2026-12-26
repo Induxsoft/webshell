@@ -30,11 +30,13 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 
 	// Versión del paquete que instaló la carpeta <carpeta> de la raíz (para ?v= de sus recursos): «version» del
 	// manifiesto más reciente que deployv12 dejó en _deployed/<md5>/<carpeta>.manifest; si no lo hay, el manifiesto
-	// cuyo «installable» trae la carpeta. Vacío si no se sabe. Se guarda por petición en @http_context<"mercurio_packver_<carpeta>">.
+	// cuyo «installable» trae la carpeta. Vacío si no se sabe. Se guarda en @mv_packver<"v_<carpeta>">.
 	mview.packver::carpeta
 	{
-		ref hc = @http_context
-		k = "mercurio_packver_" + carpeta
+		// @http_context no existe en el runscript de la vista: un registro global propio
+		if not(isset("@mv_packver")) { ref @mv_packver = record.create() }
+		ref hc = @mv_packver
+		k = "v_" + carpeta
 		if field.exist(hc, k) { return @@(hc, "$" + k) }
 		// aquí y no en el módulo: la vista se compila una vez y lo del módulo no vuelve a correr en cada petición
 		do _map_function(-1, "System.IO.Directory", "GetDirectories", "mview.__dirs", "System.String", "*")
