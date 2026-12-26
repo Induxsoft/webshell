@@ -1271,7 +1271,39 @@
               },
               "all": {
                 "type": "string",
-                "description": "Text of the option without filter (value *). Default: Todos."
+                "description": "Text of the option without filter. Default: Todos."
+              },
+              "all_value": {
+                "type": "string",
+                "description": "Value of the option without filter. Default: *. With another value the report receives it, and its query must take it as no filter."
+              },
+              "no_all": {
+                "type": "boolean",
+                "description": "The select has no option without filter."
+              },
+              "search": {
+                "type": "boolean",
+                "description": "Search box of the sheet (rpt.tabla 'texto'). One per report; it is shown before the other filters."
+              },
+              "options": {
+                "type": "array",
+                "description": "Shows a select with these fixed options and no option without filter.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "value",
+                    "caption"
+                  ],
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "caption": {
+                      "type": "string"
+                    }
+                  }
+                }
               }
             }
           },
