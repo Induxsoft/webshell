@@ -71,7 +71,12 @@ module ""
                 @"fecha":fecha
                 @"siguiente":siguiente
             }
-            if fecha!="" && (siguiente=="" || dbr.num(db,"SELECT DATE(@fecha)<DATE(@siguiente)",p)){siguiente=fecha}
+            // Sin cortocircuito en DKL y sin mezclar lógico con número: un if por condición
+            if fecha != ""
+            {
+                if siguiente == "" { siguiente = fecha }
+                else if dbr.num(db,"SELECT IF(DATE(@fecha)<DATE(@siguiente),1,0)",p) > 0 { siguiente = fecha }
+            }
         }
         return siguiente
     }
