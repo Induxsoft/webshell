@@ -11064,7 +11064,11 @@ class EditTable extends HTMLElement
         {
             case 'next-cell': return this._f8Tab(td, atras ? -1 : 1);
             case 'next-row': return this._f8OtraFila(td, atras ? -1 : 1, 'primera');
-            case 'down': if (atras) this.NavUp(td); else this.NavDown(td); return true;
+            case 'down':
+                // Sin renglón al cual bajar (o subir) y sin AutoAddRow, Enter confirma la celda, como sin enter-mode
+                // (aplicar abonos de cxc y cxp; bandeja 20261225-2185)
+                if (!this._f5Activo && !this.AutoAddRow && !this._f8FilaVecina(td.closest('tr'), atras ? -1 : 1)) { this._f8Confirmar(); return true; }
+                if (atras) this.NavUp(td); else this.NavDown(td); return true;
         }
         return false;
     }
