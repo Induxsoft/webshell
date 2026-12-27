@@ -571,7 +571,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			ref sec = list.obj(secs, s)
 			cs = ctx + "[" + str(s) + "]"
 			do mview.__known(sec, cs, "caption,fields,collection,class,tag,row,line,box,tag_class", errs)
-			if mview.has(sec, "fields") { do mview.__fields(@@(sec, "&fields"), cs + ".fields", E, errs, "field,when,caption,col,rows,placeholder,break,control,main,zero,lookup,columns,colcaptions,hint,list,value,text,options,default,empty,empty_text,box_title,readonly_edit,type,tag,input,attrs,maxlength,required,readonly,label_class,input_class,check_class,plain,label_first,group,class,saved,href") }
+			if mview.has(sec, "fields") { do mview.__fields(@@(sec, "&fields"), cs + ".fields", E, errs, "field,when,caption,col,rows,placeholder,break,control,main,zero,lookup,columns,colcaptions,hint,list,value,text,options,default,empty,empty_text,box_title,readonly_edit,type,tag,input,attrs,maxlength,required,readonly,label_class,input_class,check_class,plain,label_first,rule,group,class,saved,href") }
 			if mview.has(sec, "collection") { do mview.__coll(@@(sec, "&collection"), cs + ".collection", E, errs) }
 		}
 		return 1
@@ -579,7 +579,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 
 	mview.__coll::&c, ctx, &E, &errs
 	{
-		do mview.__known(c, ctx, "name,input,caption,columns,buttons,compact,styles,box_class,box_style,hint,height,design_key,design_from,tools,tab", errs)
+		do mview.__known(c, ctx, "name,input,caption,columns,buttons,compact,styles,box_class,box_style,chooser,hint,height,design_key,design_from,tools,tab", errs)
 		n = mview.opt(c, "name", "")
 		if n == "" { return mview.__err(errs, ctx, "missing 'name' (a collection of the element)") }
 		ref st = mview.collection(E, n)
@@ -677,7 +677,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		}
 		if kind == "form" || kind == "document"
 		{
-			do mview.__known(k, ctx, "title,exit,after_save,save_caption,css,actions,hidden,container,controls,look,sections,tabs,lines,totals,status,capture,buttons,scripts,script,rules,totals_currency,decs_currency,hidden_status", errs)
+			do mview.__known(k, ctx, "title,exit,after_save,save_caption,css,actions,hidden,container,controls,look,sections,tabs,lines,totals,status,capture,buttons,scripts,script,rules,totals_currency,decs_currency,hidden_status,header", errs)
 			if mview.has(k, "look") { do mview.__known(@@(k, "&look"), ctx + ".look", "bar,save,tag,label,label_for,input,select,lookup,error,error_close,form,tabs,tab,browser_check,card,style,bar_class,work,work_class,css,head,foot", errs) }
 			if mview.has(k, "rules") { do mview.__rules(@@(k, "&rules"), ctx + ".rules", E, k, errs) }
 			if mview.has(k, "sections") { do mview.__sections(@@(k, "&sections"), ctx + ".sections", E, errs) }
@@ -988,7 +988,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 					#!
 				}
 				#$
-				select(class="#<cls_sel>" "#<ifstr(propio,'','name')>"="#<nm>" id="#<id>" "data-mv-options"="#<to.json(opl)>" "#<req>"="" "#<ifstr(ro!='','disabled','')>"="")
+				select(class="#<cls_sel>" "#<ifstr(propio,'','name')>"="#<nm>" id="#<id>" "data-mv-options"="#<to.json(opl)>" "#<mview.attr(c,0,@false)>"="#<mview.attr(c,0,@true)>" "#<req>"="" "#<ifstr(ro!='','disabled','')>"="")
 				{
 					#!
 					if mview.flag(c, "empty", @false)
@@ -1139,6 +1139,13 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 					input(type="hidden" name="#<n>" value="0")
 					input(class="#<trim(mview.opt(c,'input','form-check-input')+' '+mview.opt(c,'input_class',''))>" type="checkbox" name="#<n>" id="#<id>" value="1" "#<ifstr(parse.bool(v),'checked','')>"="" "#<ifstr(ro!='','disabled','')>"="")
 					label(class="#<trim('form-check-label '+mview.opt(c,'label_class',''))>" "for"="#<id>"){$"#<cap>"}
+					#!
+					if mview.flag(c, "rule", @false)
+					{
+						#$ hr(class="flex-grow-1 m-0"){""}
+						#!
+					}
+					#$
 				}
 			}
 			#!
@@ -1450,7 +1457,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		"edit-table"(id="et_#<nombre>" name="#<nombre>" data="#<to.json(filas)>" "html-encode"="true" "auto-confirm"="true"
 			"#<ifstr(compacta||mview.has(def,'box_style'),'style','')>"="width:100%;"
 			"#<ifstr(compacta,'row-height','')>"="1.2rem"
-			"#<ifstr(compacta,'column-chooser','')>"="true"
+			"#<ifstr(mview.flag(def,'chooser',compacta),'column-chooser','')>"="true"
 			"#<ifstr(dk!='',dkat,'')>"="#<dk>"
 			"#<ifstr(dfrom!='','data-mv-design-from','')>"="#<dfrom>"
 			"#<ifstr(botones!='bar','row-buttons','')>"="false"
@@ -1630,12 +1637,48 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-x-octagon-fill" viewBox="0 0 16 16"><path d="M11.46.146A.5.5 0 0 0 11.107 0H4.893a.5.5 0 0 0-.353.146L.146 4.54A.5.5 0 0 0 0 4.893v6.214a.5.5 0 0 0 .146.353l4.394 4.394a.5.5 0 0 0 .353.146h6.214a.5.5 0 0 0 .353-.146l4.394-4.394a.5.5 0 0 0 .146-.353V4.893a.5.5 0 0 0-.146-.353zm-6.106 4.5L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 1 1 .708-.708"/></svg>'}
 	text @MV_ICON_TRASH
 	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash3" viewBox="0 0 16 16"><path d="M6.5 1h3a.5.5 0 0 1 .5.5v1H6v-1a.5.5 0 0 1 .5-.5M11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3A1.5 1.5 0 0 0 5 1.5v1H2.506a.58.58 0 0 0-.01 0H1.5a.5.5 0 0 0 0 1h.538l.853 10.66A2 2 0 0 0 4.885 16h6.23a2 2 0 0 0 1.994-1.84l.853-10.66h.538a.5.5 0 0 0 0-1h-.995a.59.59 0 0 0-.01 0zm1.958 1-.846 10.58a1 1 0 0 1-.997.92h-6.23a1 1 0 0 1-.997-.92L3.042 3.5zm-7.487 1a.5.5 0 0 1 .528.47l.5 8.5a.5.5 0 0 1-.998.06L5 5.03a.5.5 0 0 1 .47-.53Zm5.058 0a.5.5 0 0 1 .47.53l-.5 8.5a.5.5 0 1 1-.998-.06l.5-8.5a.5.5 0 0 1 .528-.47ZM8 4.5a.5.5 0 0 1 .5.5v8.5a.5.5 0 0 1-1 0V5a.5.5 0 0 1 .5-.5"/></svg>'}
+	text @MV_ICON_HOURGLASS
+	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-hourglass-split" viewBox="0 0 16 16"><path d="M2.5 15a.5.5 0 1 1 0-1h1v-1a4.5 4.5 0 0 1 2.557-4.06c.29-.139.443-.377.443-.59v-.7c0-.213-.154-.451-.443-.59A4.5 4.5 0 0 1 3.5 3V2h-1a.5.5 0 0 1 0-1h11a.5.5 0 0 1 0 1h-1v1a4.5 4.5 0 0 1-2.557 4.06c-.29.139-.443.377-.443.59v.7c0 .213.154.451.443.59A4.5 4.5 0 0 1 12.5 13v1h1a.5.5 0 0 1 0 1zm2-13v1c0 .537.12 1.045.337 1.5h6.326c.216-.455.337-.963.337-1.5V2zm3 6.35c0 .701-.478 1.236-1.011 1.492A3.5 3.5 0 0 0 4.5 13s.866-1.299 3-1.48zm1 0v3.17c2.134.181 3 1.48 3 1.48a3.5 3.5 0 0 0-1.989-3.158C8.978 9.586 8.5 9.052 8.5 8.351z"/></svg>'}
+	text @MV_ICON_CHECK
+	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-check2" viewBox="0 0 16 16"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>'}
+	text @MV_ICON_FILE_CANCEL
+	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-file-earmark-x" viewBox="0 0 16 16"><path d="M6.854 7.146a.5.5 0 1 0-.708.708L7.293 9l-1.147 1.146a.5.5 0 0 0 .708.708L8 9.707l1.146 1.147a.5.5 0 0 0 .708-.708L8.707 9l1.147-1.146a.5.5 0 0 0-.708-.708L8 8.293z"/><path d="M14 14V4.5L9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2M9.5 3A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5z"/></svg>'}
+	text @MV_ICON_HDOTS
+	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-three-dots" viewBox="0 0 16 16"><path d="M3 9.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3m5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3m5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3"/></svg>'}
+	text @MV_ICON_ADD_ROW
+	{$'<svg class="icon icon-tabler icon-tabler-row-insert-top" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="18" xmlns="http://www.w3.org/2000/svg"><path d="M0 0h24v24H0z" fill="none" stroke="none"/><path d="M4 18v-4a1 1 0 0 1 1 -1h14a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-14a1 1 0 0 1 -1 -1z"/><path d="M12 9v-4"/><line x1="10" x2="14" y1="7" y2="7"/></svg>'}
+	text @MV_ICON_REMOVE_ROW
+	{$'<svg height="16" id="icon" viewBox="0 0 32 32" width="16" xmlns="http://www.w3.org/2000/svg"><defs><style>.cls-1 {fill: none;}</style></defs><path d="M24,30H4a2.0021,2.0021,0,0,1-2-2V22a2.0021,2.0021,0,0,1,2-2H24a2.0021,2.0021,0,0,1,2,2v6A2.0021,2.0021,0,0,1,24,30ZM4,22H3.9985L4,28H24V22Z"/><polygon points="30 3.41 28.59 2 25 5.59 21.41 2 20 3.41 23.59 7 20 10.59 21.41 12 25 8.41 28.59 12 30 10.59 26.41 7 30 3.41"/><path d="M4,14V8H18V6H4A2.0023,2.0023,0,0,0,2,8v6a2.0023,2.0023,0,0,0,2,2H26V14Z"/><rect class="cls-1" data-name="&lt;Transparent Rectangle&gt;" height="16" id="_Transparent_Rectangle_" width="16"/></svg>'}
+	text @MV_ICON_FILE_PLUS
+	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-file-earmark-plus" viewBox="0 0 16 16"><path d="M8 6.5a.5.5 0 0 1 .5.5v1.5H10a.5.5 0 0 1 0 1H8.5V11a.5.5 0 0 1-1 0V9.5H6a.5.5 0 0 1 0-1h1.5V7a.5.5 0 0 1 .5-.5"/><path d="M14 4.5V14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2h5.5zm-3 0A1.5 1.5 0 0 1 9.5 3V1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V4.5z"/></svg>'}
+	text @MV_ICON_FILE_DASH
+	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-file-earmark-minus" viewBox="0 0 16 16"><path d="M5.5 9a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 0 1H6a.5.5 0 0 1-.5-.5"/><path d="M14 4.5V14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2h5.5zm-3 0A1.5 1.5 0 0 1 9.5 3V1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V4.5z"/></svg>'}
+	text @MV_ICON_DOCUMENT
+	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-file-earmark-text" viewBox="0 0 16 16"><path d="M5.5 7a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1zM5 9.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m0 2a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5"/><path d="M9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4.5zm0 1v2A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z"/></svg>'}
+	text @MV_ICON_IMP_DOC
+	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="m14.707,0H4.5c-1.379,0-2.5,1.122-2.5,2.5v10.5h1V2.5c0-.827.673-1.5,1.5-1.5h9.5v7h7v15H3v-5h-1v6h20V7.293L14.707,0Zm.293,1.707l5.293,5.293h-5.293V1.707Zm-4.133,14.293H0v-1h10.867c-.04-.067-.089-.129-.146-.187l-3.202-3.203.707-.707,3.202,3.203c.769.769.769,2.019,0,2.787l-3.202,3.203-.707-.707,3.202-3.203c.057-.057.106-.12.146-.187Z"/></svg>'}
+	text @MV_ICON_EXP_DOC
+	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M23.57,17.55l-3.3,3.3-.71-.71,3.14-3.14H13v-1h9.7l-3.14-3.14,.71-.71,3.3,3.3c.58,.58,.58,1.52,0,2.11ZM1,23H20v1H0V2.5C0,1.12,1.12,0,2.5,0H12.71l7.29,7.29v2.71h-1v-2h-7V1H2.5c-.83,0-1.5,.67-1.5,1.5V23ZM13,7h5.29L13,1.71V7Z"/></svg>'}
+	text @MV_ICON_FILE_EDIT
+	{$'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" width="16" height="16" fill="currentColor" viewBox="0 0 520.2 520.2"><path d="M 508.7 89.9 l -22.9 -22.9 c -15.3 -15.3 -38.3 -15.3 -53.6 0 l -68.8 68.8 L 248.6 1.9 H 38.3 C 17.2 1.9 0 19.1 0 40.2 v 439.9 c 0 21 17.2 38.3 38.3 38.3 h 286.9 c 21 0 38.3 -17.2 38.3 -38.3 v -191.3 l 145.3 -145.3 C 524 128.1 524 105.2 508.7 89.9 z M 248.6 30.6 l 89.9 105.2 H 267.8 c -9.6 0 -19.1 -9.6 -19.1 -19.1 V 30.6 z M 344.3 480 c 0 9.6 -7.7 19.1 -19.1 19.1 H 38.3 c -9.6 0 -19.1 -7.7 -19.1 -19.1 V 40.2 c 0 -9.6 7.7 -19.1 19.1 -19.1 H 229.5 v 95.6 c 0 21 17.2 38.3 38.3 38.3 h 76.5 L 153 346.2 l -19.1 95.6 l 95.6 -19.1 l 114.8 -114.8 V 480 z M 170.2 357.6 l 47.8 47.8 l -59.3 11.5 L 170.2 357.6 z M 233.3 392.1 L 183.6 342.3 l 214.2 -214.2 l 49.7 49.7 L 233.3 392.1 z M 495.3 130.1 l -32.5 32.5 L 413.1 112.8 l 32.5 -32.5 c 7.7 -7.7 19.1 -7.7 26.8 0 l 22.9 22.9 C 503 110.9 503 122.4 495.3 130.1 z" /></svg>'}
 	mview.icono::nombre
 	{
 		if nombre == "save" { return @MV_ICON_SAVE }
 		if nombre == "process" { return @MV_ICON_PROCESS }
 		if nombre == "cancel" { return @MV_ICON_CANCEL }
 		if nombre == "delete" { return @MV_ICON_TRASH }
+		if nombre == "file_text" { return @MV_ICON_DOCUMENT }
+		if nombre == "import" { return @MV_ICON_IMP_DOC }
+		if nombre == "export" { return @MV_ICON_EXP_DOC }
+		if nombre == "file_edit" { return @MV_ICON_FILE_EDIT }
+		if nombre == "hourglass" { return @MV_ICON_HOURGLASS }
+		if nombre == "check" { return @MV_ICON_CHECK }
+		if nombre == "file_cancel" { return @MV_ICON_FILE_CANCEL }
+		if nombre == "dots" { return @MV_ICON_HDOTS }
+		if nombre == "add_row" { return @MV_ICON_ADD_ROW }
+		if nombre == "remove_row" { return @MV_ICON_REMOVE_ROW }
+		if nombre == "file_plus" { return @MV_ICON_FILE_PLUS }
+		if nombre == "file_dash" { return @MV_ICON_FILE_DASH }
 		return ""
 	}
 	text @MV_ICON_REFRESH

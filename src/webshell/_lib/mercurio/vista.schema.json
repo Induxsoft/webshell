@@ -976,7 +976,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "Up to four HTML attributes of the input (min, max, step, minlength, style); a memo takes two."
+          "description": "Up to four HTML attributes of the input (min, max, step, minlength, style); a memo takes two and a select one."
         },
         "maxlength": {
           "type": "string"
@@ -1032,6 +1032,10 @@
         "when": {
           "type": "string",
           "description": "Path of the document: the field is shown only if it comes with a value (packages that may not be installed)."
+        },
+        "rule": {
+          "type": "boolean",
+          "description": "With form.look, a check: a line from its label to the end of the row."
         }
       }
     },
@@ -1220,6 +1224,10 @@
         "input": {
           "type": "string",
           "description": "The captured rows are sent in this json input of the element, not in the collection (which the element protects because the system builds it)"
+        },
+        "chooser": {
+          "type": "boolean",
+          "description": "false: a compact grid without the column chooser, as the screen before (D126)."
         }
       }
     },
@@ -1335,7 +1343,19 @@
                 "save",
                 "process",
                 "cancel",
-                "delete"
+                "delete",
+                "hourglass",
+                "check",
+                "file_cancel",
+                "dots",
+                "add_row",
+                "remove_row",
+                "file_plus",
+                "file_dash",
+                "file_text",
+                "import",
+                "export",
+                "file_edit"
               ],
               "description": "The button shows this icon and its caption only on hover, as the screen before (D126)."
             },
@@ -1644,6 +1664,10 @@
             "$ref": "#/$defs/toolbarHidden"
           },
           "description": "Documents: what else the toolbar hides in each status (D126)."
+        },
+        "header": {
+          "type": "string",
+          "description": "Documents (D126): a .dk of the entity, relative to its pack, that paints the header of the screen before inside the form instead of tabs and fields. It gets the document in @mv_doc."
         }
       }
     },

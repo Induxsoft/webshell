@@ -387,6 +387,13 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 					});'}
 					#!
 				}
+				// header (D126): el encabezado propio del paquete, en vez de pestañas y campos declarados. Es un .dk de la entidad que
+				// pinta lo suyo dentro de este formulario; recibe el documento en @mv_doc
+				if mview.has(F, "header")
+				{
+					ref @mv_doc = doc
+					include @base_path + "/" + mview.opt(F, "header", "")
+				}
 				if mview.has(F, "tabs")
 				{
 					ref tabs = @@(F, "&tabs")
@@ -555,6 +562,15 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 		section(id="bottom_area")
 		{
 			#!
+			// look.foot también sin look.bar foot: la barra de V12 arriba y el botón que guarda al pie («Continuar»)
+			if not(con_pie) && mview.looks()
+			{
+				if mview.has(@mv_look, "foot")
+				{
+					con_pie = @true
+					ref lfoot = @@(@mv_look, "&foot")
+				}
+			}
 			if con_pie
 			{
 				#$
@@ -563,7 +579,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 					#!
 					if @puede_guardar
 					{
-						#$ button(type="submit" form="mv_form" class="#<mview.opt(lfoot,'save_class','btn btn-primary m-1')>" "data-mv-save"=""){$"#<mview.opt(lfoot,'save','Guardar')>"}
+						#$ button(type="submit" form="mv_form" class="#<mview.opt(lfoot,'save_class','btn btn-primary m-1')>" "data-mv-save"=""){$"#<replace(mview.opt(lfoot,'save','Guardar'),'{icon}',@MV_ICON_SAVE)>"}
 						#!
 					}
 					if @puede_eliminar && mview.has(lfoot, "delete")
@@ -572,7 +588,13 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 						#!
 					}
 					#$
-					a(class="#<mview.opt(lfoot,'exit_class','btn btn-danger m-1')>" href="#<mview.keep(mview.opt(F,'exit','./'),keep)>"){$"#<mview.opt(lfoot,'exit','Cancelar')>"}
+					#!
+					if mview.opt(lfoot, "exit", "Cancelar") != ""
+					{
+						#$ a(class="#<mview.opt(lfoot,'exit_class','btn btn-danger m-1')>" href="#<mview.keep(mview.opt(F,'exit','./'),keep)>"){$"#<mview.opt(lfoot,'exit','Cancelar')>"}
+						#!
+					}
+					#$
 				}
 				script{$'(function(){ var f=document.getElementById("mv_form"), p=document.getElementById("mv_pie"); if(f&&p) f.appendChild(p); })();'}
 				#!
