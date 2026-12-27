@@ -68,6 +68,12 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 		k = list.str(ks, i)
 		if contains(titulo, "{" + k + "}") { titulo = replace(titulo, "{" + k + "}", mview.value(doc, k)) }
 	}
+	// {_estado}: el nombre del estado del documento (status), como en el título de antes
+	if contains(titulo, "{_estado}")
+	{
+		edo_v = mview.value(doc, field.dstr(F, "status/field", ""))
+		titulo = replace(titulo, "{_estado}", field.dstr(F, "status/labels/" + edo_v, edo_v))
+	}
 	do mview.title(titulo)
 
 	// Botones: los de vista.json (save, delete o {op, caption}); por omisión, Guardar
@@ -107,6 +113,9 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 				ref o = list.obj(@mv_botones, i)
 				op = mview.opt(o, "op", "")
 				cap = mview.opt(o, "caption", op)
+				tit = mview.opt(o, "title", cap)
+				// icon (D126): solo el icono, con el texto al pasar el ratón; icon_text: icono y texto
+				if mview.opt(o, "icon", "") != "" { cap = mview.icono(mview.opt(o, "icon", "")) + ifstr(mview.flag(o, "icon_text", @false), " " + cap, "") }
 				// Botón de documento (Mercurio, venta): when = estados en que se ve, new = solo en nuevo, saved = solo
 				// guardado, save = guardar con esos valores, then = a dónde ir después ({id}), click = función
 				// del módulo propio de la entidad. op = la operación del DDM cuyo privilegio se pide.
@@ -117,17 +126,17 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 				if mview.opt(o, "action", "") != "" { puede = @puede_guardar || mview.can(mview.opt(o, "action", "")) }
 				if ve && mview.has(o, "save") && puede
 				{
-					#$ button(type="button" class="#<@MV_BTN>" "#<ifstr(mview.opt(o,'id','')!='','id','')>"="#<mview.opt(o,'id','')>" title="#<mview.opt(o,'title',cap)>" "data-mv-save"="" onclick="V12Document.save(#<to.json(@@(o,'&save'))>, '#<mview.opt(o,'then','')>')"){$"#<cap>"}
+					#$ button(type="button" class="#<@MV_BTN>" "#<ifstr(mview.opt(o,'id','')!='','id','')>"="#<mview.opt(o,'id','')>" title="#<tit>" "data-mv-save"="" onclick="V12Document.save(#<to.json(@@(o,'&save'))>, '#<mview.opt(o,'then','')>')"){$"#<cap>"}
 					#!
 				}
 				if ve && not(mview.has(o, "save")) && mview.has(o, "click")
 				{
-					#$ button(type="button" class="#<@MV_BTN>" "#<ifstr(mview.opt(o,'id','')!='','id','')>"="#<mview.opt(o,'id','')>" title="#<mview.opt(o,'title',cap)>" "data-mv-op"="#<op>" onclick="#<mview.opt(o,'click','')>(this)"){$"#<cap>"}
+					#$ button(type="button" class="#<@MV_BTN>" "#<ifstr(mview.opt(o,'id','')!='','id','')>"="#<mview.opt(o,'id','')>" title="#<tit>" "data-mv-op"="#<op>" onclick="#<mview.opt(o,'click','')>(this)"){$"#<cap>"}
 					#!
 				}
 				if ve && not(mview.has(o, "save")) && not(mview.has(o, "click")) && mview.has(o, "then")
 				{
-					#$ button(type="button" class="#<@MV_BTN>" "#<ifstr(mview.opt(o,'id','')!='','id','')>"="#<mview.opt(o,'id','')>" title="#<mview.opt(o,'title',cap)>" "data-mv-op"="#<op>" onclick="V12Document.goto('#<mview.opt(o,'then','')>')"){$"#<cap>"}
+					#$ button(type="button" class="#<@MV_BTN>" "#<ifstr(mview.opt(o,'id','')!='','id','')>"="#<mview.opt(o,'id','')>" title="#<tit>" "data-mv-op"="#<op>" onclick="V12Document.goto('#<mview.opt(o,'then','')>')"){$"#<cap>"}
 					#!
 				}
 				if ve && not(mview.has(o, "save")) && not(mview.has(o, "click")) && not(mview.has(o, "then")) && op != "" && not(@nuevo)
@@ -199,6 +208,12 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 	}
 	oculto = mview.csv(F, "hidden")
 	if oculto == "" { oculto = "copy,csv,print,send" }
+	// hidden_status: además, según el estado (una orden en captura no se imprime ni se notifica)
+	if mview.has(F, "hidden_status")
+	{
+		ref hst = @@(F, "&hidden_status")
+		if mview.has(hst, @mv_estado) { oculto = oculto + "," + mview.csv(hst, @mv_estado) }
+	}
 	barra<"hidden*">: mview.hidden(oculto)
 
 	despues = mview.opt(F, "after_save", "list")
@@ -307,7 +322,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 					scap = field.dstr(F, "status/caption", "")
 					stit = ifstr(scap != "", "Estado " + tolower(scap), "Estado")
 					// status.hide_new: en un documento nuevo no se ven los estados (compras de hoy)
-					ocultar_edo = @nuevo && parse.bool(field.dstr(F, "status/hide_new", "false"))
+					ocultar_edo = parse.bool(field.dstr(F, "status/hidden", "false")) || (@nuevo && parse.bool(field.dstr(F, "status/hide_new", "false")))
 					// Insignias con borde y texto del tema (en Bootstrap 5.0, .badge sin color de fondo pinta el texto en blanco)
 					#$
 					style{$".mv-chip { display:inline-block; border:1px solid rgba(128,128,128,.45); border-radius:.25rem; padding:.05rem .4rem; font-size:.78rem; line-height:1.4; color:inherit; background:transparent; white-space:nowrap; }"}
@@ -384,7 +399,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 							#$
 							li(class="nav-item" role="presentation")
 							{
-								button(class="nav-link #<ifstr(t==0,'active','')>" type="button" role="tab" id="tab_#<t>" "data-bs-toggle"="tab" "data-bs-target"="#mv_tab_#<t>"){$"#<mview.opt(list.obj(tabs,t),'caption','')>"}
+								button(class="nav-link #<mview.look('tab','')> #<ifstr(t==0,'active','')>" type="button" role="tab" id="tab_#<t>" "data-bs-toggle"="tab" "data-bs-target"="#mv_tab_#<t>"){$"#<mview.opt(list.obj(tabs,t),'caption','')>"}
 							}
 							#!
 						}
@@ -393,7 +408,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 							#$
 							li(class="nav-item d-lg-none" role="presentation")
 							{
-								button(class="nav-link" type="button" role="tab" id="tab_lines" "data-bs-toggle"="tab" "data-bs-target"="#mv_tab_lines"){$"#<ln_tab>"}
+								button(class="nav-link #<mview.look('tab','')>" type="button" role="tab" id="tab_lines" "data-bs-toggle"="tab" "data-bs-target"="#mv_tab_lines"){$"#<ln_tab>"}
 							}
 							#!
 						}

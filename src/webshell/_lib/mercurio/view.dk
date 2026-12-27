@@ -571,7 +571,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			ref sec = list.obj(secs, s)
 			cs = ctx + "[" + str(s) + "]"
 			do mview.__known(sec, cs, "caption,fields,collection,class,tag,row,line,box,tag_class", errs)
-			if mview.has(sec, "fields") { do mview.__fields(@@(sec, "&fields"), cs + ".fields", E, errs, "field,when,caption,col,rows,placeholder,break,control,main,zero,lookup,columns,colcaptions,hint,list,value,text,options,default,empty,empty_text,box_title,readonly_edit,type,tag,input,attrs,maxlength,required,readonly,label_class,input_class,check_class,plain,group,class,saved,href") }
+			if mview.has(sec, "fields") { do mview.__fields(@@(sec, "&fields"), cs + ".fields", E, errs, "field,when,caption,col,rows,placeholder,break,control,main,zero,lookup,columns,colcaptions,hint,list,value,text,options,default,empty,empty_text,box_title,readonly_edit,type,tag,input,attrs,maxlength,required,readonly,label_class,input_class,check_class,plain,label_first,group,class,saved,href") }
 			if mview.has(sec, "collection") { do mview.__coll(@@(sec, "&collection"), cs + ".collection", E, errs) }
 		}
 		return 1
@@ -677,8 +677,8 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		}
 		if kind == "form" || kind == "document"
 		{
-			do mview.__known(k, ctx, "title,exit,after_save,save_caption,css,actions,hidden,container,controls,look,sections,tabs,lines,totals,status,capture,buttons,scripts,script,rules,totals_currency,decs_currency", errs)
-			if mview.has(k, "look") { do mview.__known(@@(k, "&look"), ctx + ".look", "bar,save,tag,label,label_for,input,select,lookup,error,error_close,form,tabs,browser_check,card,style,bar_class,work,work_class,css,head,foot", errs) }
+			do mview.__known(k, ctx, "title,exit,after_save,save_caption,css,actions,hidden,container,controls,look,sections,tabs,lines,totals,status,capture,buttons,scripts,script,rules,totals_currency,decs_currency,hidden_status", errs)
+			if mview.has(k, "look") { do mview.__known(@@(k, "&look"), ctx + ".look", "bar,save,tag,label,label_for,input,select,lookup,error,error_close,form,tabs,tab,browser_check,card,style,bar_class,work,work_class,css,head,foot", errs) }
 			if mview.has(k, "rules") { do mview.__rules(@@(k, "&rules"), ctx + ".rules", E, k, errs) }
 			if mview.has(k, "sections") { do mview.__sections(@@(k, "&sections"), ctx + ".sections", E, errs) }
 			if mview.has(k, "tabs")
@@ -1109,12 +1109,21 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			{
 				// Con margen propio (me-…) la casilla no lleva además el espacio
 				sep = ifstr(contains(mview.opt(c, "input_class", ""), "me-"), "", " ")
+				// label_first: el texto y luego la casilla
+				ant = ""
+				if mview.flag(c, "label_first", @false)
+				{
+					ant = cap + " "
+					sep = ""
+					cap = ""
+				}
 				#$
 				div(class="#<col>")
 				{
 					input(type="hidden" name="#<n>" value="0")
 					label(class="#<mview.opt(c,'label_class','')>")
 					{
+						$"#<ant>"
 						input(type="checkbox" class="#<mview.opt(c,'input_class','')>" name="#<n>" id="#<id>" value="1" "#<ifstr(parse.bool(v),'checked','')>"="" "#<ifstr(ro!='','disabled','')>"="")
 						$"#<sep>#<cap>"
 					}
@@ -1614,6 +1623,21 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		return 1
 	}
 
+	// Icono de un botón (icon de vista.json, D126)
+	text @MV_ICON_PROCESS
+	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 4.233 4.233" version="1.1" id="prefix__svg8"><g id="prefix__layer1" fill="#000" stroke="#000" stroke-miterlimit="4" stroke-dasharray="none"><path id="prefix__path1017" d="M2.688 2.155l-1.008.582-1.007.582V.992l1.007.582z" transform="matrix(.82151 0 0 .98323 1.02 .054)" stroke-width="1.058"/><path id="prefix__rect1023" stroke-width=".546" d="M.42.502h.034v2.113H.42z"/><path id="prefix__rect1025" stroke-width=".396" d="M.345 3.711h.184v.207H.345z"/></g><style type="text/css" id="style849"></style></svg>'}
+	text @MV_ICON_CANCEL
+	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-x-octagon-fill" viewBox="0 0 16 16"><path d="M11.46.146A.5.5 0 0 0 11.107 0H4.893a.5.5 0 0 0-.353.146L.146 4.54A.5.5 0 0 0 0 4.893v6.214a.5.5 0 0 0 .146.353l4.394 4.394a.5.5 0 0 0 .353.146h6.214a.5.5 0 0 0 .353-.146l4.394-4.394a.5.5 0 0 0 .146-.353V4.893a.5.5 0 0 0-.146-.353zm-6.106 4.5L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 1 1 .708-.708"/></svg>'}
+	text @MV_ICON_TRASH
+	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash3" viewBox="0 0 16 16"><path d="M6.5 1h3a.5.5 0 0 1 .5.5v1H6v-1a.5.5 0 0 1 .5-.5M11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3A1.5 1.5 0 0 0 5 1.5v1H2.506a.58.58 0 0 0-.01 0H1.5a.5.5 0 0 0 0 1h.538l.853 10.66A2 2 0 0 0 4.885 16h6.23a2 2 0 0 0 1.994-1.84l.853-10.66h.538a.5.5 0 0 0 0-1h-.995a.59.59 0 0 0-.01 0zm1.958 1-.846 10.58a1 1 0 0 1-.997.92h-6.23a1 1 0 0 1-.997-.92L3.042 3.5zm-7.487 1a.5.5 0 0 1 .528.47l.5 8.5a.5.5 0 0 1-.998.06L5 5.03a.5.5 0 0 1 .47-.53Zm5.058 0a.5.5 0 0 1 .47.53l-.5 8.5a.5.5 0 1 1-.998-.06l.5-8.5a.5.5 0 0 1 .528-.47ZM8 4.5a.5.5 0 0 1 .5.5v8.5a.5.5 0 0 1-1 0V5a.5.5 0 0 1 .5-.5"/></svg>'}
+	mview.icono::nombre
+	{
+		if nombre == "save" { return @MV_ICON_SAVE }
+		if nombre == "process" { return @MV_ICON_PROCESS }
+		if nombre == "cancel" { return @MV_ICON_CANCEL }
+		if nombre == "delete" { return @MV_ICON_TRASH }
+		return ""
+	}
 	text @MV_ICON_REFRESH
 	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrow-clockwise" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2z"/><path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466"/></svg>'}
 	text @MV_ICON_X

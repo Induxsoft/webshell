@@ -14,6 +14,8 @@ module "V12 Mercurio, vista común de operación (vista.json → operations.<ope
 			                               cada opción es un formulario: envía JSON a POST ./ (la operación) con «values»
 			                               y los campos con name; «details» las pone plegables, una abierta a la vez
 			plain [ … ]                    opciones fuera de los plegables (otra forma de la operación, con su when)
+			hidden, look                   (D126) lo que se oculta en la barra (por omisión, print) y las clases de la pantalla
+			                               de antes: box (contenedores, de fuera a dentro), input, select, label, summary, value
 		Rutas: «a/b» en la respuesta del controlador; «/parameters/x» en los parámetros. Lo que no se puede declarar (qué
 		opciones aplican, importes calculados) lo calcula el controlador en la respuesta (p. ej. _op/contado).
 	*/
@@ -32,6 +34,8 @@ module "V12 Mercurio, vista común de operación (vista.json → operations.<ope
 		else { do mview.__err(errs, "vista.json.operations", "missing operation '" + op + "'") }
 	}
 	titulo = mview.opt(O, "title", op)
+	ref @mv_look = @null
+	if mview.has(O, "look") { ref @mv_look = @@(O, "&look") }
 	ref @mv_raiz = @@(@crud_context, "&.")
 	ref @mv_params = @("&parameters")
 	do mview.title(titulo)
@@ -137,8 +141,16 @@ module "V12 Mercurio, vista común de operación (vista.json → operations.<ope
 		}
 		if c == "note"
 		{
-			#$ p(class="#<mview.opt(fd,'class','')>"){$"#<mview.opt(fd,'text','')>"}
-			#!
+			if mview.has(fd, "tag")
+			{
+				#$ div(class="#<mview.opt(fd,'class','')>"){ "#<mview.opt(fd,'tag','h5')>"{$"#<mview.opt(fd,'text','')>"} }
+				#!
+			}
+			else
+			{
+				#$ p(class="#<mview.opt(fd,'class','')>"){$"#<mview.opt(fd,'text','')>"}
+				#!
+			}
 			return 1
 		}
 		if c == "alert"
@@ -153,14 +165,18 @@ module "V12 Mercurio, vista común de operación (vista.json → operations.<ope
 			#!
 			if cap != "" && c != "radio" && c != "check"
 			{
-				#$ label(class="form-label" "for"="#<cid>"){$"#<cap>:"}
+				// look: el texto tal cual, y en negrita los obligatorios
+				lcls = mview.look("label", "form-label") + ifstr(mview.looks() && mview.flag(fd, "required", @false), " fw-bold", "") + ifstr(mview.has(fd, "label_class"), " " + mview.opt(fd, "label_class", ""), "")
+				ldp = ifstr(mview.looks(), "", ":")
+				#$ label(class="#<lcls>" "for"="#<cid>"){$"#<cap>#<ldp>"}
 				#!
 			}
 			if c == "text" || c == "date" || c == "number" || c == "static"
 			{
 				ty = ifstr(c == "static", mview.opt(fd, "type", "text"), c)
 				dis = ifstr(c == "static" || mview.flag(fd, "disabled", @false), "disabled", "data-mv-en")
-				#$ input(class="form-control form-control-sm rounded-0 #<mview.opt(fd,'input_class','')>" type="#<ty>" name="#<nm>" value="#<v>" id="#<cid>" "#<req>"="" "#<ro>"="" "#<dis>"="" "#<num>"="" minlength="#<mview.opt(fd,'minlength','')>" maxlength="#<mview.opt(fd,'maxlength','')>" min="#<mview.opt(fd,'min','')>" step="#<mview.opt(fd,'step','')>" inputmode="#<mview.opt(fd,'inputmode','')>" autocomplete="#<mview.opt(fd,'autocomplete','')>" tabindex="#<mview.opt(fd,'tabindex','')>"){}
+				icls = mview.look("input", "form-control form-control-sm rounded-0")
+				#$ input(class="#<icls> #<mview.opt(fd,'input_class','')>" type="#<ty>" name="#<nm>" value="#<v>" id="#<cid>" "#<req>"="" "#<ro>"="" "#<dis>"="" "#<num>"="" minlength="#<mview.opt(fd,'minlength','')>" maxlength="#<mview.opt(fd,'maxlength','')>" min="#<mview.opt(fd,'min','')>" step="#<mview.opt(fd,'step','')>" inputmode="#<mview.opt(fd,'inputmode','')>" autocomplete="#<mview.opt(fd,'autocomplete','')>" tabindex="#<mview.opt(fd,'tabindex','')>"){}
 				#!
 			}
 			if c == "memo"
@@ -177,7 +193,7 @@ module "V12 Mercurio, vista común de operación (vista.json → operations.<ope
 				ref at = ifnull(@@(fd, "&attrs"), record.create())
 				ref ak = list.create_from_fields(at)
 				#$
-				select(class="form-select form-select-sm rounded-0" name="#<nm>" id="#<cid>" "#<req>"="" "#<dis>"="" "#<num>"="")
+				select(class="#<mview.look('select','form-select form-select-sm rounded-0')>" name="#<nm>" id="#<cid>" "#<req>"="" "#<dis>"="" "#<num>"="")
 				{
 					#!
 					for j = 0; j < list.count(ls)
@@ -330,8 +346,9 @@ module "V12 Mercurio, vista común de operación (vista.json → operations.<ope
 		@"buttons*": @null
 		@"urlexit": mview.opt(O, "exit", "../../")
 	}
-	new oculto { @"print": @true }
-	barra<"hidden*">: oculto
+	oculto = mview.csv(O, "hidden")
+	if oculto == "" { oculto = "print" }
+	barra<"hidden*">: mview.hidden(oculto)
 
 	// data: {"nombre": "ruta"} → JSON en data-mv-data del contenedor, para el módulo propio
 	ref dl = ifnull(@@(O, "&data"), record.create())
@@ -349,7 +366,16 @@ module "V12 Mercurio, vista común de operación (vista.json → operations.<ope
 	#$ div(class="#<mview.opt(O,'container','container')>")
 	{
 		#!
-		do uie.printV12FormBar(barra)
+		if mview.looks()
+		{
+			#$ section(id="top_area")
+			{
+				#! do uie.printV12FormBar(barra)
+				#$
+			}
+			#!
+		}
+		else { do uie.printV12FormBar(barra) }
 		ref css = ifnull(@@(O, "&css"), list.create())
 		for i = 0; i < list.count(css)
 		{
@@ -385,7 +411,9 @@ module "V12 Mercurio, vista común de operación (vista.json → operations.<ope
 			}
 		'}
 		div(id="mv_error" class="alert alert-danger overflow-auto rounded-0 mb-2" role="alert" "aria-live"="polite" "#<ifstr(err_msg=='','hidden','data-mv')>"=""){$"#<err_msg>"}
-		div(id="mv_op" "data-mv-op"="#<op>" "data-mv-then"="#<op_then>" "data-mv-data"="#<datos_json>")
+		div(class="#<mview.look('box','')>")
+		{
+		div(class="#<mview.look('col','')>" id="mv_op" "data-mv-op"="#<op>" "data-mv-then"="#<op_then>" "data-mv-data"="#<datos_json>")
 		{
 		#!
 		if mview.has(O, "summary")
@@ -393,7 +421,7 @@ module "V12 Mercurio, vista común de operación (vista.json → operations.<ope
 			ref sm = @@(O, "&summary")
 			if mview.optrue(mview.opt(sm, "when", ""))
 			{
-				#$ div(class="mv-op-datos mb-3")
+				#$ div(class="#<mview.look('summary','mv-op-datos mb-3')>")
 				{
 					#!
 					ref sf = ifnull(@@(sm, "&fields"), list.create())
@@ -402,13 +430,26 @@ module "V12 Mercurio, vista común de operación (vista.json → operations.<ope
 						ref sfx = list.obj(sf, i)
 						cap = mview.opt(sfx, "caption", "")
 						sval = mview.opvalue.de(sfx, @true)   // el resumen solo se lee (D121)
-						#$
-						div(class="mv-op-dato")
+						if mview.looks()
 						{
-							label(class="form-label fw-bold"){$"#<cap>:"}
-							label(class="d-block"){$"#<sval>"}
+							#$
+							div(class="#<mview.opt(sfx,'col','col-sm-4')>")
+							{
+								label(class="fw-bold"){$"#<cap>:"}
+								p{$"#<mview.opt(sfx,'prefix','')>#<sval>"}
+							}
+							#!
 						}
-						#!
+						else
+						{
+							#$
+							div(class="mv-op-dato")
+							{
+								label(class="form-label fw-bold"){$"#<cap>:"}
+								label(class="d-block"){$"#<sval>"}
+							}
+							#!
+						}
 					}
 					#$
 				}
@@ -470,6 +511,7 @@ module "V12 Mercurio, vista común de operación (vista.json → operations.<ope
 			if mview.optrue(mview.opt(ch, "when", "")) { do mview.opchoice(ch, @false) }
 		}
 		#$
+		}
 		}
 		#!
 		ref scs = ifnull(@@(O, "&scripts"), list.create())

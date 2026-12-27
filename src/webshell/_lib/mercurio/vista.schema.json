@@ -1021,6 +1021,10 @@
           "type": "string",
           "description": "note only: address of the link."
         },
+        "label_first": {
+          "type": "boolean",
+          "description": "plain only: the text before the check."
+        },
         "plain": {
           "type": "boolean",
           "description": "With form.look: a check inside its label, without form-check."
@@ -1325,6 +1329,19 @@
             "menu": {
               "type": "boolean",
               "description": "lines.tools only: true puts the button in the «Más ▾» menu of the lines toolbar."
+            },
+            "icon": {
+              "enum": [
+                "save",
+                "process",
+                "cancel",
+                "delete"
+              ],
+              "description": "The button shows this icon and its caption only on hover, as the screen before (D126)."
+            },
+            "icon_text": {
+              "type": "boolean",
+              "description": "With icon: icon and caption."
             }
           },
           "description": "A button. op: operation of the element whose action (privilege) the user must have. One of: save (save the document with these values, then go to then), click (function of the entity module, receives the button), then alone (go to that address), or op alone (run the operation)."
@@ -1437,6 +1454,10 @@
             "card": {
               "type": "boolean",
               "description": "bar foot: the form inside a card."
+            },
+            "tab": {
+              "type": "string",
+              "description": "Classes added to each tab (py-1)."
             },
             "tabs": {
               "type": "string",
@@ -1616,6 +1637,13 @@
           "items": {
             "$ref": "#/$defs/rule"
           }
+        },
+        "hidden_status": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/toolbarHidden"
+          },
+          "description": "Documents: what else the toolbar hides in each status (D126)."
         }
       }
     },
@@ -1692,6 +1720,10 @@
             "caption": {
               "type": "string",
               "description": "Caption shown before the status text (\"Administrativo: Abierto\")."
+            },
+            "hidden": {
+              "type": "boolean",
+              "description": "The status is not shown under the toolbar (the title says it with {_estado})."
             },
             "hide_new": {
               "type": "boolean",
@@ -2215,6 +2247,9 @@
         "text_field": {
           "type": "string"
         },
+        "label_class": {
+          "type": "string"
+        },
         "input_class": {
           "type": "string"
         },
@@ -2301,12 +2336,48 @@
           "items": {
             "$ref": "#/$defs/operationField"
           }
+        },
+        "tag": {
+          "type": "string",
+          "description": "note only: the text in this tag (h5), inside a block with class."
+        },
+        "prefix": {
+          "type": "string"
         }
       }
     },
     "operation": {
       "type": "object",
       "properties": {
+        "hidden": {
+          "$ref": "#/$defs/toolbarHidden"
+        },
+        "look": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Classes of the screen it replaced (D126): captions as they are and required labels in bold. box: outer block; col: block of the summary and the choices; summary: row of the summary (each field takes col).",
+          "properties": {
+            "box": {
+              "type": "string"
+            },
+            "col": {
+              "type": "string"
+            },
+            "summary": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string",
+              "default": "form-label"
+            },
+            "input": {
+              "type": "string"
+            },
+            "select": {
+              "type": "string"
+            }
+          }
+        },
         "title": {
           "type": "string"
         },
