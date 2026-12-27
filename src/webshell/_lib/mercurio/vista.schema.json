@@ -487,6 +487,11 @@
           "type": "string",
           "description": "Title of the header of the printed list (company, user and date). Without it, the list prints without header."
         },
+        "print_footer": {
+          "type": "boolean",
+          "default": true,
+          "description": "Footer of the company (FXCA111) on the printed page."
+        },
         "cards": {
           "enum": [
             "",

@@ -1052,7 +1052,7 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 			else { do uie.dbeditable(tabla, table_id) }
 			#$
 			#!
-			if mview.has(L, "print_title")
+			if mview.has(L, "print_title") && mview.flag(L, "print_footer", @true)
 			{
 				#$ div(class="show-on-print"){p(class="fixed-bottom text-center my-1"){"#<@@(titles,'$footer')>"}}
 				#!
