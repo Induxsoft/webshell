@@ -29,6 +29,9 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 	ref doc = ifnull(@("&output"), record.create())
 	@nuevo = @("$parameters/_entity_id") == "_new" || @("$parameters/_entity_id") == ""
 	regular = mview.opt(F, "controls", "small") == "regular"
+	// induxsoft: los controles de las fichas de catálogo de antes (prodserv, catbas): induxsoft-form-control y etiquetas
+	// small, en negritas solo las obligatorias o main (D126)
+	if mview.opt(F, "controls", "small") == "induxsoft" { regular = 2 }
 	det = mview.det(V, E)
 	op_guardar = ifstr(@nuevo, "create", "update")
 	@puede_guardar = mview.can(mview.action(E, op_guardar)) && mview.has(@@(E, "&operations"), op_guardar)
@@ -70,6 +73,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 	if mview.has(F, "status") { @mv_estado = mview.value(doc, field.dstr(F, "status/field", "")) }
 	if @mv_estado == "" && mview.has(F, "status") { @mv_estado = field.dstr(F, "status/new", "") }
 	ref @mv_E = E
+	ref @mv_F = F
 	botones::
 	{
 		for i = 0; i < list.count(@mv_botones)
@@ -79,7 +83,9 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 				b = list.str(@mv_botones, i)
 				if b == "save" && @puede_guardar
 				{
-					#$ button(type="submit" form="mv_form" class="#<@MV_BTN>" title="Guardar" "data-mv-save"=""){$"#<ifstr(@mv_kind=='document',@MV_ICON_SAVE+' ','')>Guardar"}
+					// save_caption (D126): el contenido del botón como en la pantalla de antes; {icon} = el icono de guardar
+					cap_g = replace(mview.opt(@mv_F, "save_caption", ifstr(@mv_kind=='document', "{icon} Guardar", "Guardar")), "{icon}", @MV_ICON_SAVE)
+					#$ button(type="submit" form="mv_form" class="#<@MV_BTN>" title="Guardar" "data-mv-save"=""){$"#<cap_g>"}
 					#!
 				}
 				if b == "delete" && @puede_eliminar
@@ -470,6 +476,16 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 				ssrc = list.str(fscr, i)
 				#$ script(src="#<mview.src(ssrc)>"){$""}
 				#!
+			}
+			// Hojas de estilo propias de la pantalla de antes (css de vista.json, D126)
+			if mview.has(F, "css")
+			{
+				ref fcss = @@(F, "&css")
+				for i = 0; i < list.count(fcss)
+				{
+					#$ link(rel="stylesheet" href="#<mview.src(list.str(fcss,i))>")
+					#!
+				}
 			}
 			// Módulo propio de la entidad (<paquete>/_static/js/<entidad>.js): lo que no se puede declarar
 			if mview.has(F, "script")

@@ -1026,10 +1026,20 @@
         "controls": {
           "enum": [
             "small",
-            "regular"
+            "regular",
+            "induxsoft"
           ],
           "default": "small",
-          "description": "small: form-control-sm with bold labels (most V12 forms); regular: form-control (cxc catalogs)."
+          "description": "small: form-control-sm with bold labels (most V12 forms); regular: form-control (cxc catalogs); induxsoft: induxsoft-form-control with small labels, bold only if required or main (prodserv and catbas forms before Mercurio, D126)."
+        },
+        "save_caption": {
+          "type": "string",
+          "description": "Content of the save button, as in the screen before Mercurio (D126); {icon} = the save icon. Default: 'Guardar' ('{icon} Guardar' in documents)."
+        },
+        "css": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "Stylesheets of the screen before Mercurio (D126), linked after the view."
         },
         "title": {
           "oneOf": [

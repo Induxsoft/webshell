@@ -674,7 +674,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		}
 		if kind == "form" || kind == "document"
 		{
-			do mview.__known(k, ctx, "title,exit,after_save,actions,hidden,container,controls,sections,tabs,lines,totals,status,capture,buttons,scripts,script,rules,totals_currency,decs_currency", errs)
+			do mview.__known(k, ctx, "title,exit,after_save,save_caption,css,actions,hidden,container,controls,sections,tabs,lines,totals,status,capture,buttons,scripts,script,rules,totals_currency,decs_currency", errs)
 			if mview.has(k, "rules") { do mview.__rules(@@(k, "&rules"), ctx + ".rules", E, k, errs) }
 			if mview.has(k, "sections") { do mview.__sections(@@(k, "&sections"), ctx + ".sections", E, errs) }
 			if mview.has(k, "tabs")
@@ -837,8 +837,20 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		id = "mv_" + replace(n, ".", "_")
 		req = ifstr(mview.required(E, f, n), "required", "")
 		ro = ifstr(field.dnum(f, "protected", 0) == 1 || field.dnum(f, "computed", 0) == 1 || field.dnum(f, "virtual", 0) == 1, "readonly", "")
+		// regular 2 = controls "induxsoft" (form.dk)
+		indx = (regular == 2)
+		if indx { regular = @false }
 		cls_lbl = ifstr(regular, "", "form-label") + ifstr(not(regular) && (req != "" || mview.flag(c, "main", @false)), " fw-bold", "")
 		cls_in = "form-control" + ifstr(regular, "", " form-control-sm rounded-0")
+		cls_sel = "form-select" + ifstr(regular, "", " form-select-sm rounded-0")
+		ik_st = ifstr(regular, "", @MV_IK_SM)
+		if indx
+		{
+			cls_lbl = "small" + ifstr(req != "" || mview.flag(c, "main", @false), " fw-bold", "")
+			cls_in = "induxsoft-form-control"
+			cls_sel = "induxsoft-form-select"
+			ik_st = "#search_container{padding-left: 0 !important;}"
+		}
 		cap = mview.opt(c, "caption", mview.ftitle(f, n))
 		col = mview.opt(c, "col", "col-12")
 		max = ""
@@ -878,7 +890,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			div(class="#<col>")
 			{
 				label(class="#<cls_lbl>" "for"="#<id>"){$"#<cap>:"}
-				select(class="form-select#<ifstr(regular,'',' form-select-sm rounded-0')>" name="#<nm>" id="#<id>" "data-mv-options"="#<to.json(opl)>" "#<req>"="" "#<ifstr(ro!='','disabled','')>"="")
+				select(class="#<cls_sel>" name="#<nm>" id="#<id>" "data-mv-options"="#<to.json(opl)>" "#<req>"="" "#<ifstr(ro!='','disabled','')>"="")
 				{
 					#!
 					if mview.flag(c, "empty", @false)
@@ -925,6 +937,13 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 				rn = list.str(partes, 0)
 				for j = 1; j < list.count(partes) - 1 { rn = rn + "." + list.str(partes, j) }
 			}
+			// induxsoft: obligatoria si lo es la referencia (require del DDM), no su código; como antes, el input-key lleva required
+			ik_req = ""
+			if indx
+			{
+				ik_req = ifstr(mview.required(E, ifnull(mview.field(E, rn), record.create()), rn), "required", "")
+				cls_lbl = "small" + ifstr(ik_req != "" || mview.flag(c, "main", @false), " fw-bold", "")
+			}
 			clave = field.dstr(c, "lookup/key", "codigo")
 			texto = field.dstr(c, "lookup/text", "nombre")
 			// input: lo que se teclea en la caja (data-search); por omisión la clave (usuarios externos: el nombre, no el uuid)
@@ -938,7 +957,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			div(class="#<col>")
 			{
 				label(class="#<cls_lbl>"){$"#<cap>:"}
-				"input-key"(name="#<rn>.#<clave>" id="#<ikid>" "data-key"="#<clave>" "data-search"="#<tecleo>" "data-text"="#<texto>" "data-source"="#<fuente>" "data-value"="#<to.json(actual)>" autoselect="exact" columns="#<mview.opt(c,'columns',clave+','+texto)>" colcaptions="#<mview.opt(c,'colcaptions','Código,Nombre')>" "box-title-text"="#<mview.opt(c,'box_title',cap)>" "#<ifstr(mview.flag(c,'readonly_edit',@false) && not(nuevo),'disabled','')>"="true" "box-nodata-text"="Sin resultados" "empty-search"="true" "control-styles"="#<ifstr(regular,'',@MV_IK_SM)>"){$""}
+				"input-key"(name="#<rn>.#<clave>" id="#<ikid>" "#<ik_req>"="true" "data-key"="#<clave>" "data-search"="#<tecleo>" "data-text"="#<texto>" "data-source"="#<fuente>" "data-value"="#<to.json(actual)>" autoselect="exact" columns="#<mview.opt(c,'columns',clave+','+texto)>" colcaptions="#<mview.opt(c,'colcaptions','Código,Nombre')>" "box-title-text"="#<mview.opt(c,'box_title',cap)>" "#<ifstr(mview.flag(c,'readonly_edit',@false) && not(nuevo),'disabled','')>"="true" "box-nodata-text"="Sin resultados" "empty-search"="true" "control-styles"="#<ik_st>"){$""}
 			}
 			#!
 			return 1
