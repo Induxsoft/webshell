@@ -31,7 +31,7 @@
         box.className = 'col-md-10 col-sm-9 align-self-end mt-2 mt-sm-0';
         Object.entries({
             id: ikId, 'data-key': 'id', 'data-search': 'id', 'data-text': text, 'data-value': '{}', 'data-source': '@search',
-            columns: 'id,' + text, colcaptions: captions, 'hidden-input': 'false', required: 'true'
+            columns: 'id,' + text, colcaptions: captions, required: 'true', 'hidden-input': String(ikId === 'ik_usrgpo')
         }).forEach(([k, v]) => ik.setAttribute(k, v));
         box.append(ik);
         block(select).after(box);

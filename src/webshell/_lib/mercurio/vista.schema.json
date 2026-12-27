@@ -492,6 +492,19 @@
           "default": true,
           "description": "Footer of the company (FXCA111) on the printed page."
         },
+        "print_company": {
+          "type": "boolean",
+          "default": true,
+          "description": "Name and subtitles of the company in the header of the printed list."
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the list when it is not the one of the screen; {parent} is the parent record, which then is not shown as a subtitle."
+        },
+        "search_button": {
+          "type": "boolean",
+          "description": "Search box with a Buscar button instead of the box that filters while typing."
+        },
         "cards": {
           "enum": [
             "",
@@ -1171,6 +1184,13 @@
           "default": true,
           "description": "false: the fields are not inside a Bootstrap row."
         },
+        "box": {
+          "type": "string",
+          "description": "Classes of a fieldset around the section, with its caption inside (tag legend, tag_class)."
+        },
+        "tag_class": {
+          "type": "string"
+        },
         "line": {
           "type": "boolean",
           "description": "A rule (hr) before the section."
@@ -1334,7 +1354,20 @@
             },
             "work": {
               "type": "string",
-              "description": "Style added to the work area."
+              "description": "Style of the work area."
+            },
+            "browser_check": {
+              "type": "boolean",
+              "default": true,
+              "description": "false: the screen before did not let the browser check (novalidate): the message goes in the error box."
+            },
+            "style": {
+              "type": "string",
+              "description": "Style of the container."
+            },
+            "card": {
+              "type": "boolean",
+              "description": "bar foot: the form inside a card."
             },
             "tabs": {
               "type": "string",
@@ -1359,7 +1392,7 @@
             "head": {
               "type": "object",
               "additionalProperties": false,
-              "description": "bar foot: tag, class and block (box_class) of the title, edit_only (only on a saved record), x (an exit icon) with x_class.",
+              "description": "bar foot: tag, class and block (box_class) of the title, edit_only (only on a saved record), x (an exit icon) with x_class and x_size (pixels).",
               "properties": {
                 "tag": {
                   "type": "string"
@@ -1375,6 +1408,9 @@
                 },
                 "x": {
                   "type": "boolean"
+                },
+                "x_size": {
+                  "type": "string"
                 },
                 "x_class": {
                   "type": "string"

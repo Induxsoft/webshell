@@ -172,7 +172,7 @@
             });
 
             global.addEventListener('beforeunload', function (ev) {
-                if (!D.dirty || D.busy) return;
+                if (!D.dirty || D.busy || !D.asks()) return;
                 ev.preventDefault(); ev.returnValue = '';
             });
             // Esc fuera de una tabla: salir, preguntando si hay cambios (dentro de la tabla no sale: receta 2.1)
@@ -193,7 +193,7 @@
             document.querySelectorAll('#top_area a[href]').forEach(function (a) {
                 if (!/salir|exit/i.test((a.title || '') + ' ' + (a.id || '') + ' ' + a.textContent)) return;
                 a.addEventListener('click', function (ev) {
-                    if (!D.dirty) return;
+                    if (!D.dirty || !D.asks()) return;
                     ev.preventDefault();
                     D.exit(a.href, a.target);
                 });
@@ -306,6 +306,9 @@
             return out;
         },
 
+        // Preguntar al salir con cambios y avisar que se guardó: solo en un documento. Ningún catálogo de antes lo hacía (D126)
+        asks: function () { return !!(D.form && D.form.classList.contains('mv-document')); },
+
         clearError: function () {
             var c = $('mv_error');
             if (c) { c.hidden = true; c.textContent = ''; }
@@ -317,7 +320,17 @@
             var raw = String((e && e.message) || 'No se pudo completar la operación.').replace(/^\{\d+\}\s*/, '').replace(/^\(\d+\)\s*/, '');
             var text = (e && MESSAGES[e.code]) || (/duplicate entry/i.test(raw) ? 'Ya existe otro registro con esos datos.' : raw);
             var box = $('mv_error');
-            if (box) { box.textContent = text; box.hidden = false; box.scrollIntoView({ block: 'nearest' }); }
+            if (box) {
+                box.textContent = text; box.hidden = false;
+                // look.error_close: el aviso de antes traía su tache para quitarlo
+                if (D.form && D.form.hasAttribute('data-mv-close')) {
+                    var x = document.createElement('button');
+                    x.type = 'button'; x.className = 'btn-close'; x.setAttribute('aria-label', 'Close');
+                    x.addEventListener('click', D.clearError);
+                    box.appendChild(x);
+                }
+                box.scrollIntoView({ block: 'nearest' });
+            }
             D.focusFor(raw);
             if (e && e.code === 212) D.explainDuplicate(raw, box);
         },
@@ -413,6 +426,12 @@
         // Lo que el navegador puede revisar antes de enviar: requeridos y códigos pendientes
         check: function () {
             var f = D.form;
+            // Con look (vista.json), lo obligatorio, el mínimo, el paso y el tipo los revisa y los dice el navegador en el
+            // campo, como en el formulario de antes (que se enviaba sin novalidate)
+            if (f.hasAttribute('data-mv-native')) {
+                var malo = Array.from(f.elements).find(function (c) { return c.willValidate && !c.checkValidity(); });
+                if (malo) { D.showTabOf(malo); f.reportValidity(); return false; }
+            }
             var miss = Array.from(f.querySelectorAll('[required]')).find(function (c) { return c.matches('input,select,textarea') && isEmpty(c.value) && !c.readOnly && !(c.disabled && c.hasAttribute('data-uf')); });
             if (miss) {
                 // un select de referencia se llama <referencia>.sys_pk; el require del DDM nombra la referencia
@@ -445,7 +464,7 @@
         },
 
         go: function (url, notice) {
-            if (notice) sessionStorage.setItem(NOTICE_KEY, notice);
+            if (notice && (D.asks() || notice !== NOTICES.save)) sessionStorage.setItem(NOTICE_KEY, notice);
             D.dirty = false; D.busy = true;
             global.location.href = keep(url);
         },
@@ -463,7 +482,7 @@
         },
         goto: async function (then) {
             if (D.busy) return;
-            if (D.dirty && !(await ask('Hay cambios sin guardar. ¿Salir sin guardarlos?', { okText: 'Salir', cancelText: 'Seguir aquí' }))) return;
+            if (D.dirty && D.asks() && !(await ask('Hay cambios sin guardar. ¿Salir sin guardarlos?', { okText: 'Salir', cancelText: 'Seguir aquí' }))) return;
             D.go(D.url(then));
         },
 
@@ -529,7 +548,7 @@
 
         exit: async function (url, target) {
             url = url || keep(D.base);
-            if (D.dirty && !(await ask('Hay cambios sin guardar. ¿Salir sin guardarlos?', { okText: 'Salir', cancelText: 'Seguir aquí' }))) return;
+            if (D.dirty && D.asks() && !(await ask('Hay cambios sin guardar. ¿Salir sin guardarlos?', { okText: 'Salir', cancelText: 'Seguir aquí' }))) return;
             D.dirty = false;
             if (target === '_top' && global.top) global.top.location.href = url;
             else global.location.href = url;

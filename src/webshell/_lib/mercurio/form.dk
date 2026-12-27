@@ -29,6 +29,9 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 	ref doc = ifnull(@("&output"), record.create())
 	@nuevo = @("$parameters/_entity_id") == "_new" || @("$parameters/_entity_id") == ""
 	regular = mview.opt(F, "controls", "small") == "regular"
+	// look: el aspecto de la pantalla de antes (clases de sus controles y su barra); sin él, lo de siempre
+	ref @mv_look = @null
+	if mview.has(F, "look") { ref @mv_look = @@(F, "&look") }
 	det = mview.det(V, E)
 	op_guardar = ifstr(@nuevo, "create", "update")
 	@puede_guardar = mview.can(mview.action(E, op_guardar)) && mview.has(@@(E, "&operations"), op_guardar)
@@ -77,7 +80,12 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 			if list.type(@mv_botones, i) == 1
 			{
 				b = list.str(@mv_botones, i)
-				if b == "save" && @puede_guardar
+				if b == "save" && @puede_guardar && isanyword(mview.look("bar", "v12"), "v12,loose") && mview.look("save", "") == "icon"
+				{
+					#$ button(type="submit" form="mv_form" class="#<@MV_BTN>" title="Guardar" "data-mv-save"=""){$"#<@MV_ICON_SAVE>"}
+					#!
+				}
+				if b == "save" && @puede_guardar && isanyword(mview.look("bar", "v12"), "v12,loose") && mview.look("save", "") != "icon"
 				{
 					#$ button(type="submit" form="mv_form" class="#<@MV_BTN>" title="Guardar" "data-mv-save"=""){$"#<ifstr(@mv_kind=='document',@MV_ICON_SAVE+' ','')>Guardar"}
 					#!
@@ -189,11 +197,48 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 
 	despues = mview.opt(F, "after_save", "list")
 
-	#$ div(class="#<mview.opt(F,'container','container-lg')>" id="view")
+	#$ div(class="#<mview.opt(F,'container','container-lg')>" id="view" "#<ifstr(mview.look('style','')!='','style','')>"="#<mview.look('style','')>")
 	{
-		section(id="top_area")
+		#!
+		// look.bar icons: la barra de los formularios anteriores a uie.printV12FormBar: título y Refrescar, Guardar y Salir con
+		// icono, siempre a la vista (también en pantalla angosta)
+		ref lcss = list.create()
+		if mview.looks() { ref lcss = ifnull(@@(@mv_look, "&css"), list.create()) }
+		for i = 0; i < list.count(lcss)
 		{
-			#! do uie.printV12FormBar(barra)
+			#$ link(href="#<list.str(lcss,i)>" rel="stylesheet"){$""}
+			#!
+		}
+		if mview.look("bar", "") == "icons"
+		{
+			mcls = "btn btn-sm border-secondary induxsoft-corners btn-main-action"
+			#$
+			div(id="main_bar" class="#<mview.look('bar_class','row container-section my-2 px-0 py-2 border-bottom')>")
+			{
+				div(class="col-4 d-flex align-items-center p-0"){ h5(class="tex-no-break m-0"){$"#<titulo>"} }
+				div(class="col-8 d-flex align-items-center justify-content-end p-0 gap-2" id="main_bar_controls")
+				{
+					#!
+					that pinta_botones
+					#$
+					a(href="./" onclick="this.search=location.search" class="#<mcls>" title="Refrescar"){$"#<@MV_ICON_REFRESH>"}
+					#!
+					if @puede_guardar
+					{
+						#$ button(type="submit" form="mv_form" class="#<mcls>" title="Guardar" "data-mv-save"=""){$"#<@MV_ICON_SAVE>"}
+						#!
+					}
+					#$
+					a(href="#<mview.keep(mview.opt(F,'exit','./'),keep)>" class="#<mcls>" title="Salir" id="btn_go_back"){$"#<@MV_ICON_X>"}
+				}
+			}
+			#!
+		}
+		#$
+		section("#<ifstr(mview.look('bar','')=='loose','data-mv-top','id')>"="top_area")
+		{
+			#!
+			if isanyword(mview.look("bar", "v12"), "v12,loose") { do uie.printV12FormBar(barra) }
 			if subtitulo != ""
 			{
 				#$ div(class="ps-2 pe-2"){ h5(class="mv-subtitulo"){"#<subtitulo>"} }
@@ -202,11 +247,43 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 			do mview.show_errors(errs)
 			#$
 		}
-		section(id="work_area" style="overflow-y:auto; overflow-x:hidden;")
+		#!
+		// look.bar foot: sin barra; el título arriba (look.head) y los botones al pie del formulario (look.foot)
+		con_pie = (mview.look("bar", "") == "foot")
+		ref lhead = record.create()
+		ref lfoot = record.create()
+		if con_pie
 		{
+			ref lhead = ifnull(@@(@mv_look, "&head"), record.create())
+			ref lfoot = ifnull(@@(@mv_look, "&foot"), record.create())
+		}
+		w_pad = mview.look("work_class", "")
+		#$
+		section(id="work_area" class="#<w_pad>" style="#<ifstr(mview.looks(),mview.look('work',''),'overflow-y:auto; overflow-x:hidden;')>")
+		{
+			#!
+			if con_pie
+			{
+				h_tag = mview.opt(lhead, "tag", "h5")
+				if mview.flag(lhead, "x", @false)
+				{
+					#$
+					div(class="d-flex justify-content-end")
+					{
+						a(href="#<mview.keep(mview.opt(F,'exit','./'),keep)>" class="#<mview.opt(lhead,'x_class','')>" title="Salir"){$"#<replace(@MV_ICON_X,'=\"16\"','=\"'+mview.opt(lhead,'x_size','16')+'\"')>"}
+					}
+					#!
+				}
+				if not(@nuevo) || not(mview.flag(lhead, "edit_only", @false))
+				{
+					#$ div(class="#<mview.opt(lhead,'box_class','')>"){ "#<h_tag>"(class="#<mview.opt(lhead,'class','')>"){$"#<titulo>"} }
+					#!
+				}
+			}
+			#$
 			#! do mview.error_box()
 			#$
-			form(id="mv_form" class="px-1 mv-#<@mv_kind>" action="./" method="POST" autocomplete="off" novalidate=""
+			form(id="mv_form" class="#<mview.look('form','px-1')> mv-#<@mv_kind>" "#<ifstr(mview.looks()&&mview.look('browser_check','true')=='true','data-mv-native','')>"="" "#<ifstr(mview.look('error_close','')=='true','data-mv-close','')>"="" action="./" method="POST" autocomplete="off" novalidate=""
 				"data-el-element"="#<@elem_name>" "data-el-id"="#<mview.value(doc,'sys_pk')>" "data-mv-after"="#<despues>"
 				"data-mv-requires"="#<mview.requires_json(E)>" "data-mv-decimales"="#<str(field.dnum(mview.decs(doc),'calc',2))>" "data-mv-datos"="#<datos_json>" "data-mv-currency"="#<mview.opt(F,'totals_currency','')>" "data-mv-decs"="#<decs_json>" "data-mv-decs-currency"="#<dcur_campo>"
 				"data-mv-keep"="#<keep>" "data-mv-parent-field"="#<padre_campo>" "data-mv-parent-value"="#<padre_valor>")
@@ -290,7 +367,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 				{
 					ref tabs = @@(F, "&tabs")
 					#$
-					ul(class="nav nav-tabs mt-1" role="tablist")
+					ul(class="nav nav-tabs #<mview.look('tabs','mt-1')>" role="tablist")
 					{
 						#!
 						for t = 0; t < list.count(tabs)
@@ -322,7 +399,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 						}
 						#$
 					}
-					div(class="tab-content pt-2")
+					div(class="tab-content #<ifstr(mview.look('tabs','')=='','pt-2','')>")
 					{
 						#!
 						for t = 0; t < list.count(tabs)
@@ -453,6 +530,38 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 		}
 		section(id="bottom_area")
 		{
+			#!
+			if con_pie
+			{
+				#$
+				div(class="#<mview.opt(lfoot,'class','d-flex justify-content-end')>" id="mv_pie")
+				{
+					#!
+					if @puede_guardar
+					{
+						#$ button(type="submit" form="mv_form" class="#<mview.opt(lfoot,'save_class','btn btn-primary m-1')>" "data-mv-save"=""){$"#<mview.opt(lfoot,'save','Guardar')>"}
+						#!
+					}
+					if @puede_eliminar && mview.has(lfoot, "delete")
+					{
+						#$ button(type="button" class="#<mview.opt(lfoot,'delete_class','btn btn-danger m-1')>" onclick="V12Document.remove()"){$"#<mview.opt(lfoot,'delete','Eliminar')>"}
+						#!
+					}
+					#$
+					a(class="#<mview.opt(lfoot,'exit_class','btn btn-danger m-1')>" href="#<mview.keep(mview.opt(F,'exit','./'),keep)>"){$"#<mview.opt(lfoot,'exit','Cancelar')>"}
+				}
+				script{$'(function(){ var f=document.getElementById("mv_form"), p=document.getElementById("mv_pie"); if(f&&p) f.appendChild(p); })();'}
+				#!
+				// card: el formulario dentro de una tarjeta, como los de recurent
+				if mview.look("card", "") == "true"
+				{
+					#$ script{$'(function(){ var w=document.getElementById("work_area"), c=document.createElement("div"), b=document.createElement("div"); c.className="card"; b.className="card-body"; while(w.firstChild) b.appendChild(w.firstChild); c.appendChild(b); w.appendChild(c); })();'}
+					#!
+				}
+				#$
+				#!
+			}
+			#$
 			script(src="#<mview.up()>?_view=client.js"){$""}
 			#!
 			if @mv_kind == "document"

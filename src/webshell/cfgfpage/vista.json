@@ -6,41 +6,149 @@
   "list": {
     "source": "data",
     "container": "container-lg",
+    "layout": {
+      "group": "d-flex gap-2"
+    },
     "main": "XW42,XW43",
-    "hidden": ["print"],
-    "buttons": [{ "caption": "Agregar", "href": "./_new/", "op": "create" }],
+    "hidden": [
+      "print"
+    ],
+    "buttons": [
+      {
+        "caption": "Agregar",
+        "href": "./_new/",
+        "op": "create"
+      }
+    ],
     "filters_bar": true,
     "filters": [
-      { "name": "type", "title": "Filtrar por tipo", "caption": "(Todos)", "all_value": "*", "options": [{ "value": "userid", "caption": "Usuarios" }, { "value": "groupid", "caption": "Grupos" }] }
+      {
+        "name": "type",
+        "title": "Filtrar por tipo",
+        "caption": "(Todos)",
+        "all_value": "*",
+        "options": [
+          {
+            "value": "userid",
+            "caption": "Usuarios"
+          },
+          {
+            "value": "groupid",
+            "caption": "Grupos"
+          }
+        ]
+      }
     ],
     "search_param": "search",
-    "table": { "table_footer": "Mostrando los primeros # registros" },
+    "table": {
+      "table_footer": "Mostrando los primeros # registros"
+    },
     "columns": [
-      { "field": "type", "caption": "Tipo" },
-      { "field": "id", "caption": "ID" },
-      { "field": "name", "caption": "Nombre", "extra": true }
+      {
+        "field": "type",
+        "caption": "Tipo"
+      },
+      {
+        "field": "id",
+        "caption": "ID"
+      },
+      {
+        "field": "name",
+        "caption": "Nombre",
+        "extra": true
+      }
     ],
-    "scripts": ["/$/webshell/js/cfgfpage.js"]
+    "scripts": [
+      "/$/webshell/js/cfgfpage.js"
+    ]
   },
   "form": {
-    "title": { "new": "Agregar página de inicio", "edit": "Editar página de inicio" },
+    "title": {
+      "new": "Agregar página de inicio",
+      "edit": "Editar página de inicio"
+    },
     "container": "container-lg",
     "exit": "../",
-    "hidden": ["print"],
-    "buttons": ["save"],
+    "hidden": [
+      "print"
+    ],
+    "buttons": [
+      "save"
+    ],
     "script": "/$/webshell/js/cfgfpage.js",
     "sections": [
       {
         "fields": [
-          { "field": "type", "caption": "Tipo", "col": "col-md-2 col-sm-3", "main": true, "control": "select", "options": [{ "value": "userid", "caption": "Usuario" }, { "value": "groupid", "caption": "Grupo" }] },
-          { "field": "id", "control": "hidden" },
-          { "break": true },
-          { "field": "shortcut_type", "caption": "Destino", "col": "col-md-2 col-sm-3", "main": true, "control": "select", "options": [{ "value": "choose", "caption": "Acceso directo" }, { "value": "write", "caption": "URL" }] },
-          { "field": "shortcut", "control": "hidden" },
-          { "field": "href", "caption": "", "col": "col-md-10 col-sm-9 align-self-end mt-2 mt-sm-0", "rows": 1, "placeholder": "Url asociado:" },
-          { "field": "relevance", "caption": "Relevancia", "col": "col-md-2 col-sm-3 col-6", "zero": true }
-        ]
+          {
+            "field": "type",
+            "caption": "Tipo:",
+            "col": "col-md-2 col-sm-3",
+            "control": "select",
+            "options": [
+              {
+                "value": "userid",
+                "caption": "Usuario"
+              },
+              {
+                "value": "groupid",
+                "caption": "Grupo"
+              }
+            ],
+            "label_class": "fw-bolder"
+          },
+          {
+            "field": "id",
+            "control": "hidden"
+          },
+          {
+            "break": true
+          },
+          {
+            "field": "shortcut_type",
+            "caption": "Destino:",
+            "col": "col-md-2 col-sm-3",
+            "control": "select",
+            "options": [
+              {
+                "value": "choose",
+                "caption": "Acceso directo"
+              },
+              {
+                "value": "write",
+                "caption": "URL"
+              }
+            ],
+            "label_class": "fw-bolder",
+            "required": true
+          },
+          {
+            "field": "shortcut",
+            "control": "hidden"
+          },
+          {
+            "field": "href",
+            "caption": "",
+            "col": "col-md-10 col-sm-9 align-self-end mt-2 mt-sm-0",
+            "placeholder": "Url asociado:",
+            "control": "text"
+          },
+          {
+            "field": "relevance",
+            "caption": "Relevancia:",
+            "col": "col-md-2 col-sm-3 col-6",
+            "zero": true,
+            "type": "number"
+          }
+        ],
+        "class": "gx-1 px-2"
       }
-    ]
+    ],
+    "look": {
+      "label": "form-label",
+      "input": "form-control rounded-0",
+      "select": "form-select rounded-0",
+      "form": "",
+      "work": "overflow-y:auto; overflow-x:hidden;"
+    }
   }
 }

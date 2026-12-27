@@ -568,7 +568,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		{
 			ref sec = list.obj(secs, s)
 			cs = ctx + "[" + str(s) + "]"
-			do mview.__known(sec, cs, "caption,fields,collection,class,tag,row,line", errs)
+			do mview.__known(sec, cs, "caption,fields,collection,class,tag,row,line,box,tag_class", errs)
 			if mview.has(sec, "fields") { do mview.__fields(@@(sec, "&fields"), cs + ".fields", E, errs, "field,when,caption,col,rows,placeholder,break,control,main,zero,lookup,columns,colcaptions,hint,list,value,text,options,default,empty,empty_text,box_title,readonly_edit,type,tag,input,attrs,maxlength,required,readonly,label_class,input_class,check_class,plain,group,class") }
 			if mview.has(sec, "collection") { do mview.__coll(@@(sec, "&collection"), cs + ".collection", E, errs) }
 		}
@@ -647,7 +647,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		ctx = "vista.json." + kind
 		if kind == "list"
 		{
-			do mview.__known(k, ctx, "columns,buttons,search,search_placeholder,filters,group_by,group_panel,column_chooser,main,exclude,exit,hidden,footer,print_title,container,cards,design_key,source,period,filters_menu,form_id,lookup_filter,filters_bar,clear_filters,search_param,csv,limit_warning,table,table_id,scripts,script,actions,more_actions,element_actions,rules,filters_apply,search_below,bar,table_kind,table_class,row_actions,row_click,limit_footer,layout,csv_caption,filter_labels,print_footer", errs)
+			do mview.__known(k, ctx, "columns,buttons,search,search_placeholder,filters,group_by,group_panel,column_chooser,main,exclude,exit,hidden,footer,print_title,container,cards,design_key,source,period,filters_menu,form_id,lookup_filter,filters_bar,clear_filters,search_param,csv,limit_warning,table,table_id,scripts,script,actions,more_actions,element_actions,rules,filters_apply,search_below,bar,table_kind,table_class,row_actions,row_click,limit_footer,layout,csv_caption,filter_labels,print_footer,print_company,title,search_button", errs)
 			if not(mview.has(k, "columns")) { do mview.__err(errs, ctx, "missing 'columns'") }
 			else { do mview.__fields(@@(k, "&columns"), ctx + ".columns", E, errs, "field,caption,width,minwidth,align,format,thousandssep,decs,summary,pill,rules,const,fixed,hidden,extra,summary_label,decs_param,groupable,when,template,chooser,textalign,datetime,prefix,no_print") }
 			if mview.has(k, "buttons")
@@ -676,7 +676,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		if kind == "form" || kind == "document"
 		{
 			do mview.__known(k, ctx, "title,exit,after_save,actions,hidden,container,controls,look,sections,tabs,lines,totals,status,capture,buttons,scripts,script,rules,totals_currency,decs_currency", errs)
-			if mview.has(k, "look") { do mview.__known(@@(k, "&look"), ctx + ".look", "bar,save,tag,label,label_for,input,select,lookup,error,error_close,form,tabs,bar_class,work,work_class,css,head,foot", errs) }
+			if mview.has(k, "look") { do mview.__known(@@(k, "&look"), ctx + ".look", "bar,save,tag,label,label_for,input,select,lookup,error,error_close,form,tabs,browser_check,card,style,bar_class,work,work_class,css,head,foot", errs) }
 			if mview.has(k, "rules") { do mview.__rules(@@(k, "&rules"), ctx + ".rules", E, k, errs) }
 			if mview.has(k, "sections") { do mview.__sections(@@(k, "&sections"), ctx + ".sections", E, errs) }
 			if mview.has(k, "tabs")
@@ -1470,27 +1470,48 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			// campos no van en una fila de Bootstrap
 			s_tag = mview.opt(sec, "tag", "h6")
 			s_row = ifstr(mview.has(sec, "row") && not(mview.flag(sec, "row", @true)), "", "row ")
-			if mview.flag(sec, "line", @false)
+			// box: los campos y su título van dentro de un fieldset con esas clases (el título, legend)
+			if mview.opt(sec, "box", "") != ""
+			{
+				#$
+				fieldset(class="#<mview.opt(sec,'box','')>")
+				{
+					"#<s_tag>"(class="#<mview.opt(sec,'tag_class','')>"){$"#<cap>"}
+					div(class="#<s_row>#<mview.opt(sec,'class','')>")
+					{
+						#!
+						if mview.has(sec, "fields") { do mview.controls(@@(sec, "&fields"), doc, nuevo, E, regular) }
+						#$
+						$""
+					}
+				}
+				#!
+			}
+			en_caja = mview.opt(sec, "box", "") != ""
+			if not(en_caja) && mview.flag(sec, "line", @false)
 			{
 				#$ hr{}
 				#!
 			}
-			if not(mview.looks()) || cap != ""
+			if not(en_caja) && (not(mview.looks()) || cap != "")
 			{
 				#$ "#<s_tag>"(class="mv-seccion #<ifstr(cap=='','d-none','')>"){$"#<cap>"}
 				#!
 			}
-			#$
-			div(class="#<s_row>#<mview.opt(sec,'class',ifstr(mview.looks(),'','gx-2'))>")
+			if not(en_caja)
 			{
-				#!
-				if mview.has(sec, "fields") { do mview.controls(@@(sec, "&fields"), doc, nuevo, E, regular) }
 				#$
-				// sin campos (una sección que solo trae su colección) el div saldría como <div/>: el navegador no lo cierra
-				// y las pestañas siguientes quedan dentro de esta (producto: Precio y control dentro de Ensamble)
-				$""
+				div(class="#<s_row>#<mview.opt(sec,'class',ifstr(mview.looks(),'','gx-2'))>")
+				{
+					#!
+					if mview.has(sec, "fields") { do mview.controls(@@(sec, "&fields"), doc, nuevo, E, regular) }
+					#$
+					// sin campos (una sección que solo trae su colección) el div saldría como <div/>: el navegador no lo cierra
+					// y las pestañas siguientes quedan dentro de esta (producto: Precio y control dentro de Ensamble)
+					$""
+				}
+				#!
 			}
-			#!
 			if mview.has(sec, "collection")
 			{
 				ref co = @@(sec, "&collection")
