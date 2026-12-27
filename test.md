@@ -21,3 +21,13 @@
 |---|---|---|
 | R3 | Lista de `edit-table` con una casilla en una columna con plantilla (estado de cuenta de bancos, columna Conciliado): un clic en la casilla de un renglón no seleccionado | Se marca y se manda su petición con ese primer clic (`mov.marcar` → `POST /efectivo/_services/mov_cuenta/`); otro clic la desmarca. Antes, el primer clic solo seleccionaba el renglón (`CellFocus` volvía a dibujar la celda y la casilla se perdía antes de su `change`) |
 | R4 | Clic en el texto de una celda normal y en una celda con plantilla fuera de sus controles | Selecciona la celda como siempre |
+
+# Casos de prueba: `select` sobre una columna decimal (webshell 1.6.9, global_issues#419)
+
+| Caso | Qué hacer | Resultado esperado |
+|---|---|---|
+| S1 | Ficha de cliente de cxc con `precio` 1, 2, 6 y 106 (`decimal(19,8)`: llega como `1.00000000`): abrirla | El `select` Precio muestra «Precio 1», «Precio 2», «El del centro de consumo» y «Precio 6», con su `<option selected>`. Antes, siempre la primera opción (6) |
+| S2 | Guardar cada una sin tocar nada | El PATCH manda el mismo `precio` y la base no cambia. Antes escribía 6 |
+| S3 | Cambiar la lista a propósito (2 → 3), guardar y reabrir | La base queda en 3 y la ficha reabre con «Precio 3» |
+| S4 | Cliente con `precio` NULL | Sigue mostrando la primera opción (6), como antes y como `main` |
+| S5 | Formularios con `select` sobre enteros, textos y referencias (centro de consumo: precio y almacén; categoría: tipo; configuración de impuestos: tipos y objeto de impuesto) y una ficha nueva | La opción elegida es la misma que antes del cambio |

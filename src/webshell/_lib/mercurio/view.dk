@@ -866,6 +866,13 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			ref opl = ifnull(@@(c, "&options"), list.create())
 			if mview.has(c, "list") { ref opl = ifnull(@@(doc, "&_listas/" + mview.opt(c, "list", "")), list.create()) }
 			sel = mview.value(doc, nm)
+			// un decimal de la base trae su escala (precio 1.00000000) y no coincidiría con value="1": se elegía la primera opción
+			// y Guardar la escribía (global_issues#419)
+			// (field.typeof falla si el campo no está: ficha nueva, NULL o una referencia, nm = x.sys_pk)
+			if mview.has(doc, nm)
+			{
+				if field.typeof(doc, nm) == 2 { sel = format(@@(doc, "#" + nm), "0.##########") }
+			}
 			if sel == "" { sel = mview.opt(c, "default", "") }
 			#$
 			div(class="#<col>")
