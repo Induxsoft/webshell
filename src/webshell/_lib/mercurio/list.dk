@@ -867,6 +867,7 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 		#$
 		div
 		{
+			style{$'@media print { tr th { background-color:#DCDCDC !important; } tr td { background-color:#FFF !important; color:#000 !important; } }'}
 			div(style="overflow-y:auto;max-height: 75vh;" class="#<cls_caja>" id="list_table_container")
 			{
 				#!
