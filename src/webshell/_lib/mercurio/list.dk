@@ -331,6 +331,8 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 	ref @mv_Y = ifnull(@@(L, "&layout"), record.create())
 	work_cls = mview.opt(@mv_Y, "work_area", "")
 	con_work = mview.has(@mv_Y, "work_area")
+	// table_area: clases de #work_area con la búsqueda y los filtros arriba, como siempre
+	if not(con_work) { work_cls = mview.opt(@mv_Y, "table_area", "") }
 
 	// Filtros con la forma de las listas de documentos de hoy (ventas/venta/list.dk): periodo con filter-date-range y
 	// el campo de fecha que elige, filtros con nombre propio y opciones de una lista de la respuesta, filtro por un
@@ -595,7 +597,11 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 			#$
 			div(class="#<mview.opt(@mv_Y,'filters','d-flex align-items-center gap-2 flex-wrap w-100 py-1')>")
 			{
-				div(id="mv_filtros" class="#<ifstr(mview.flag(L,'filters_menu',@false),'v12-filtros-mas ','')>#<mview.opt(@mv_Y,'group','d-flex gap-2 flex-wrap align-items-center')>")
+				#!
+				// sin filtros, la caja vacía no ocupa lugar junto a la búsqueda
+				sin_f = list.count(ifnull(@@(L, "&filters"), list.create())) == 0 && not(mview.has(L, "lookup_filter")) && not(un_control) && mview.opt(L, "clear_filters", "") == "" && not(@mv_apply)
+				#$
+				div(id="mv_filtros" class="#<ifstr(sin_f,'d-none ','')>#<ifstr(mview.flag(L,'filters_menu',@false),'v12-filtros-mas ','')>#<mview.opt(@mv_Y,'group','d-flex gap-2 flex-wrap align-items-center')>" "#<ifstr(mview.opt(@mv_Y,'group_style','')!='','style','')>"="#<mview.opt(@mv_Y,'group_style','')>")
 				{
 					#!
 					if ve_pe && un_control && not(mview.flag(pe0, "last", @false)) { do mview.__date_range(pe0) }
@@ -845,10 +851,12 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 		ref ra = ifnull(@@(L, "&row_actions"), record.create())
 		clic = mview.opt(L, "row_click", "")
 		n = list.count(items)
+		cls_caja = ""
+		if n > 0 { cls_caja = "mb-2" }
 		#$
 		div
 		{
-			div(style="overflow-y:auto;max-height: 75vh;" class="mb-2" id="list_table_container")
+			div(style="overflow-y:auto;max-height: 75vh;" class="#<cls_caja>" id="list_table_container")
 			{
 				#!
 				if n > 0
@@ -971,7 +979,7 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 		if not(v12) && mview.opt(L, "search", "") != "false"
 		{
 		#$
-		form(class="#<mview.opt(@mv_Y,'form','mb-1')>" action="./" method="GET" id="form-filter" "data-el-filter"="")
+		form(class="#<mview.opt(@mv_Y,'form','mb-1')>" action="./" method="GET" id="#<@mv_form>" "data-el-filter"="")
 		{
 			#!
 			if @mv_keep != ""
@@ -1011,7 +1019,7 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 				#$
 				div(class="flex-grow-1")
 				{
-					"filter-text"(class="w-100" id="search" "text-field"="#<campo>" value="#<field.dstr(@('&parameters'),campo,'')>" placeholder="#<mview.opt(L,'search_placeholder','Buscar ...')>" "form"="#form-filter" "auto-submit"="true"){""}
+					"filter-text"(class="w-100" id="search" "text-field"="#<campo>" value="#<field.dstr(@('&parameters'),campo,'')>" placeholder="#<mview.opt(L,'search_placeholder','Buscar ...')>" "form"="##<@mv_form>" "auto-submit"="true"){""}
 				}
 			}
 		}
@@ -1020,21 +1028,34 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 		return 1
 	}
 
+	// La barra, los avisos y, sin layout.work_area, los filtros
+	mview.__arriba::&L, sencilla, &barra, titulo, subtitulo, &errs, con_filtros, v12, campo
+	{
+		if sencilla { do mview.__barra_sencilla(@@(L, "&bar"), titulo) }
+		else { do uie.printV12FormBar(barra) }
+		if subtitulo != ""
+		{
+			#$ div(class="ps-2 pe-2"){ h5(class="mv-subtitulo"){"#<subtitulo>"} }
+			#!
+		}
+		do mview.show_errors(errs)
+		do mview.error_box()
+		if con_filtros { do mview.__filtros(L, v12, campo) }
+		return 1
+	}
+
 	#$ div(class="#<mview.opt(L,'container','container')>" id="view")
 	{
 		section("#<ifstr(con_work,'data-mv','id')>"="top_area")
 		{
 			#!
-			if barra_sencilla { do mview.__barra_sencilla(@@(L, "&bar"), titulo) }
-			else { do uie.printV12FormBar(barra) }
-			if subtitulo != ""
+			con_filtros = not(con_work)
+			if mview.has(@mv_Y, "top")
 			{
-				#$ div(class="ps-2 pe-2"){ h5(class="mv-subtitulo"){"#<subtitulo>"} }
+				#$ div(class="#<mview.opt(@mv_Y,'top','')>"){ #! do mview.__arriba(L, barra_sencilla, barra, titulo, subtitulo, errs, con_filtros, filtros_v12, campo) } #$
 				#!
 			}
-			do mview.show_errors(errs)
-			do mview.error_box()
-			if not(con_work) { do mview.__filtros(L, filtros_v12, campo) }
+			else { do mview.__arriba(L, barra_sencilla, barra, titulo, subtitulo, errs, con_filtros, filtros_v12, campo) }
 			#$
 		}
 		section(id="work_area" class="#<work_cls>")
@@ -1102,7 +1123,7 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 				script{$'
 					document.addEventListener("DOMContentLoaded", () => {
 						#<to.json(fl)>.forEach((n, i) => {
-							const s = document.querySelector("#<@mv_form>" ? "##<@mv_form> select[name=\"" + n + "\"]" : "select"), l = document.getElementById("lbl_filter_" + (i + 1));
+							const s = document.getElementsByName(n)[0], l = document.getElementById("lbl_filter_" + (i + 1));
 							if (s && l && s.selectedIndex >= 0) l.textContent = s.options[s.selectedIndex].textContent;
 						});
 					});
