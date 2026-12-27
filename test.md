@@ -31,3 +31,13 @@
 | S3 | Cambiar la lista a propósito (2 → 3), guardar y reabrir | La base queda en 3 y la ficha reabre con «Precio 3» |
 | S4 | Cliente con `precio` NULL | Sigue mostrando la primera opción (6), como antes y como `main` |
 | S5 | Formularios con `select` sobre enteros, textos y referencias (centro de consumo: precio y almacén; categoría: tipo; configuración de impuestos: tipos y objeto de impuesto) y una ficha nueva | La opción elegida es la misma que antes del cambio |
+
+# Casos de prueba: paridad de las fichas de catálogo (webshell 1.6.10, D126)
+
+| Caso | Qué hacer | Resultado esperado |
+|---|---|---|
+| P1 | Ficha con `"controls": "induxsoft"` (producto de prodserv), nueva y guardada, a 1366 y 390 px | Cajas `induxsoft-form-control` / `induxsoft-form-select` (36 px, letra 16 px), etiquetas `small` de 12.25 px; en negritas solo las obligatorias o `main`. Igual que la ficha de antes |
+| P2 | En esa ficha, una referencia obligatoria por `require` del DDM (Línea, Moneda) y una opcional (Marca) | La obligatoria lleva etiqueta en negritas y `required` en el `input-key` (borde de color a la izquierda); la opcional no |
+| P3 | `"save_caption": "{icon}"` | El botón Guardar es solo el icono de guardar, con `title="Guardar"`; sin la clave: «Guardar» en catálogos e icono + «Guardar» en documentos, como antes |
+| P4 | `"css": [...]` | Cada hoja sale como `<link rel="stylesheet">` en la página de la ficha |
+| P5 | Fichas sin esas claves (venta, cliente, catálogos de catbas) | Sin cambios: mismas clases, etiquetas y botones que con la 1.6.9 |
