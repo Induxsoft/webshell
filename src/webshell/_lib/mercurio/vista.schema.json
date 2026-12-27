@@ -1034,6 +1034,7 @@
             "Lookup",
             "Select",
             "CheckBox",
+            "Check",
             "NoEditable",
             "Memo"
           ],
@@ -1141,6 +1142,17 @@
           "type": "boolean",
           "default": true,
           "description": "true: low rows, small font, column chooser and saved design (documents); false: plain EdiTable (cxc catalogs)."
+        },
+        "box_class": {
+          "type": "string"
+        },
+        "box_style": {
+          "type": "string",
+          "description": "The grid inside a box with this style (and box_class), as the screen before: fixed height, border."
+        },
+        "styles": {
+          "type": "string",
+          "description": "control-styles of the grid, as the screen before; without it, those of compact."
         },
         "hint": {
           "type": "string"
@@ -1367,9 +1379,10 @@
             },
             "lookup": {
               "enum": [
-                "sm"
+                "sm",
+                "flush"
               ],
-              "description": "sm: small input-key."
+              "description": "sm: small input-key; flush: without the inner side padding."
             },
             "error": {
               "type": "string",

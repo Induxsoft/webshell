@@ -578,7 +578,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 
 	mview.__coll::&c, ctx, &E, &errs
 	{
-		do mview.__known(c, ctx, "name,input,caption,columns,buttons,compact,hint,height,design_key,design_from,tools,tab", errs)
+		do mview.__known(c, ctx, "name,input,caption,columns,buttons,compact,styles,box_class,box_style,hint,height,design_key,design_from,tools,tab", errs)
 		n = mview.opt(c, "name", "")
 		if n == "" { return mview.__err(errs, ctx, "missing 'name' (a collection of the element)") }
 		ref st = mview.collection(E, n)
@@ -1050,7 +1050,9 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			if lk
 			{
 				ik_req = req
+				if not(mview.has(c, "required")) { ik_req = ifstr(mview.required(E, ifnull(mview.field(E, rn), record.create()), rn), "required", "") }
 				ik_st = ifstr(mview.look("lookup", "") == "sm", @MV_IK_SM, "")
+				if mview.look("lookup", "") == "flush" { ik_st = "#search_container{padding-left: 0 !important;}#description_container{padding-right: 0 !important;}" }
 			}
 			#$
 			div(class="#<col>")
@@ -1422,7 +1424,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		// compact (por omisión): renglones bajos, letra chica, columnas elegibles y diseño guardado, como los documentos
 		// de logística; false: la EdiTable sin más, como los catálogos de cxc
 		compacta = mview.flag(def, "compact", @true)
-		estilos = ifstr(compacta, @MV_ET_SM, "")
+		estilos = mview.opt(def, "styles", ifstr(compacta, @MV_ET_SM, ""))
 		dk = ifstr(compacta, mview.opt(def, "design_key", design_prefix + "/" + nombre), "")
 		// design_from: el diseño de la captura de hoy se traduce antes de restaurarlo (V12Document, designFrom); la
 		// design-key la pone el script después
@@ -1431,7 +1433,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		dkat = ifstr(dfrom != "", "data-mv-design-key", "design-key")
 		#$
 		"edit-table"(id="et_#<nombre>" name="#<nombre>" data="#<to.json(filas)>" "html-encode"="true" "auto-confirm"="true"
-			"#<ifstr(compacta,'style','')>"="width:100%;"
+			"#<ifstr(compacta||mview.has(def,'box_style'),'style','')>"="width:100%;"
 			"#<ifstr(compacta,'row-height','')>"="1.2rem"
 			"#<ifstr(compacta,'column-chooser','')>"="true"
 			"#<ifstr(dk!='',dkat,'')>"="#<dk>"
@@ -1588,7 +1590,18 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 					h6(class="mv-coleccion mt-3 mb-1 #<ifstr(ccap=='','d-none','')>"){$"#<ccap>"}
 					#!
 				}
-				do mview.grid(co, doc, E, design_prefix)
+				// box: la tabla dentro de una caja con esas clases y ese estilo (alto fijo, borde), como la pantalla de antes
+				if mview.has(co, "box_style")
+				{
+					#$
+					div(class="#<mview.opt(co,'box_class','')>" style="#<mview.opt(co,'box_style','')>")
+					{
+						#! do mview.grid(co, doc, E, design_prefix)
+						#$
+					}
+					#!
+				}
+				else { do mview.grid(co, doc, E, design_prefix) }
 			}
 		}
 		return 1
