@@ -98,6 +98,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 	mview.src::src
 	{
 		if findstr(src, "?") >= 0 { return src }
+		if findstr(src, "https://") == 0 { return src }
 		if findstr(src, "/$/") != 0 { return src + @MV_VER }
 		resto = substring(src, 3, length(src) - 3)
 		fin = findstr(resto, "/")
@@ -548,7 +549,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			{
 				do mview.__known(c, cx, permitidas, errs)
 				if mview.has(c, "group") { do mview.__fields(@@(c, "&group"), cx + ".group", st, errs, permitidas) }
-				if not(mview.has(c, "group")) && not(mview.flag(c, "break", @false)) && not(mview.flag(c, "extra", @false))
+				if not(mview.has(c, "group")) && mview.opt(c, "control", "") != "note" && not(mview.flag(c, "break", @false)) && not(mview.flag(c, "extra", @false))
 				{
 					fn = mview.opt(c, "field", "")
 					if fn == "" { do mview.__err(errs, cx, "missing 'field'") }
@@ -569,7 +570,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			ref sec = list.obj(secs, s)
 			cs = ctx + "[" + str(s) + "]"
 			do mview.__known(sec, cs, "caption,fields,collection,class,tag,row,line,box,tag_class", errs)
-			if mview.has(sec, "fields") { do mview.__fields(@@(sec, "&fields"), cs + ".fields", E, errs, "field,when,caption,col,rows,placeholder,break,control,main,zero,lookup,columns,colcaptions,hint,list,value,text,options,default,empty,empty_text,box_title,readonly_edit,type,tag,input,attrs,maxlength,required,readonly,label_class,input_class,check_class,plain,group,class") }
+			if mview.has(sec, "fields") { do mview.__fields(@@(sec, "&fields"), cs + ".fields", E, errs, "field,when,caption,col,rows,placeholder,break,control,main,zero,lookup,columns,colcaptions,hint,list,value,text,options,default,empty,empty_text,box_title,readonly_edit,type,tag,input,attrs,maxlength,required,readonly,label_class,input_class,check_class,plain,group,class,saved,href") }
 			if mview.has(sec, "collection") { do mview.__coll(@@(sec, "&collection"), cs + ".collection", E, errs) }
 		}
 		return 1
@@ -866,6 +867,32 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 				}
 			}
 			#!
+			return 1
+		}
+		// note: un texto con {campo} del registro (el ID del registro, un enlace con href); saved: solo en uno guardado
+		if mview.opt(c, "control", "") == "note"
+		{
+			if mview.flag(c, "saved", @false) && nuevo { return 0 }
+			ntx = mview.opt(c, "caption", "")
+			nhr = mview.opt(c, "href", "")
+			ref nks = list.create_from_fields(doc)
+			for i = 0; i < list.count(nks)
+			{
+				nk = "{" + list.str(nks, i) + "}"
+				if contains(ntx, nk) { ntx = replace(ntx, nk, mview.value(doc, list.str(nks, i))) }
+				if contains(nhr, nk) { nhr = replace(nhr, nk, mview.value(doc, list.str(nks, i))) }
+			}
+			net = mview.opt(c, "tag", "h6")
+			if nhr != ""
+			{
+				#$ div(class="#<mview.opt(c,'col','')>"){ a(href="#<nhr>" class="#<mview.opt(c,'label_class','')>"){$"#<ntx>"} }
+				#!
+			}
+			else
+			{
+				#$ div(class="#<mview.opt(c,'col','')>"){ "#<net>"(class="#<mview.opt(c,'label_class','')>"){$"#<ntx>"} }
+				#!
+			}
 			return 1
 		}
 		if mview.flag(c, "break", @false)

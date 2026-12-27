@@ -77,6 +77,11 @@
     href.setAttribute('spellcheck', 'false');
     href.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); D.save(); } });
 
+    const check = D.check;
+    D.check = function () {
+        if (isShortcut() && !shortcut.value) { alert('Es necesario indicar el acceso'); return false; }
+        return check.apply(D, arguments);
+    };
     D.extend({
         ready() {
             refresh();

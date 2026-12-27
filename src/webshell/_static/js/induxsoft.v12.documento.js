@@ -439,7 +439,7 @@
                 var req = D.requires.find(function (r) { return r.fields.indexOf(miss.name) >= 0 || r.fields.indexOf(base) >= 0; });
                 var uf = D.ufLabel(miss);
                 var etq = miss.labels && miss.labels[0] ? miss.labels[0].textContent.trim() : base;
-                D.showError({ code: 210, message: uf ? 'Falta capturar \'' + uf + '\'' : (req ? req.message : 'Falta \'' + etq + '\'') });
+                D.showError({ code: 210, message: miss.getAttribute('data-mv-msg') || (uf ? 'Falta capturar \'' + uf + '\'' : (req ? req.message : 'Falta \'' + etq + '\'')) });
                 D.showTabOf(miss); if (miss.classList) miss.classList.add('is-invalid'); if (typeof miss.focus === 'function') miss.focus();
                 return false;
             }

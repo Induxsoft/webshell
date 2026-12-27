@@ -239,7 +239,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 		{
 			#!
 			if isanyword(mview.look("bar", "v12"), "v12,loose") { do uie.printV12FormBar(barra) }
-			if subtitulo != ""
+			if subtitulo != "" && not(mview.looks())
 			{
 				#$ div(class="ps-2 pe-2"){ h5(class="mv-subtitulo"){"#<subtitulo>"} }
 				#!
@@ -258,8 +258,11 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 			ref lfoot = ifnull(@@(@mv_look, "&foot"), record.create())
 		}
 		w_pad = mview.look("work_class", "")
+		w_est = "overflow-y:auto; overflow-x:hidden;"
+		if mview.looks() { w_est = mview.look("work", "") }
+		ico_x = replace(@MV_ICON_X, '="16"', '="' + mview.opt(lhead, "x_size", "16") + '"')
 		#$
-		section(id="work_area" class="#<w_pad>" style="#<ifstr(mview.looks(),mview.look('work',''),'overflow-y:auto; overflow-x:hidden;')>")
+		section(id="work_area" class="#<w_pad>" style="#<w_est>")
 		{
 			#!
 			if con_pie
@@ -270,7 +273,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 					#$
 					div(class="d-flex justify-content-end")
 					{
-						a(href="#<mview.keep(mview.opt(F,'exit','./'),keep)>" class="#<mview.opt(lhead,'x_class','')>" title="Salir"){$"#<replace(@MV_ICON_X,'=\"16\"','=\"'+mview.opt(lhead,'x_size','16')+'\"')>"}
+						a(href="#<mview.keep(mview.opt(F,'exit','./'),keep)>" class="#<mview.opt(lhead,'x_class','')>" title="Salir"){$"#<ico_x>"}
 					}
 					#!
 				}

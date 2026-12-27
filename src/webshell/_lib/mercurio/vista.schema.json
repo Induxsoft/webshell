@@ -683,6 +683,18 @@
               "type": "string",
               "default": "d-flex gap-2 flex-wrap align-items-center"
             },
+            "top": {
+              "type": "string",
+              "description": "Classes of a box around the bar and the filters inside the top area."
+            },
+            "table_area": {
+              "type": "string",
+              "description": "Classes of the work area, keeping the search and the filters in the top area."
+            },
+            "group_style": {
+              "type": "string",
+              "description": "Inline style of the group of filters (width:20%)."
+            },
             "work_area": {
               "type": "string",
               "description": "Classes of the work area; with it, the search and the filters go inside the work area, below the bar."
@@ -831,9 +843,10 @@
             "text",
             "check",
             "select",
-            "hidden"
+            "hidden",
+            "note"
           ],
-          "description": "Control other than the one implied by the DDM type."
+          "description": "Control other than the one implied by the DDM type. note: a text (caption) with {field} of the record, or a link with href; saved: only on a saved record."
         },
         "main": {
           "type": "boolean",
@@ -960,7 +973,8 @@
         "tag": {
           "enum": [
             "label",
-            "small"
+            "small",
+            "h6"
           ],
           "description": "With form.look: tag of this field's label instead of look.tag."
         },
@@ -980,6 +994,14 @@
           "type": "string",
           "default": "form-check",
           "description": "With form.look: classes of the block of a check."
+        },
+        "saved": {
+          "type": "boolean",
+          "description": "note only."
+        },
+        "href": {
+          "type": "string",
+          "description": "note only: address of the link."
         },
         "plain": {
           "type": "boolean",
