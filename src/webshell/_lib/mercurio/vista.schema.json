@@ -138,8 +138,18 @@
         "decs": {
           "description": "Decimals of a number column of the list (D121: the list is read only). Without it, a decimal field takes the presentation decimals of money (V12-0A-001); \"qty\" takes those of volumes (V12-0A-002); \"config\" or \"money\" the money ones in a column that is not a decimal field of the element; \"none\" leaves it unformatted.",
           "oneOf": [
-            {"type": "integer", "minimum": 0},
-            {"enum": ["money", "qty", "config", "none"]}
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "enum": [
+                "money",
+                "qty",
+                "config",
+                "none"
+              ]
+            }
           ]
         },
         "summary": {
@@ -839,6 +849,10 @@
         "prefix": {
           "type": "string",
           "description": "Text before the number, e.g. $"
+        },
+        "suffix": {
+          "type": "string",
+          "description": "Text after the value in the cell (EdiTable sufix), e.g. '%' (D126)."
         }
       }
     },
@@ -1038,7 +1052,9 @@
         },
         "css": {
           "type": "array",
-          "items": {"type": "string"},
+          "items": {
+            "type": "string"
+          },
           "description": "Stylesheets of the screen before Mercurio (D126), linked after the view."
         },
         "title": {
