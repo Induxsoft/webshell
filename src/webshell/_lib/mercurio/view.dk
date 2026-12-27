@@ -547,7 +547,8 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			else
 			{
 				do mview.__known(c, cx, permitidas, errs)
-				if not(mview.flag(c, "break", @false)) && not(mview.flag(c, "extra", @false))
+				if mview.has(c, "group") { do mview.__fields(@@(c, "&group"), cx + ".group", st, errs, permitidas) }
+				if not(mview.has(c, "group")) && not(mview.flag(c, "break", @false)) && not(mview.flag(c, "extra", @false))
 				{
 					fn = mview.opt(c, "field", "")
 					if fn == "" { do mview.__err(errs, cx, "missing 'field'") }
@@ -567,8 +568,8 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		{
 			ref sec = list.obj(secs, s)
 			cs = ctx + "[" + str(s) + "]"
-			do mview.__known(sec, cs, "caption,fields,collection,class", errs)
-			if mview.has(sec, "fields") { do mview.__fields(@@(sec, "&fields"), cs + ".fields", E, errs, "field,when,caption,col,rows,placeholder,break,control,main,zero,lookup,columns,colcaptions,hint,list,value,text,options,default,empty,empty_text,box_title,readonly_edit") }
+			do mview.__known(sec, cs, "caption,fields,collection,class,tag,row,line", errs)
+			if mview.has(sec, "fields") { do mview.__fields(@@(sec, "&fields"), cs + ".fields", E, errs, "field,when,caption,col,rows,placeholder,break,control,main,zero,lookup,columns,colcaptions,hint,list,value,text,options,default,empty,empty_text,box_title,readonly_edit,type,tag,input,attrs,maxlength,required,readonly,label_class,input_class,check_class,plain,group,class") }
 			if mview.has(sec, "collection") { do mview.__coll(@@(sec, "&collection"), cs + ".collection", E, errs) }
 		}
 		return 1
@@ -646,7 +647,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		ctx = "vista.json." + kind
 		if kind == "list"
 		{
-			do mview.__known(k, ctx, "columns,buttons,search,search_placeholder,filters,group_by,group_panel,column_chooser,main,exclude,exit,hidden,footer,print_title,container,cards,design_key,source,period,filters_menu,form_id,lookup_filter,filters_bar,clear_filters,search_param,csv,limit_warning,table,table_id,scripts,script,actions,more_actions,element_actions,rules,filters_apply,search_below", errs)
+			do mview.__known(k, ctx, "columns,buttons,search,search_placeholder,filters,group_by,group_panel,column_chooser,main,exclude,exit,hidden,footer,print_title,container,cards,design_key,source,period,filters_menu,form_id,lookup_filter,filters_bar,clear_filters,search_param,csv,limit_warning,table,table_id,scripts,script,actions,more_actions,element_actions,rules,filters_apply,search_below,bar,table_kind,table_class,row_actions,row_click,limit_footer,layout,csv_caption,filter_labels", errs)
 			if not(mview.has(k, "columns")) { do mview.__err(errs, ctx, "missing 'columns'") }
 			else { do mview.__fields(@@(k, "&columns"), ctx + ".columns", E, errs, "field,caption,width,minwidth,align,format,thousandssep,decs,summary,pill,rules,const,fixed,hidden,extra,summary_label,decs_param,groupable,when,template,chooser,textalign,datetime,prefix,no_print") }
 			if mview.has(k, "buttons")
@@ -656,8 +657,8 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 				{
 					ref btn = list.obj(bl, i)
 					cb = ctx + ".buttons[" + str(i) + "]"
-					do mview.__known(btn, cb, "caption,title,href,op,click,id", errs)
-					if mview.opt(btn, "caption", "") == "" || (mview.opt(btn, "href", "") == "" && mview.opt(btn, "click", "") == "") { do mview.__err(errs, cb, "needs 'caption' and 'href' or 'click'") }
+					do mview.__known(btn, cb, "caption,title,href,op,click,id,action,exit_url,pack", errs)
+					if mview.opt(btn, "caption", "") == "" || (mview.opt(btn, "href", "") == "" && mview.opt(btn, "click", "") == "" && mview.opt(btn, "action", "") == "") { do mview.__err(errs, cb, "needs 'caption' and 'href', 'action' or 'click'") }
 					bo = mview.opt(btn, "op", "")
 					if bo != "" && not(mview.has(@@(E, "&operations"), bo)) { do mview.__err(errs, cb, "operation '" + bo + "' is not declared by element '" + @elem_name + "'") }
 				}
@@ -674,7 +675,8 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		}
 		if kind == "form" || kind == "document"
 		{
-			do mview.__known(k, ctx, "title,exit,after_save,actions,hidden,container,controls,sections,tabs,lines,totals,status,capture,buttons,scripts,script,rules,totals_currency,decs_currency", errs)
+			do mview.__known(k, ctx, "title,exit,after_save,actions,hidden,container,controls,look,sections,tabs,lines,totals,status,capture,buttons,scripts,script,rules,totals_currency,decs_currency", errs)
+			if mview.has(k, "look") { do mview.__known(@@(k, "&look"), ctx + ".look", "bar,save,tag,label,label_for,input,select,lookup,error,error_close,form,tabs,bar_class,work,work_class,css,head,foot", errs) }
 			if mview.has(k, "rules") { do mview.__rules(@@(k, "&rules"), ctx + ".rules", E, k, errs) }
 			if mview.has(k, "sections") { do mview.__sections(@@(k, "&sections"), ctx + ".sections", E, errs) }
 			if mview.has(k, "tabs")
@@ -803,7 +805,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 	{
 		e = @("$error/message")
 		#$
-		div(id="mv_error" class="alert alert-danger rounded-0 py-1 px-2 my-1" role="alert" "aria-live"="polite" "#<ifstr(e=='','hidden','data-mv')>"=""){$"#<e>"}
+		div(id="mv_error" class="#<mview.look('error','alert alert-danger rounded-0 py-1 px-2 my-1')>" role="alert" "aria-live"="polite" "#<ifstr(e=='','hidden','data-mv')>"=""){$"#<e>"}
 		#!
 		return 1
 	}
@@ -821,8 +823,51 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 	}
 
 	// Un campo de una sección: el control sale del tipo del DDM; la etiqueta y el ancho, de vista.json
+	// look de vista.json (form.look): las clases y la etiqueta con que la pantalla de antes pintaba sus controles. Con look, el
+	// caption va tal cual (sin «:» ni negritas automáticas) y el navegador revisa lo obligatorio, como un formulario de antes.
+	mview.look::k, pred
+	{
+		if not(isset("@mv_look")) { return pred }
+		if isnull(@mv_look) { return pred }
+		if not(field.exist(@mv_look, k)) { return pred }
+		return mview.opt(@mv_look, k, pred)
+	}
+	mview.looks::
+	{
+		if not(isset("@mv_look")) { return @false }
+		return not(isnull(@mv_look))
+	}
+
+	// attrs de un campo: {"maxlength": "5", "step": "0.01"}; nombre o valor del atributo i ("" si no hay)
+	mview.attr::&c, i, valor
+	{
+		if not(mview.has(c, "attrs")) { return "" }
+		ref a = @@(c, "&attrs")
+		ref ks = list.create_from_fields(a)
+		if i >= list.count(ks) { return "" }
+		if valor { return mview.opt(a, list.str(ks, i), "") }
+		return list.str(ks, i)
+	}
+
 	mview.control::&c, &doc, nuevo, &E, regular
 	{
+		// group: varios campos en la misma columna (col) y, dentro, en un bloque con class
+		if mview.has(c, "group")
+		{
+			#$
+			div(class="#<mview.opt(c,'col','col-12')>")
+			{
+				div(class="#<mview.opt(c,'class','')>")
+				{
+					#!
+					do mview.controls(@@(c, "&group"), doc, nuevo, E, regular)
+					#$
+					$""
+				}
+			}
+			#!
+			return 1
+		}
 		if mview.flag(c, "break", @false)
 		{
 			#$ div(class="w-100"){$""}
@@ -843,6 +888,24 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		col = mview.opt(c, "col", "col-12")
 		max = ""
 		if tipo == "string" && field.dnum(f, "size", 0) > 0 { max = str(field.dnum(f, "size", 0)) }
+		// required de vista.json: true o false, lo que pedía la pantalla de antes en el navegador (el DDM lo revisa igual)
+		if mview.has(c, "required") { req = ifstr(mview.flag(c, "required", @false), "required", "") }
+		if mview.has(c, "maxlength") { max = mview.opt(c, "maxlength", "") }
+		if mview.flag(c, "readonly", @false) { ro = "readonly" }
+		if mview.flag(c, "readonly_edit", @false) && not(nuevo) && mview.looks() { ro = "readonly" }
+		lk = mview.looks()
+		etq = "label"
+		dp = ":"
+		cls_sel = "form-select" + ifstr(regular, "", " form-select-sm rounded-0")
+		if lk
+		{
+			etq = mview.opt(c, "tag", mview.look("tag", "label"))
+			dp = ""
+			cls_lbl = trim(mview.look("label", "") + ifstr(mview.flag(c, "main", @false), " fw-bold", "") + " " + mview.opt(c, "label_class", ""))
+			cls_in = trim(mview.opt(c, "input", mview.look("input", "induxsoft-form-control")) + " " + mview.opt(c, "input_class", ""))
+			cls_sel = trim(mview.look("select", "induxsoft-form-select") + " " + mview.opt(c, "input_class", ""))
+		}
+		para = ifstr(etq == "label" && mview.look("label_for", "true") == "true", "for", "")
 		nota = mview.opt(c, "placeholder", "")
 		// when: el campo sale solo si el documento trae esa ruta (terminal y cajas del agente, solo con el paquete pos)
 		w = mview.opt(c, "when", "")
@@ -877,8 +940,13 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			#$
 			div(class="#<col>")
 			{
-				label(class="#<cls_lbl>" "for"="#<id>"){$"#<cap>:"}
-				select(class="form-select#<ifstr(regular,'',' form-select-sm rounded-0')>" name="#<nm>" id="#<id>" "data-mv-options"="#<to.json(opl)>" "#<req>"="" "#<ifstr(ro!='','disabled','')>"="")
+				#! if not(lk) || cap != ""
+				{
+					#$ "#<etq>"(class="#<cls_lbl>" "#<para>"="#<id>"){$"#<cap>#<dp>"}
+					#!
+				}
+				#$
+				select(class="#<cls_sel>" name="#<nm>" id="#<id>" "data-mv-options"="#<to.json(opl)>" "#<req>"="" "#<ifstr(ro!='','disabled','')>"="")
 				{
 					#!
 					if mview.flag(c, "empty", @false)
@@ -937,8 +1005,13 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			#$
 			div(class="#<col>")
 			{
-				label(class="#<cls_lbl>"){$"#<cap>:"}
-				"input-key"(name="#<rn>.#<clave>" id="#<ikid>" "data-key"="#<clave>" "data-search"="#<tecleo>" "data-text"="#<texto>" "data-source"="#<fuente>" "data-value"="#<to.json(actual)>" autoselect="exact" columns="#<mview.opt(c,'columns',clave+','+texto)>" colcaptions="#<mview.opt(c,'colcaptions','Código,Nombre')>" "box-title-text"="#<mview.opt(c,'box_title',cap)>" "#<ifstr(mview.flag(c,'readonly_edit',@false) && not(nuevo),'disabled','')>"="true" "box-nodata-text"="Sin resultados" "empty-search"="true" "control-styles"="#<ifstr(regular,'',@MV_IK_SM)>"){$""}
+				#! if not(lk) || cap != ""
+				{
+					#$ "#<etq>"(class="#<cls_lbl>"){$"#<cap>#<dp>"}
+					#!
+				}
+				#$
+				"input-key"(name="#<rn>.#<clave>" id="#<ikid>" "#<ifstr(lk&&req!='','required','')>"="true" "data-key"="#<clave>" "data-search"="#<tecleo>" "data-text"="#<texto>" "data-source"="#<fuente>" "data-value"="#<to.json(actual)>" autoselect="exact" columns="#<mview.opt(c,'columns',clave+','+texto)>" colcaptions="#<mview.opt(c,'colcaptions','Código,Nombre')>" "box-title-text"="#<mview.opt(c,'box_title',cap)>" "#<ifstr(mview.flag(c,'readonly_edit',@false) && not(nuevo),'disabled','')>"="true" "box-nodata-text"="Sin resultados" "empty-search"="true" "control-styles"="#<ifstr(regular||(lk&&mview.look('lookup','')!='sm'),'',@MV_IK_SM)>"){$""}
 			}
 			#!
 			return 1
@@ -948,21 +1021,58 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		if tipo == "datetime" && length(v) > 16 { v = substring(v, 0, 16) }
 		// datetime-local no acepta una fecha sola («2026-12-26»): se veía vacío
 		if tipo == "datetime" && length(v) == 10 { v = v + "T00:00" }
+		if lk && nuevo && v == "" { v = mview.opt(c, "default", "") }
 		num = isanyword(tipo, "int,decimal,double,float,money")
 		// zero: en un registro nuevo se ve el 0 (sin la clave, sale vacío)
 		cero = mview.flag(c, "zero", @false)
 		if num && nuevo && cero && v == "" { v = "0" }
 		if num && v != "" { v = ifstr(nuevo && not(cero) && val(v) == 0, "", format(val(v), mview.numfmt(f))) }
 		if control == "" && tipo == "string" && field.dnum(f, "size", 0) > 255 { control = "memo" }
-		if tipo == "memo" { control = "memo" }
+		if tipo == "memo" && control != "text" { control = "memo" }
 		if tipo == "bool" { control = "check" }
 		if control == "memo"
 		{
 			#$
 			div(class="#<col>")
 			{
-				label(class="#<cls_lbl>" "for"="#<id>"){$"#<cap>"}
-				textarea(class="#<cls_in>" name="#<n>" id="#<id>" rows="#<mview.opt(c,'rows','2')>" "#<ifstr(max!='','maxlength','')>"="#<max>" "#<req>"="" "#<ro>"=""){"#<v>"}
+				#! if not(lk) || cap != ""
+				{
+					#$ "#<etq>"(class="#<cls_lbl>" "#<para>"="#<id>"){$"#<cap>"}
+					#!
+				}
+				#$
+				textarea(class="#<cls_in>" "#<ifstr(nota!='','placeholder','')>"="#<nota>" "#<mview.attr(c,0,@false)>"="#<mview.attr(c,0,@true)>" "#<mview.attr(c,1,@false)>"="#<mview.attr(c,1,@true)>" name="#<n>" id="#<id>" rows="#<mview.opt(c,'rows','2')>" "#<ifstr(max!='','maxlength','')>"="#<max>" "#<req>"="" "#<ro>"=""){"#<v>"}
+			}
+			#!
+			return 1
+		}
+		if control == "check" && lk
+		{
+			// plain: la casilla sin estilo dentro de su etiqueta (« Activo»); si no, form-check con las clases de la pantalla
+			if mview.flag(c, "plain", @false)
+			{
+				#$
+				div(class="#<col>")
+				{
+					input(type="hidden" name="#<n>" value="0")
+					label(class="#<mview.opt(c,'label_class','')>")
+					{
+						input(type="checkbox" class="#<mview.opt(c,'input_class','')>" name="#<n>" id="#<id>" value="1" "#<ifstr(parse.bool(v),'checked','')>"="" "#<ifstr(ro!='','disabled','')>"="")
+						$" #<cap>"
+					}
+				}
+				#!
+				return 1
+			}
+			#$
+			div(class="#<col>")
+			{
+				div(class="#<mview.opt(c,'check_class','form-check')>")
+				{
+					input(type="hidden" name="#<n>" value="0")
+					input(class="#<trim('form-check-input '+mview.opt(c,'input_class',''))>" type="checkbox" name="#<n>" id="#<id>" value="1" "#<ifstr(parse.bool(v),'checked','')>"="" "#<ifstr(ro!='','disabled','')>"="")
+					label(class="#<trim('form-check-label '+mview.opt(c,'label_class',''))>" "for"="#<id>"){$"#<cap>"}
+				}
 			}
 			#!
 			return 1
@@ -983,18 +1093,29 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			return 1
 		}
 		// (un «:» dentro de #<…> rompe la expresión: «Falta símbolo de cierre»)
-		dos_puntos = ifstr(regular, "", ":")
+		dos_puntos = ifstr(regular || lk, "", ":")
 		t_in = "text"
 		if tipo == "date" { t_in = "date" }
 		if tipo == "datetime" { t_in = "datetime-local" }
+		t_in = mview.opt(c, "type", t_in)
+		if t_in == "time" && length(v) > 5 { v = substring(v, 0, 5) }
 		#$
 		div(class="#<col>")
 		{
-			label(class="#<cls_lbl>" "for"="#<id>"){$"#<cap>#<dos_puntos>"}
-			input(class="#<cls_in> #<ifstr(num,'text-end','')>" type="#<t_in>" name="#<n>" id="#<id>" value="#<v>" autocomplete="off"
+			#! if not(lk) || cap != ""
+			{
+				#$ "#<etq>"(class="#<cls_lbl>" "#<para>"="#<id>"){$"#<cap>#<dos_puntos>"}
+				#!
+			}
+			#$
+			input(class="#<cls_in> #<ifstr(num&&not(lk),'text-end','')>" type="#<t_in>" name="#<n>" id="#<id>" value="#<v>" autocomplete="off"
 				"#<ifstr(max!='','maxlength','')>"="#<max>"
 				"#<ifstr(nota!='','placeholder','')>"="#<nota>"
-				"#<ifstr(num,'inputmode','')>"="decimal"
+				"#<ifstr(num&&not(lk),'inputmode','')>"="decimal"
+				"#<mview.attr(c,0,@false)>"="#<mview.attr(c,0,@true)>"
+				"#<mview.attr(c,1,@false)>"="#<mview.attr(c,1,@true)>"
+				"#<mview.attr(c,2,@false)>"="#<mview.attr(c,2,@true)>"
+				"#<mview.attr(c,3,@false)>"="#<mview.attr(c,3,@true)>"
 				"#<req>"=""
 				"#<ro>"="")
 		}
@@ -1345,9 +1466,22 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		{
 			ref sec = list.obj(secs, s)
 			cap = mview.opt(sec, "caption", "")
+			// tag: la etiqueta con que la pantalla de antes ponía el título (legend, b, h6); line: una raya antes; row: false, los
+			// campos no van en una fila de Bootstrap
+			s_tag = mview.opt(sec, "tag", "h6")
+			s_row = ifstr(mview.has(sec, "row") && not(mview.flag(sec, "row", @true)), "", "row ")
+			if mview.flag(sec, "line", @false)
+			{
+				#$ hr{}
+				#!
+			}
+			if not(mview.looks()) || cap != ""
+			{
+				#$ "#<s_tag>"(class="mv-seccion #<ifstr(cap=='','d-none','')>"){$"#<cap>"}
+				#!
+			}
 			#$
-			h6(class="mv-seccion #<ifstr(cap=='','d-none','')>"){$"#<cap>"}
-			div(class="row #<mview.opt(sec,'class','gx-2')>")
+			div(class="#<s_row>#<mview.opt(sec,'class',ifstr(mview.looks(),'','gx-2'))>")
 			{
 				#!
 				if mview.has(sec, "fields") { do mview.controls(@@(sec, "&fields"), doc, nuevo, E, regular) }
@@ -1389,6 +1523,10 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		return 1
 	}
 
+	text @MV_ICON_REFRESH
+	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrow-clockwise" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2z"/><path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466"/></svg>'}
+	text @MV_ICON_X
+	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-x-lg" viewBox="0 0 16 16"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/></svg>'}
 	text @MV_ICON_SAVE
 	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-floppy2-fill" viewBox="0 0 16 16"><path d="M12 2h-2v3h2z"/><path d="M1.5 0A1.5 1.5 0 0 0 0 1.5v13A1.5 1.5 0 0 0 1.5 16h13a1.5 1.5 0 0 0 1.5-1.5V2.914a1.5 1.5 0 0 0-.44-1.06L14.147.439A1.5 1.5 0 0 0 13.086 0zM4 6a1 1 0 0 1-1-1V1h10v4a1 1 0 0 1-1 1zM3 9h10a1 1 0 0 1 1 1v5H2v-5a1 1 0 0 1 1-1"/></svg>'}
 }

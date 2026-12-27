@@ -295,6 +295,20 @@
           "type": "boolean",
           "description": "Without the first option (all)."
         },
+        "class": {
+          "type": "string",
+          "default": "induxsoft-form-select"
+        },
+        "place": {
+          "enum": [
+            "period"
+          ],
+          "description": "period: in the row of the period, before the date field."
+        },
+        "depends": {
+          "type": "string",
+          "description": "Name of another filter: this one is disabled while that one has no value."
+        },
         "title": {
           "type": "string"
         },
@@ -383,7 +397,7 @@
               },
               "title": {
                 "type": "string",
-                "description": "Tooltip. Default: the caption."
+                "description": "Tooltip. Without it, none."
               },
               "href": {
                 "type": "string",
@@ -396,6 +410,18 @@
               "click": {
                 "type": "string",
                 "description": "JavaScript run on click (instead of href)."
+              },
+              "action": {
+                "type": "string",
+                "description": "Action id: its address is used as href; without that action, no button."
+              },
+              "exit_url": {
+                "type": "string",
+                "description": "Address to come back to from the opened page (sent in exit_url_encode)."
+              },
+              "pack": {
+                "type": "string",
+                "description": "The button shows only if this package is installed."
               },
               "id": {
                 "type": "string"
@@ -458,7 +484,8 @@
           "description": "Shown when the list reaches its size; # = rows shown."
         },
         "print_title": {
-          "type": "string"
+          "type": "string",
+          "description": "Title of the header of the printed list (company, user and date). Without it, the list prints without header."
         },
         "cards": {
           "enum": [
@@ -499,6 +526,41 @@
             "years_forward": {
               "type": "string",
               "description": "Years after the current one offered in the year filter. Default: 0."
+            },
+            "years_back": {
+              "type": "string",
+              "default": "10",
+              "description": "Years before the current one offered in the year filter."
+            },
+            "years_asc": {
+              "type": "boolean",
+              "description": "Years from the oldest to the newest."
+            },
+            "label_months": {
+              "type": "string",
+              "default": "Ver por cada mes"
+            },
+            "when": {
+              "type": "string",
+              "description": "The period shows only if the response brings this field in 1 or true."
+            },
+            "control": {
+              "enum": [
+                "date-range"
+              ],
+              "description": "date-range: a single control for the start and end dates, among the filters, with the parameters from and to."
+            },
+            "from": {
+              "type": "string",
+              "default": "fi"
+            },
+            "to": {
+              "type": "string",
+              "default": "ff"
+            },
+            "last": {
+              "type": "boolean",
+              "description": "control date-range: after the filters instead of before them."
             }
           },
           "description": "Period with filter-date-range (fdr_mode, fdr_year, fdr_month, fdr_range, fdr_from, fdr_to) and, optionally, a select of the date field. The controller applies them."
@@ -557,8 +619,11 @@
           "description": "Filters in the V12 bar with their own parameter names, always visible (without filters_menu)."
         },
         "clear_filters": {
-          "type": "boolean",
-          "description": "Button to remove all filters when one is active."
+          "type": [
+            "boolean",
+            "string"
+          ],
+          "description": "Button to remove all filters when one is active; a text (Limpiar) shows a link with it, always."
         },
         "search_param": {
           "type": "string",
@@ -567,6 +632,45 @@
         "csv": {
           "type": "string",
           "description": "File name: shows the button to export the list to CSV."
+        },
+        "csv_caption": {
+          "type": "string",
+          "description": "Text of the CSV button instead of its icon."
+        },
+        "filter_labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 3,
+          "description": "Names of the select filters whose chosen text goes in the header of the printed list."
+        },
+        "layout": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "form": {
+              "type": "string",
+              "default": "mb-1"
+            },
+            "period": {
+              "type": "string",
+              "default": "d-flex flex-wrap align-items-center gap-1"
+            },
+            "filters": {
+              "type": "string",
+              "default": "d-flex align-items-center gap-2 flex-wrap w-100 py-1"
+            },
+            "group": {
+              "type": "string",
+              "default": "d-flex gap-2 flex-wrap align-items-center"
+            },
+            "work_area": {
+              "type": "string",
+              "description": "Classes of the work area; with it, the search and the filters go inside the work area, below the bar."
+            }
+          },
+          "description": "Classes of the filter form, its rows and the work area when they are not the usual ones."
         },
         "limit_warning": {
           "type": "string",
@@ -618,6 +722,61 @@
           "type": "boolean",
           "default": false,
           "description": "The search box goes in its own row, below the filters."
+        },
+        "bar": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "class": {
+              "type": "string",
+              "default": "m-0 my-2 p-2",
+              "description": "Spacing classes of the bar."
+            },
+            "gap": {
+              "type": "string",
+              "default": "2"
+            },
+            "order": {
+              "$ref": "#/$defs/csvOrList",
+              "description": "Default: buttons, print, refresh, exit. What is not named is not shown."
+            }
+          },
+          "description": "Simple bar instead of uie.printV12FormBar: the title, the own buttons, Imprimir, Refrescar and Salir, always visible, without the actions of the DET (catalogs of <pack>/_common/list.dk and uie.printMainBar). {} for the defaults."
+        },
+        "table_kind": {
+          "enum": [
+            "html"
+          ],
+          "description": "html: plain table with a fixed header (uie.dbtable) instead of EdiTable."
+        },
+        "table_class": {
+          "type": "string",
+          "default": "table table-hover",
+          "description": "Classes of the plain table (table_kind html)."
+        },
+        "row_actions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "caption": {
+              "type": "string",
+              "default": "Acciones"
+            },
+            "edit": {
+              "type": "string",
+              "default": "./{sys_pk}/",
+              "description": "Address of Editar; {field} is the value of the row."
+            }
+          },
+          "description": "table_kind html: last column with Editar and Eliminar in each row."
+        },
+        "row_click": {
+          "type": "string",
+          "description": "table_kind html: address opened when the row is clicked; {field} is the value of the row."
+        },
+        "limit_footer": {
+          "type": "string",
+          "description": "Text below the table only when the rows reach max_rows of the response; # = rows shown."
         }
       }
     },
@@ -745,7 +904,68 @@
         },
         "readonly_edit": {
           "type": "boolean",
-          "description": "Lookup: locked when editing a saved record (it is chosen only when adding)."
+          "description": "Lookup: locked when editing a saved record (it is chosen only when adding). With form.look, any field."
+        },
+        "group": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/control"
+          },
+          "description": "Several fields in one column: col is the column, class the block inside it."
+        },
+        "class": {
+          "type": "string",
+          "description": "group only: classes of the inner block."
+        },
+        "type": {
+          "type": "string",
+          "description": "HTML type of the input when it is not the one of the DDM type (password, email, time, number, url, color)."
+        },
+        "attrs": {
+          "type": "object",
+          "maxProperties": 4,
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Up to four HTML attributes of the input (min, max, step, minlength, style); a memo takes two."
+        },
+        "maxlength": {
+          "type": "string"
+        },
+        "required": {
+          "type": "boolean",
+          "description": "Whether the browser asks for the field, when it is not what the DDM declares (the DDM still checks it on the server)."
+        },
+        "readonly": {
+          "type": "boolean"
+        },
+        "tag": {
+          "enum": [
+            "label",
+            "small"
+          ],
+          "description": "With form.look: tag of this field's label instead of look.tag."
+        },
+        "input": {
+          "type": "string",
+          "description": "With form.look: classes of this field's input instead of look.input."
+        },
+        "input_class": {
+          "type": "string",
+          "description": "With form.look: classes added to the input."
+        },
+        "label_class": {
+          "type": "string",
+          "description": "With form.look: classes added to the label."
+        },
+        "check_class": {
+          "type": "string",
+          "default": "form-check",
+          "description": "With form.look: classes of the block of a check."
+        },
+        "plain": {
+          "type": "boolean",
+          "description": "With form.look: a check inside its label, without form-check."
         },
         "when": {
           "type": "string",
@@ -936,6 +1156,20 @@
           "type": "string",
           "default": "gx-2"
         },
+        "tag": {
+          "type": "string",
+          "default": "h6",
+          "description": "Tag of the caption (legend, b, span)."
+        },
+        "row": {
+          "type": "boolean",
+          "default": true,
+          "description": "false: the fields are not inside a Bootstrap row."
+        },
+        "line": {
+          "type": "boolean",
+          "description": "A rule (hr) before the section."
+        },
         "fields": {
           "type": "array",
           "items": {
@@ -1030,6 +1264,147 @@
           ],
           "default": "small",
           "description": "small: form-control-sm with bold labels (most V12 forms); regular: form-control (cxc catalogs)."
+        },
+        "look": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Looks like the screen it replaced (D126): the classes of its labels and controls and its own toolbar. With look, captions are written as they are (no colon, no automatic bold: main) and the browser checks and tells what is missing, like the forms before Mercurio. Without it, nothing changes.",
+          "properties": {
+            "bar": {
+              "enum": [
+                "icons",
+                "foot",
+                "loose"
+              ],
+              "description": "Without it, the V12 bar (uie.printV12FormBar). loose: that same bar outside #top_area, with its own margins. icons: title, then Refrescar, Guardar and Salir as icons, always visible. foot: no bar; title above (head) and buttons below the fields (foot)."
+            },
+            "save": {
+              "enum": [
+                "icon"
+              ],
+              "description": "Guardar as an icon in the V12 bar."
+            },
+            "tag": {
+              "enum": [
+                "label",
+                "small"
+              ],
+              "default": "label"
+            },
+            "label": {
+              "type": "string",
+              "description": "Classes of the labels."
+            },
+            "label_for": {
+              "type": "boolean",
+              "default": true,
+              "description": "false: labels without for (webshell makes bold the label of a required field only when it has for)."
+            },
+            "input": {
+              "type": "string",
+              "default": "induxsoft-form-control"
+            },
+            "select": {
+              "type": "string",
+              "default": "induxsoft-form-select"
+            },
+            "lookup": {
+              "enum": [
+                "sm"
+              ],
+              "description": "sm: small input-key."
+            },
+            "error": {
+              "type": "string",
+              "description": "Classes of the error message."
+            },
+            "error_close": {
+              "type": "boolean",
+              "description": "The error message has a close button."
+            },
+            "form": {
+              "type": "string",
+              "default": "px-1",
+              "description": "Classes of the form."
+            },
+            "work": {
+              "type": "string",
+              "description": "Style added to the work area."
+            },
+            "tabs": {
+              "type": "string",
+              "description": "Classes of the row of tabs; with it, their content has no top padding of its own."
+            },
+            "work_class": {
+              "type": "string",
+              "description": "Classes of the work area."
+            },
+            "bar_class": {
+              "type": "string",
+              "default": "row container-section my-2 px-0 py-2 border-bottom",
+              "description": "bar icons: classes of the bar."
+            },
+            "css": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Style sheets of the pack."
+            },
+            "head": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "bar foot: tag, class and block (box_class) of the title, edit_only (only on a saved record), x (an exit icon) with x_class.",
+              "properties": {
+                "tag": {
+                  "type": "string"
+                },
+                "class": {
+                  "type": "string"
+                },
+                "box_class": {
+                  "type": "string"
+                },
+                "edit_only": {
+                  "type": "boolean"
+                },
+                "x": {
+                  "type": "boolean"
+                },
+                "x_class": {
+                  "type": "string"
+                }
+              }
+            },
+            "foot": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "bar foot: captions and classes of the buttons.",
+              "properties": {
+                "class": {
+                  "type": "string"
+                },
+                "save": {
+                  "type": "string"
+                },
+                "save_class": {
+                  "type": "string"
+                },
+                "delete": {
+                  "type": "string"
+                },
+                "delete_class": {
+                  "type": "string"
+                },
+                "exit": {
+                  "type": "string"
+                },
+                "exit_class": {
+                  "type": "string"
+                }
+              }
+            }
+          }
         },
         "title": {
           "oneOf": [
