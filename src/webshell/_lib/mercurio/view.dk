@@ -1103,6 +1103,8 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			// plain: la casilla sin estilo dentro de su etiqueta (« Activo»); si no, form-check con las clases de la pantalla
 			if mview.flag(c, "plain", @false)
 			{
+				// Con margen propio (me-…) la casilla no lleva además el espacio
+				sep = ifstr(contains(mview.opt(c, "input_class", ""), "me-"), "", " ")
 				#$
 				div(class="#<col>")
 				{
@@ -1110,7 +1112,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 					label(class="#<mview.opt(c,'label_class','')>")
 					{
 						input(type="checkbox" class="#<mview.opt(c,'input_class','')>" name="#<n>" id="#<id>" value="1" "#<ifstr(parse.bool(v),'checked','')>"="" "#<ifstr(ro!='','disabled','')>"="")
-						$" #<cap>"
+						$"#<sep>#<cap>"
 					}
 				}
 				#!
