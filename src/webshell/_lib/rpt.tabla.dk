@@ -698,7 +698,7 @@ module "Vista común de reportes para imprimir (webshell):"
                             // CSS id sin puntos (los parámetros pueden llamarse p.<nombre>)
                             fid = replace(fname,".","_")
                             #$
-                            div(style="min-width:20rem")
+                            div(style="grid-column:span 2;min-width:0")
                             {
                                 label("for"="ik_#<fid>"){"#<field.dstr(flt,'caption',vacio)>"}
                                 input(type="hidden" id="rpt_#<fid>" name="#<fname>" value="#<fval>")
