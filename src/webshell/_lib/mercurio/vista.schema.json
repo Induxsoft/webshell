@@ -880,9 +880,10 @@
             "check",
             "select",
             "hidden",
-            "note"
+            "note",
+            "switch"
           ],
-          "description": "Control other than the one implied by the DDM type. note: a text (caption) with {field} of the record, or a link with href; saved: only on a saved record."
+          "description": "Control other than the one implied by the DDM type. note: a text (caption) with {field} of the record, or a link with href; saved: only on a saved record. switch: a check shown as a switch (form-switch)."
         },
         "main": {
           "type": "boolean",
@@ -1142,6 +1143,14 @@
         "chooser": {
           "type": "string"
         },
+        "shade": {
+          "type": "boolean",
+          "description": "true: the cells (also those of the empty rows) in the color of what cannot be edited (today's captures)."
+        },
+        "hidden": {
+          "type": "boolean",
+          "description": "true: the column starts hidden but stays in the column chooser; a saved layout that shows it wins."
+        },
         "readonly": {
           "type": "string"
         },
@@ -1194,6 +1203,22 @@
           "default": "bar",
           "description": "bar: EdiTable row bar (Agregar / Quitar); header: «+ Nueva fila» and «- Remover fila» next to the caption; none."
         },
+        "bar": {
+          "enum": [
+            "",
+            "inline"
+          ],
+          "description": "inline: the tools in one bordered line over the grid (hint on the left, buttons on the right, today's captures); the capture Lector button moves there."
+        },
+        "bar_hint": {
+          "type": "string",
+          "description": "Text on the left of the inline bar."
+        },
+        "min_rows": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Empty rows kept in view (today's AutoFillRows)."
+        },
         "compact": {
           "type": "boolean",
           "default": true,
@@ -1225,8 +1250,12 @@
           "properties": {
             "fields": {
               "type": "array",
+              "description": "Today's declared fields in order; or several lists when today's grid declared columns by configuration (lots and serials): the saved layout is translated if it matches any of them.",
               "items": {
-                "type": "string"
+                "oneOf": [
+                  {"type": "string"},
+                  {"type": "array", "items": {"type": "string"}}
+                ]
               }
             },
             "rename": {
@@ -1381,13 +1410,21 @@
                 "file_text",
                 "import",
                 "export",
-                "file_edit"
+                "file_edit",
+                "unlock",
+                "lock",
+                "trash",
+                "edit",
+                "print",
+                "add",
+                "remove",
+                "send"
               ],
-              "description": "The button shows this icon and its caption only on hover, as the screen before (D126)."
+              "description": "The button shows this icon and its caption only on hover, as the screen before (D126); with icon_text, icon and caption (span.mv-btn-txt). unlock…send: the icons of the sale capture of before (ventas/_lib/icons.dk)."
             },
             "icon_text": {
               "type": "boolean",
-              "description": "With icon: icon and caption."
+              "description": "With icon: icon and caption (span.mv-btn-txt), like Cancelar and Eliminar of the sale of before."
             }
           },
           "description": "A button. op: operation of the element whose action (privilege) the user must have. One of: save (save the document with these values, then go to then), click (function of the entity module, receives the button), then alone (go to that address), or op alone (run the operation)."
@@ -1727,6 +1764,17 @@
         "lines": {
           "$ref": "#/$defs/collection",
           "description": "The collection captured as a grid with the capture module (induxsoft.v12.captura.js)."
+        },
+        "totals_bar": {
+          "type": "boolean",
+          "description": "true: the totals in a bar at the foot, full width (today's sale); without it, a table on the right."
+        },
+        "tabs_style": {
+          "enum": [
+            "",
+            "line"
+          ],
+          "description": "line: the active tab with a soft background and a line under it (today's sale)."
         },
         "totals": {
           "type": "array",

@@ -100,7 +100,8 @@
         if (!m || !Array.isArray(m.fields) || !E || typeof E._f3Op !== 'function' || typeof E._f3Sha256 !== 'function') { fin(); return; }
         try {
             var llave = E._f3Sha256(global.location.origin + k);
-            var hoy = E._f3Sha256(m.fields.join('\u001f'));
+            // fields: los campos de la captura de hoy, o varias listas si cambian con la configuración (lotes y series)
+            var hoys = (Array.isArray(m.fields[0]) ? m.fields : [m.fields]).map(function (l) { return E._f3Sha256(l.join('\u001f')); });
             var ren = m.rename || {};
             // los campos declarados: los de la tabla ya iniciada o, si todavía no, los edit-th del marcado (de ahí salen)
             var dec = (t._f3Declarado || []).map(function (d) { return String(d.field == null ? '' : d.field); });
@@ -108,13 +109,114 @@
             if (!dec.length) { fin(); return; }
             var nueva = E._f3Sha256(dec.join('\u001f'));
             E._f3Op('readonly', function (st) { return st.get(llave); }).then(function (rec) {
-                if (!rec || !rec.layout || rec.huella !== hoy || !nueva) return null;
+                if (!rec || !rec.layout || hoys.indexOf(rec.huella) < 0 || !nueva) return null;
                 (rec.layout.columns || []).forEach(function (c) { if (c && ren[c.field]) c.field = ren[c.field]; });
                 if (rec.layout.sort && ren[rec.layout.sort.field]) rec.layout.sort.field = ren[rec.layout.sort.field];
                 rec.huella = nueva;
                 return E._f3Op('readwrite', function (st) { return st.put(rec, llave); });
             }).then(fin, fin);
         } catch (e) { fin(); }
+    }
+
+    // Aspecto de las capturas de antes (opt-in en vista.json; bandeja 2102): lines.min_rows (renglones vacíos a la vista,
+    // como AutoFillRows de form.dk), columns[].shade (celdas que no se editan, en el color de lo deshabilitado; también
+    // las de los renglones vacíos), columns[].hidden (empiezan apagadas, siguen en el selector; un diseño guardado que
+    // las traiga manda) y lines.bar "inline" (el botón Lector de V12Capture pasa a la barra de la cuadrícula).
+    function aspecto(t) {
+        if (!t.getAttribute('data-mv-min-rows') && !t.getAttribute('data-mv-shade') && !t.getAttribute('data-mv-hidden')) return;
+        if (!t.Columns || !t.Columns.length || !t._shadow) return setTimeout(function () { aspecto(t); }, 50);
+        var lista = function (a) { return (t.getAttribute(a) || '').split(',').filter(Boolean); };
+        if (t.getAttribute('data-mv-shade')) {
+            var st = document.createElement('style');
+            st.textContent = 'tbody tr:not(.EdiTable-Row-Selected) td.mv-ro{background-color:var(--et-input-disabled-bg,var(--et-t-input-disabled-bg,#FAFAFA));color:var(--et-fg,var(--et-t-fg,#000))}' +
+                'tbody tr.EdiTable-Row-Selected{background-color:var(--et-sel-bg,var(--et-t-sel-bg,#2F66CC))!important;color:var(--et-sel-fg,var(--et-t-sel-fg,#FFF))!important}' +
+                ':host([readonly]) tbody tr.EdiTable-Row-Selected{background-color:var(--et-sel-bg-soft,var(--et-t-sel-bg-soft,#DCE7FA))!important;color:var(--et-fg,var(--et-t-fg,#000))!important}';
+            t._shadow.append(st);
+            var pendiente = false;
+            var pinta = function () {
+                pendiente = false;
+                var gris = lista('data-mv-shade');   // se lee cada vez: el módulo de la entidad puede agregar (precio sin permiso)
+                [].forEach.call(t._shadow.querySelectorAll('tbody tr:not(.et-spacer)'), function (tr) {
+                    var tds = tr.querySelectorAll('td:not(.et-sel-col)');
+                    t.Columns.forEach(function (cd, k) { if (tds[k] && cd) tds[k].classList.toggle('mv-ro', gris.indexOf(cd.field) >= 0); });
+                });
+            };
+            D.shade = function () { if (!pendiente) { pendiente = true; requestAnimationFrame(pinta); } };
+            // solo renglones y celdas (childList): las clases que pone pinta no vuelven a dispararlo
+            new MutationObserver(D.shade).observe(t._shadow, { childList: true, subtree: true });
+            D.shade();
+        }
+        var n = Number(t.getAttribute('data-mv-min-rows') || 0);
+        if (n > 0 && !t.ReadOnly && typeof t.InsertRow === 'function') {
+            // InsertRow(…, true): renglón vacío sin foco ni selección; DataArray no crece hasta que se usa: se cuentan los tr
+            var foco = document.activeElement;
+            var cuenta = function () { return t._shadow.querySelectorAll('tbody tr:not(.et-spacer)').length; };
+            for (var i = 0; i < n && cuenta() < n; i++) { var a = cuenta(); try { t.InsertRow(undefined, true); } catch (e) { break; } if (cuenta() <= a) break; }
+            if (foco && foco !== document.activeElement && typeof foco.focus === 'function') { try { foco.focus(); } catch (e) { } }
+        }
+        var ocultas = lista('data-mv-hidden');
+        if (ocultas.length && typeof t.hideColumn === 'function') {
+            var E = global.EditTable || (global.customElements && customElements.get('edit-table'));
+            var aplica = function (campos) {
+                ocultas.forEach(function (f) {
+                    if (campos.indexOf(f) < 0 && (t.Columns || []).some(function (c) { return c && c.field === f; })) t.hideColumn(f, true);
+                });
+            };
+            var delDiseno = function () {
+                try {
+                    var k = typeof t._f3Llave === 'function' ? t._f3Llave() : null;
+                    if (!k || !E || typeof E._f3Op !== 'function') return aplica([]);
+                    E._f3Op('readonly', function (s) { return s.get(k); }).then(function (rec) {
+                        aplica(((rec && rec.layout && rec.layout.columns) || []).map(function (c) { return c && c.field; }));
+                    }, function () { aplica([]); });
+                } catch (e) { aplica([]); }
+            };
+            // con diseño guardado, después de restaurarlo (ocultar antes podría guardarse encima del de la persona)
+            var conLlave = t.getAttribute('design-key') || t.getAttribute('data-mv-design-key');
+            if (!conLlave || typeof t.whenLayoutReady !== 'function') aplica([]);
+            else {
+                var hecho = false, una = function (ok) { if (hecho) return; hecho = true; if (ok) delDiseno(); else aplica([]); };
+                t.whenLayoutReady().then(una, function () { una(false); });
+                setTimeout(function () { una(false); }, 4000);
+            }
+        }
+    }
+
+    // Totales en barra (totals_bar): como en las capturas de antes, en pantalla ancha solo se desplaza la tabla de partidas;
+    // encabezado, barra de partidas y totales quedan a la vista (mismo cálculo que el alto de las listas en
+    // webshell.views.js). En angosta, los totales se quedan pegados al pie (sticky).
+    function ajustaAlto() {
+        var f = D.form, tot = f && document.querySelector('.mv-totales-barra');
+        if (!tot || !D.table) return;
+        var c = D.table.closest('.mv-partidas-alto');   // view.dk lo pone alrededor de la tabla
+        if (!c) return;
+        c.style.overflowY = 'auto';
+        var ancho = global.matchMedia('(min-width: 992px)').matches;
+        if (!ancho || c.offsetParent === null) { c.style.maxHeight = ''; return; }
+        // por posiciones (la página puede desplazarse en un elemento interno): lo que queda debajo de la tabla (totales,
+        // pie) se descuenta; los totales se miden en su lugar (sin sticky)
+        var vista = document.getElementById('view') || f, lim = global.innerHeight;
+        for (var p = c.parentElement; p && p !== document.body; p = p.parentElement) {
+            if (/(auto|scroll)/.test(getComputedStyle(p).overflowY)) { lim = Math.min(lim, p.getBoundingClientRect().bottom); break; }
+        }
+        var top = c.getBoundingClientRect().top;
+        var alto = Math.max(200, Math.floor(lim - top - 4));
+        c.style.maxHeight = alto + 'px';
+        tot.style.position = 'static';
+        var fondo = Math.max(tot.getBoundingClientRect().bottom, vista.getBoundingClientRect().bottom);
+        tot.style.position = '';
+        var sobra = Math.ceil(fondo + 6 - lim);
+        if (sobra > 0) c.style.maxHeight = Math.max(200, alto - sobra) + 'px';
+    }
+    function iniciaAlto() {
+        if (!document.querySelector('.mv-totales-barra')) return;
+        var pend = 0, prog = function () { if (!pend) pend = requestAnimationFrame(function () { pend = 0; ajustaAlto(); }); };
+        ajustaAlto();
+        global.addEventListener('resize', prog);
+        try { var ro = new ResizeObserver(prog); ro.observe(D.form); } catch (e) { }
+        setTimeout(ajustaAlto, 300);
+        setTimeout(ajustaAlto, 1200);
+        D.fit = ajustaAlto;
     }
 
     // ------------------------------------------------------------------ documento
@@ -150,6 +252,7 @@
             ['keydown', 'pointerdown', 'paste', 'drop'].forEach(function (n) { f.addEventListener(n, user, true); });
             document.addEventListener('v12rulesready', function () { if (!D.touched) D.dirty = false; }, { once: true });
             f.querySelectorAll('edit-table[data-mv-design-key]').forEach(designFrom);
+            f.querySelectorAll('edit-table').forEach(aspecto);
             f.querySelectorAll('edit-table').forEach(function (t) {
                 t.addEventListener('keydown', function () { D.lastTableKey = Date.now(); }, true);
                 var hook = function () {
@@ -203,6 +306,7 @@
             D._sums();
             D._decsCurrency();
             D._money();
+            iniciaAlto();
             var ready = function () {
                 if (typeof D.hooks.ready === 'function') D.hooks.ready(D);
                 if (o.rules && o.rules.length) D.rules.init(o.rules);   // vista.json rules: después del módulo de la entidad
@@ -218,6 +322,27 @@
 
         // Configuración de vista.json (document.capture) → V12Capture. Lo que llena al poner un producto sale de la
         // referencia declarada en el DDM (sus campos); el cálculo es el compute del DDM (element.client.js).
+        // Agregar / Remover de la barra de partidas (lines.tools, como en las capturas de antes): Agregar abre el buscador de
+        // productos en el primer renglón libre; Remover quita la partida actual (como Ctrl+Supr)
+        addLine: function () {
+            var c = D.capture && D.capture._c; if (!c || !c.et) return;
+            var i = (c.rows || []).findIndex(function (r) { return !c.hasCode(r); });
+            if (i < 0) i = (c.rows || []).length;
+            if (i >= c.et.TRCount()) c.et.InsertRow(undefined, true);
+            c.ensureRow(i);
+            c.focusCell(i, c.o.codeField);
+            setTimeout(function () { var a = c.cur(); if (a && typeof c._f4 === 'function') c._f4(a); }, 30);
+        },
+        // Nota de la partida actual (como F12; «Más ▾ Nota» de las capturas de antes)
+        noteLine: function () {
+            var c = D.capture && D.capture._c; if (!c) return;
+            var a = c.cur(); if (a && typeof c._f12 === 'function') c._f12(a);
+        },
+        removeLine: function () {
+            var c = D.capture && D.capture._c; if (!c) return;
+            var a = c.cur(); if (a && typeof c._delRow === 'function') { c._delRow(a); D.dirty = true; }
+        },
+
         attachCapture: function (t, c) {
             var meta = D.form.__el && D.form.__el.meta;
             var col = meta && meta.collections ? meta.collections[t.getAttribute('name')] : null;
@@ -250,10 +375,25 @@
                 initialQty: c.initial_quantity != null ? c.initial_quantity : 1,
                 isIncluded: c.included_field ? function (row) { return !isEmpty(V12Capture.get(row, c.included_field)); } : undefined,
                 readerStorageKey: 'v12.reader.' + (t.getAttribute('name') || ''),
+                keysLegend: false,      // el renglón de teclas no estaba en las capturas de antes (Emmanuel, 2026-12-27)
                 onPendingChange: function (l) { D.form.classList.toggle('mv-pendientes', !!(l && l.length)); }
             };
             if (typeof D.hooks.capture === 'function') opts = D.hooks.capture(opts, D) || opts;
-            return global.V12Capture.attach(t, opts);
+            var cp = global.V12Capture.attach(t, opts);
+            // lines.bar "inline": el Lector va en la barra de la cuadrícula (como en las capturas de antes)
+            var caja = t.closest('.mv-partidas'), linea = caja && caja.querySelector('.mv-barra-linea');
+            var lector = function () {
+                var b = linea && caja.querySelector('.v12cap-bar'); if (!b) return;
+                // en «Más» si la barra lo tiene (Emmanuel, 2026-12-27); si no, al final de la barra
+                var mas = linea.querySelector('.mv-menu-lista');
+                b.querySelectorAll('button').forEach(function (x) {
+                    if (mas) { x.className = x.className.replace(/\bbtn\b|\bbtn-sm\b/g, '') + ' mv-menu-item'; x.setAttribute('role', 'menuitemcheckbox'); mas.appendChild(x); }
+                    else { x.classList.add('btn', 'btn-sm'); linea.appendChild(x); }
+                });
+                b.remove();
+            };
+            if (linea) { lector(); if (cp && cp.ready && cp.ready.then) cp.ready.then(lector, function () { }); }
+            return cp;
         },
 
         current: function () {
@@ -409,7 +549,7 @@
 
         showTabOf: function (el) {
             // Partidas en pantalla angosta: la cuadrícula no está en un .tab-pane; se ve con la pestaña «Productos»
-            // (#tab_lines, d-lg-none: solo cuenta si está a la vista)
+            // (#tab_lines, d-sm-none: solo cuenta si está a la vista)
             var bl = document.getElementById('tab_lines');
             if (el.closest && el.closest('.mv-partidas') && bl && bl.offsetParent !== null && !bl.classList.contains('active')) { bl.click(); return; }
             var pane = el.closest && el.closest('.tab-pane');

@@ -156,6 +156,16 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		return parse.bool(mview.opt(o, k, ""))
 	}
 
+
+	// Contenido de un botón (D126): con icon, solo el ícono (el texto queda en title); icon_text: ícono y texto
+	mview.btn_html::&o, cap
+	{
+		ic = mview.icono(mview.opt(o, "icon", ""))
+		if ic == "" { return cap }
+		if mview.flag(o, "icon_text", @false) { return ic + " <span class='mv-btn-txt'>" + cap + "</span>" }
+		return ic
+	}
+
 	// Lista de textos de vista.json: acepta arreglo o «a,b,c»
 	mview.csv::&o, k
 	{
@@ -579,13 +589,13 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 
 	mview.__coll::&c, ctx, &E, &errs
 	{
-		do mview.__known(c, ctx, "name,input,caption,columns,buttons,compact,styles,box_class,box_style,chooser,hint,height,design_key,design_from,tools,tab", errs)
+		do mview.__known(c, ctx, "name,input,caption,columns,buttons,compact,styles,box_class,box_style,chooser,hint,height,design_key,design_from,tools,tab,bar,bar_hint,min_rows", errs)
 		n = mview.opt(c, "name", "")
 		if n == "" { return mview.__err(errs, ctx, "missing 'name' (a collection of the element)") }
 		ref st = mview.collection(E, n)
 		if isnull(st) { return mview.__err(errs, ctx, "'" + n + "' is not a collection of element '" + @elem_name + "'") }
 		if not(mview.has(c, "columns")) { return mview.__err(errs, ctx, "missing 'columns'") }
-		do mview.__fields(@@(c, "&columns"), ctx + ".columns", st, errs, "field,caption,type,width,minwidth,align,fixed,decs,prefix,suffix,summary,summary-label,lookup,columns,colcaptions,box-title-text,options,template,chooser,readonly,extra,button")
+		do mview.__fields(@@(c, "&columns"), ctx + ".columns", st, errs, "field,caption,type,width,minwidth,align,fixed,decs,prefix,suffix,summary,summary-label,lookup,columns,colcaptions,box-title-text,options,template,chooser,readonly,extra,button,shade,hidden")
 		return 1
 	}
 
@@ -677,7 +687,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		}
 		if kind == "form" || kind == "document"
 		{
-			do mview.__known(k, ctx, "title,exit,after_save,save_caption,css,actions,hidden,container,controls,look,sections,tabs,lines,totals,status,capture,buttons,scripts,script,rules,totals_currency,decs_currency,hidden_status,header", errs)
+			do mview.__known(k, ctx, "title,exit,after_save,save_caption,css,actions,hidden,container,controls,look,sections,tabs,lines,totals,status,capture,buttons,scripts,script,rules,totals_currency,decs_currency,hidden_status,header,totals_bar,tabs_style", errs)
 			if mview.has(k, "look") { do mview.__known(@@(k, "&look"), ctx + ".look", "bar,save,tag,label,label_for,input,select,lookup,error,error_close,form,tabs,tab,browser_check,card,style,bar_class,title_tag,save_text,work,work_class,css,head,foot", errs) }
 			if mview.has(k, "rules") { do mview.__rules(@@(k, "&rules"), ctx + ".rules", E, k, errs) }
 			if mview.has(k, "sections") { do mview.__sections(@@(k, "&sections"), ctx + ".sections", E, errs) }
@@ -1085,7 +1095,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		if num && v != "" { v = ifstr(nuevo && not(cero) && val(v) == 0, "", format(val(v), mview.numfmt(f))) }
 		if control == "" && tipo == "string" && field.dnum(f, "size", 0) > 255 { control = "memo" }
 		if tipo == "memo" && control != "text" { control = "memo" }
-		if tipo == "bool" { control = "check" }
+		if tipo == "bool" && control != "switch" { control = "check" }
 		if control == "memo"
 		{
 			#$
@@ -1151,15 +1161,16 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			#!
 			return 1
 		}
-		if control == "check"
+		// switch: la casilla como interruptor (form-switch), como «No realizar salida del inventario» de la venta de hoy
+		if control == "check" || control == "switch"
 		{
 			#$
 			div(class="#<col> d-flex align-items-end")
 			{
-				div(class="form-check")
+				div(class="form-check#<ifstr(control=='switch',' form-switch','')>")
 				{
 					input(type="hidden" name="#<n>" value="0")
-					input(class="form-check-input" type="checkbox" name="#<n>" id="#<id>" value="1" "#<ifstr(parse.bool(v),'checked','')>"="" "#<ifstr(ro!='','disabled','')>"="")
+					input(class="form-check-input" type="checkbox" "#<ifstr(control=='switch','role','')>"="switch" name="#<n>" id="#<id>" value="1" "#<ifstr(parse.bool(v),'checked','')>"="" "#<ifstr(ro!='','disabled','')>"="")
 					label(class="form-check-label" "for"="#<id>"){$"#<cap>"}
 				}
 			}
@@ -1265,13 +1276,21 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		cap = mview.opt(o, "caption", "")
 		cls = ifstr(enmenu, "mv-menu-item", "btn btn-sm btn-light border rounded-0")
 		rol = ifstr(enmenu, "menuitem", "")
-		#$ button(type="button" class="#<cls>" "#<ifstr(bid!='','id','')>"="#<bid>" "#<ifstr(rol!='','role','')>"="#<rol>" title="#<mview.opt(o,'title',cap)>" onclick="#<mview.opt(o,'click','')>(this)"){$"#<cap>"}
+		#$ button(type="button" class="#<cls>" "#<ifstr(bid!='','id','')>"="#<bid>" "#<ifstr(rol!='','role','')>"="#<rol>" title="#<mview.opt(o,'title',cap)>" onclick="#<mview.opt(o,'click','')>(this)"){$"#<mview.btn_html(o,cap)>"}
 		#!
 		return 1
 	}
 
 	mview.tools::&tools, &E
 	{
+		return mview.tools.barra(tools, E, "", "")
+	}
+
+	// bar = "inline": la barra de la cuadrícula de las capturas de antes, en una línea con borde sobre la tabla: el aviso
+	// (hint) a la izquierda y los botones a la derecha, sin borde propio; el botón «Lector» de la captura se pasa a ella
+	mview.tools.barra::&tools, &E, bar, hint
+	{
+		linea = (bar == "inline")
 		hay_menu = @false
 		for i = 0; i < list.count(tools)
 		{
@@ -1279,9 +1298,22 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		}
 		#$
 		style{$".mv-herramientas .mv-menu{position:relative}.mv-menu-lista{position:absolute;z-index:1050;min-width:15rem;right:0;background:var(--bs-body-bg,#fff);border:1px solid var(--bs-border-color,#ccc);box-shadow:0 .25rem .75rem rgba(0,0,0,.15);padding:.25rem 0}.mv-menu-lista:not([hidden]){display:flex;flex-direction:column}.mv-menu-item{border:0;background:none;text-align:left;padding:.3rem .9rem;font-size:.875rem;color:inherit}.mv-menu-item:hover,.mv-menu-item:focus{background:var(--bs-tertiary-bg,#eee)}"}
-		div(class="mv-herramientas d-flex flex-wrap gap-1 mb-1" role="toolbar" "aria-label"="Herramientas de las partidas")
+		#!
+		if linea
+		{
+			#$
+			style{$".mv-herramientas.mv-barra-linea{border:1px solid var(--bs-border-color,#dee2e6);border-bottom:0;margin:0!important;padding:.15rem .5rem;align-items:center;justify-content:flex-end;gap:.15rem!important;font-size:.875rem}.mv-barra-linea .mv-barra-aviso{margin-right:auto;color:var(--bs-secondary-color,#6c757d);font-size:.8rem}.mv-barra-linea>.btn,.mv-barra-linea .mv-menu>.btn{border:0!important;background:transparent!important;border-radius:0}.mv-barra-linea .btn:hover{background:var(--bs-tertiary-bg,#eee)!important}"}
+			#!
+		}
+		#$
+		div(class="mv-herramientas d-flex flex-wrap gap-1 mb-1#<ifstr(linea,' mv-barra-linea','')>" role="toolbar" "aria-label"="Herramientas de las partidas")
 		{
 			#!
+			if linea && hint != ""
+			{
+				#$ span(class="mv-barra-aviso"){"#<hint>"}
+				#!
+			}
 			for i = 0; i < list.count(tools)
 			{
 				ref o = list.obj(tools, i)
@@ -1453,13 +1485,32 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		dfrom = ""
 		if dk != "" && mview.has(def, "design_from") { dfrom = to.json(@@(def, "&design_from")) }
 		dkat = ifstr(dfrom != "", "data-mv-design-key", "design-key")
+		// min_rows: renglones a la vista aunque estén vacíos (las capturas de antes: AutoFillRows(detail, 10)); shade: las
+		// columnas que no se editan, con el fondo de lo deshabilitado también en los renglones vacíos; hidden: columnas
+		// que empiezan apagadas (siguen en el selector; un diseño guardado manda). Los aplica V12Document.
+		minr = mview.opt(def, "min_rows", "")
+		ref cs0 = @@(def, "&columns")
+		sombra = ""
+		apagadas = ""
+		for i = 0; i < list.count(cs0)
+		{
+			ref c0 = list.obj(cs0, i)
+			if mview.flag(c0, "shade", @false) { sombra = sombra + ifstr(sombra != "", ",", "") + @@(c0, "$field") }
+			if mview.flag(c0, "hidden", @false) { apagadas = apagadas + ifstr(apagadas != "", ",", "") + @@(c0, "$field") }
+		}
 		#$
+		// el contenedor lo usa V12Document para que en un documento con totals_bar solo se desplace la tabla
+		div(class="mv-partidas-alto")
+		{
 		"edit-table"(id="et_#<nombre>" name="#<nombre>" data="#<to.json(filas)>" "html-encode"="true" "auto-confirm"="true"
 			"#<ifstr(compacta||mview.has(def,'box_style'),'style','')>"="width:100%;"
 			"#<ifstr(compacta,'row-height','')>"="1.2rem"
 			"#<ifstr(mview.flag(def,'chooser',compacta),'column-chooser','')>"="true"
 			"#<ifstr(dk!='',dkat,'')>"="#<dk>"
 			"#<ifstr(dfrom!='','data-mv-design-from','')>"="#<dfrom>"
+			"#<ifstr(minr!='','data-mv-min-rows','')>"="#<minr>"
+			"#<ifstr(sombra!='','data-mv-shade','')>"="#<sombra>"
+			"#<ifstr(apagadas!='','data-mv-hidden','')>"="#<apagadas>"
 			"#<ifstr(botones!='bar','row-buttons','')>"="false"
 			"#<ifstr(botones=='bar','row-add-text','')>"="Agregar"
 			"#<ifstr(botones=='bar','row-delete-text','')>"="Quitar"
@@ -1504,7 +1555,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 								"#<ifstr(decs!='','format','')>"="true"
 								"#<ifstr(decs!='','thousandssep','')>"="true"
 								"#<ifstr(decs!='','decs','')>"="#<decs>"
-								"#<ifstr(decs!='','textalign','')>"="right"
+								"#<ifstr(decs!='' && mview.__th(c,'align')=='','textalign','')>"="right"
 								"#<ifstr(mview.__th(c,'prefix')!='','prefix','')>"="#<mview.__th(c,'prefix')>"
 								"#<ifstr(mview.__th(c,'suffix')!='','sufix','')>"="#<mview.__th(c,'suffix')>"
 								"#<ifstr(mview.__th(c,'align')!='','textalign','')>"="#<mview.__th(c,'align')>"
@@ -1529,6 +1580,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 					#$
 				}
 			}
+		}
 		}
 		#!
 		return 1
@@ -1679,12 +1731,54 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		if nombre == "remove_row" { return @MV_ICON_REMOVE_ROW }
 		if nombre == "file_plus" { return @MV_ICON_FILE_PLUS }
 		if nombre == "file_dash" { return @MV_ICON_FILE_DASH }
+		// los de la captura de venta de antes (ventas/_lib/icons.dk; bandeja 2102)
+		if nombre == "unlock" { return @MV_ICO_UNLOCK }
+		if nombre == "lock" { return @MV_ICO_LOCK }
+		if nombre == "trash" { return @MV_ICO_TRASH }
+		if nombre == "edit" { return @MV_ICO_EDIT }
+		if nombre == "send" { return @MV_ICO_EXPORT }
+		if nombre == "print" { return @MV_ICO_PRINT }
+		if nombre == "add" { return @MV_ICO_ADD }
+		if nombre == "remove" { return @MV_ICO_REMOVE }
 		return ""
 	}
 	text @MV_ICON_REFRESH
 	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrow-clockwise" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2z"/><path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466"/></svg>'}
 	text @MV_ICON_X
 	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-x-lg" viewBox="0 0 16 16"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/></svg>'}
+	text @MV_ICO_SAVE
+	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-floppy2-fill" viewBox="0 0 16 16"> <path d="M12 2h-2v3h2z"/> <path d="M1.5 0A1.5 1.5 0 0 0 0 1.5v13A1.5 1.5 0 0 0 1.5 16h13a1.5 1.5 0 0 0 1.5-1.5V2.914a1.5 1.5 0 0 0-.44-1.06L14.147.439A1.5 1.5 0 0 0 13.086 0zM4 6a1 1 0 0 1-1-1V1h10v4a1 1 0 0 1-1 1zM3 9h10a1 1 0 0 1 1 1v5H2v-5a1 1 0 0 1 1-1"/> </svg>'}
+
+	text @MV_ICO_UNLOCK
+	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-unlock-fill" viewBox="0 0 16 16"> <path d="M11 1a2 2 0 0 0-2 2v4a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h5V3a3 3 0 0 1 6 0v4a.5.5 0 0 1-1 0V3a2 2 0 0 0-2-2"/> </svg>'}
+
+	text @MV_ICO_LOCK
+	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-lock-fill" viewBox="0 0 16 16"> <path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2m3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2"/> </svg>'}
+
+	text @MV_ICO_PROCESS
+	{$'<svg xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:svg="http://www.w3.org/2000/svg" xmlns="http://www.w3.org/2000/svg" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="16" height="16" viewBox="0 0 4.23328 4.23328" version="1.1" id="svg8" sodipodi:docname="process-icon2.svg" inkscape:version="1.0.2-2 (e86c870879, 2021-01-15)"> <defs id="defs2" />   <g inkscape:label="Capa 1" inkscape:groupmode="layer" id="layer1"> <path sodipodi:type="star" style="fill:#000000;stroke:#000000;stroke-width:1.05783;stroke-miterlimit:4;stroke-dasharray:none" id="path1017" sodipodi:sides="3" sodipodi:cx="1.3442613" sodipodi:cy="2.1553254" sodipodi:r1="1.3433241" sodipodi:r2="0.67166209" sodipodi:arg1="0" sodipodi:arg2="1.0471976" inkscape:flatsided="false" inkscape:rounded="0" inkscape:randomized="0" d="m 2.6875854,2.1553254 -1.0074931,0.5816765 -1.00749304,0.5816763 -6e-8,-1.1633528 6e-8,-1.16335275 L 1.6800924,1.573649 Z" inkscape:transform-center-x="-0.27588992" transform="matrix(0.82151397,0,0,0.98322869,1.0203365,0.05404149)" /> <rect style="fill:#000000;stroke:#000000;stroke-width:0.545656;stroke-miterlimit:4;stroke-dasharray:none" id="rect1023" width="0.034250222" height="2.1130931" x="0.41990438" y="0.5024693" /> <rect style="fill:#000000;stroke:#000000;stroke-width:0.396081;stroke-miterlimit:4;stroke-dasharray:none" id="rect1025" width="0.18382476" height="0.20744793" x="0.34511709" y="3.7113087" /> </g> </svg>'}
+
+	text @MV_ICO_CANCEL
+	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-file-earmark-x" viewBox="0 0 16 16"> <path d="M6.854 7.146a.5.5 0 1 0-.708.708L7.293 9l-1.147 1.146a.5.5 0 0 0 .708.708L8 9.707l1.146 1.147a.5.5 0 0 0 .708-.708L8.707 9l1.147-1.146a.5.5 0 0 0-.708-.708L8 8.293z"/> <path d="M14 14V4.5L9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2M9.5 3A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h5.5z"/> </svg>'}
+
+	text @MV_ICO_TRASH
+	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash3" viewBox="0 0 16 16"> <path d="M6.5 1h3a.5.5 0 0 1 .5.5v1H6v-1a.5.5 0 0 1 .5-.5M11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3A1.5 1.5 0 0 0 5 1.5v1H2.506a.58.58 0 0 0-.01 0H1.5a.5.5 0 0 0 0 1h.538l.853 10.66A2 2 0 0 0 4.885 16h6.23a2 2 0 0 0 1.994-1.84l.853-10.66h.538a.5.5 0 0 0 0-1h-.995a.59.59 0 0 0-.01 0zm1.958 1-.846 10.58a1 1 0 0 1-.997.92h-6.23a1 1 0 0 1-.997-.92L3.042 3.5zm-7.487 1a.5.5 0 0 1 .528.47l.5 8.5a.5.5 0 0 1-.998.06L5 5.03a.5.5 0 0 1 .47-.53Zm5.058 0a.5.5 0 0 1 .47.53l-.5 8.5a.5.5 0 1 1-.998-.06l.5-8.5a.5.5 0 0 1 .528-.47ZM8 4.5a.5.5 0 0 1 .5.5v8.5a.5.5 0 0 1-1 0V5a.5.5 0 0 1 .5-.5"/> </svg>'}
+
+	text @MV_ICO_EDIT
+	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-pencil" viewBox="0 0 16 16"> <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/> </svg>'}
+
+	text @MV_ICO_EXPORT
+	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 24 24"> <path d="m14.707,0H4.5c-1.379,0-2.5,1.122-2.5,2.5v10.5h1V2.5c0-.827.673-1.5,1.5-1.5h9.5v7h7v15H3v-5h-1v6h20V7.293L14.707,0Zm.293,1.707l5.293,5.293h-5.293V1.707Zm-4.133,14.293H0v-1h10.867c-.04-.067-.089-.129-.146-.187l-3.202-3.203.707-.707,3.202,3.203c.769.769.769,2.019,0,2.787l-3.202,3.203-.707-.707,3.202-3.203c.057-.057.106-.12.146-.187Z"/> </svg>'}
+
+	text @MV_ICO_PRINT
+	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-printer" viewBox="0 0 16 16"> <path d="M2.5 8a.5.5 0 1 0 0-1 .5.5 0 0 0 0 1"/> <path d="M5 1a2 2 0 0 0-2 2v2H2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1v1a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-1h1a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1V3a2 2 0 0 0-2-2zM4 3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2H4zm1 5a2 2 0 0 0-2 2v1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v-1a2 2 0 0 0-2-2zm7 2v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1"/> </svg>'}
+
+	text @MV_ICO_ADD
+	{$'<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256"> <rect fill="none" height="256" width="256"/> <path d="M224,177.3V78.7a8.1,8.1,0,0,0-4.1-7l-88-49.5a7.8,7.8,0,0,0-7.8,0l-88,49.5a8.1,8.1,0,0,0-4.1,7v98.6a8.1,8.1,0,0,0,4.1,7l88,49.5a7.8,7.8,0,0,0,7.8,0l88-49.5A8.1,8.1,0,0,0,224,177.3Z" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="8"/> <polyline fill="none" points="177 152.5 177 100.5 80 47" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="8"/> <polyline fill="none" points="222.9 74.6 128.9 128 33.1 74.6" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="8"/> <line fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="8" x1="128.9" x2="128" y1="128" y2="234.8"/> </svg>'}
+
+	text @MV_ICO_REMOVE
+	{$'<svg height="16" id="icon" viewBox="0 0 32 32" width="16" xmlns="http://www.w3.org/2000/svg"> <path d="M24,30H4a2.0021,2.0021,0,0,1-2-2V22a2.0021,2.0021,0,0,1,2-2H24a2.0021,2.0021,0,0,1,2,2v6A2.0021,2.0021,0,0,1,24,30ZM4,22H3.9985L4,28H24V22Z"/> <polygon points="30 3.41 28.59 2 25 5.59 21.41 2 20 3.41 23.59 7 20 10.59 21.41 12 25 8.41 28.59 12 30 10.59 26.41 7 30 3.41"/> <path d="M4,14V8H18V6H4A2.0023,2.0023,0,0,0,2,8v6a2.0023,2.0023,0,0,0,2,2H26V14Z"/> <rect fill="none" data-name="&lt;Transparent Rectangle&gt;" height="16" id="_Transparent_Rectangle_" width="16"/> </svg>'}
+
 	text @MV_ICON_SAVE
 	{$'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-floppy2-fill" viewBox="0 0 16 16"><path d="M12 2h-2v3h2z"/><path d="M1.5 0A1.5 1.5 0 0 0 0 1.5v13A1.5 1.5 0 0 0 1.5 16h13a1.5 1.5 0 0 0 1.5-1.5V2.914a1.5 1.5 0 0 0-.44-1.06L14.147.439A1.5 1.5 0 0 0 13.086 0zM4 6a1 1 0 0 1-1-1V1h10v4a1 1 0 0 1-1 1zM3 9h10a1 1 0 0 1 1 1v5H2v-5a1 1 0 0 1 1-1"/></svg>'}
 }

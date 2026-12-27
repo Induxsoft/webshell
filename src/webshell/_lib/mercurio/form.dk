@@ -114,8 +114,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 				op = mview.opt(o, "op", "")
 				cap = mview.opt(o, "caption", op)
 				tit = mview.opt(o, "title", cap)
-				// icon (D126): solo el icono, con el texto al pasar el ratón; icon_text: icono y texto
-				if mview.opt(o, "icon", "") != "" { cap = mview.icono(mview.opt(o, "icon", "")) + ifstr(mview.flag(o, "icon_text", @false), " " + cap, "") }
+				// icon: el contenido lo arma mview.btn_html (solo el icono; icon_text: icono y texto)
 				// Botón de documento (Mercurio, venta): when = estados en que se ve, new = solo en nuevo, saved = solo
 				// guardado, save = guardar con esos valores, then = a dónde ir después ({id}), click = función
 				// del módulo propio de la entidad. op = la operación del DDM cuyo privilegio se pide.
@@ -126,22 +125,22 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 				if mview.opt(o, "action", "") != "" { puede = @puede_guardar || mview.can(mview.opt(o, "action", "")) }
 				if ve && mview.has(o, "save") && puede
 				{
-					#$ button(type="button" class="#<@MV_BTN>" "#<ifstr(mview.opt(o,'id','')!='','id','')>"="#<mview.opt(o,'id','')>" title="#<tit>" "data-mv-save"="" onclick="V12Document.save(#<to.json(@@(o,'&save'))>, '#<mview.opt(o,'then','')>')"){$"#<cap>"}
+					#$ button(type="button" class="#<@MV_BTN>" "#<ifstr(mview.opt(o,'id','')!='','id','')>"="#<mview.opt(o,'id','')>" title="#<tit>" "data-mv-save"="" onclick="V12Document.save(#<to.json(@@(o,'&save'))>, '#<mview.opt(o,'then','')>')"){$"#<mview.btn_html(o,cap)>"}
 					#!
 				}
 				if ve && not(mview.has(o, "save")) && mview.has(o, "click")
 				{
-					#$ button(type="button" class="#<@MV_BTN>" "#<ifstr(mview.opt(o,'id','')!='','id','')>"="#<mview.opt(o,'id','')>" title="#<tit>" "data-mv-op"="#<op>" onclick="#<mview.opt(o,'click','')>(this)"){$"#<cap>"}
+					#$ button(type="button" class="#<@MV_BTN>" "#<ifstr(mview.opt(o,'id','')!='','id','')>"="#<mview.opt(o,'id','')>" title="#<tit>" "data-mv-op"="#<op>" onclick="#<mview.opt(o,'click','')>(this)"){$"#<mview.btn_html(o,cap)>"}
 					#!
 				}
 				if ve && not(mview.has(o, "save")) && not(mview.has(o, "click")) && mview.has(o, "then")
 				{
-					#$ button(type="button" class="#<@MV_BTN>" "#<ifstr(mview.opt(o,'id','')!='','id','')>"="#<mview.opt(o,'id','')>" title="#<tit>" "data-mv-op"="#<op>" onclick="V12Document.goto('#<mview.opt(o,'then','')>')"){$"#<cap>"}
+					#$ button(type="button" class="#<@MV_BTN>" "#<ifstr(mview.opt(o,'id','')!='','id','')>"="#<mview.opt(o,'id','')>" title="#<tit>" "data-mv-op"="#<op>" onclick="V12Document.goto('#<mview.opt(o,'then','')>')"){$"#<mview.btn_html(o,cap)>"}
 					#!
 				}
 				if ve && not(mview.has(o, "save")) && not(mview.has(o, "click")) && not(mview.has(o, "then")) && op != "" && not(@nuevo)
 				{
-					#$ button(type="button" class="#<@MV_BTN>" title="#<cap>" "data-el-op"="#<op>" onclick="V12Document.run('#<op>')"){$"#<cap>"}
+					#$ button(type="button" class="#<@MV_BTN>" title="#<cap>" "data-el-op"="#<op>" onclick="V12Document.run('#<op>')"){$"#<mview.btn_html(o,cap)>"}
 					#!
 				}
 			}
@@ -217,10 +216,18 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 	barra<"hidden*">: mview.hidden(oculto)
 
 	despues = mview.opt(F, "after_save", "list")
+	// tabs_style: "line": las pestañas de las capturas de antes (la activa con fondo suave y raya abajo, sin marco)
+	tabs_linea = (mview.opt(F, "tabs_style", "") == "line")
 
-	#$ div(class="#<mview.opt(F,'container','container-lg')>" id="view" "#<ifstr(mview.look('style','')!='','style','')>"="#<mview.look('style','')>")
+	#$ div(class="#<mview.opt(F,'container','container-lg')>#<ifstr(tabs_linea,' mv-tabs-linea','')>" id="view" "#<ifstr(mview.look('style','')!='','style','')>"="#<mview.look('style','')>")
 	{
 		#!
+		if tabs_linea
+		{
+			#$
+			style{$".mv-tabs-linea .nav-tabs .nav-link{padding-top:.25rem;padding-bottom:.25rem}.mv-tabs-linea .nav-tabs .nav-link.active{border:none!important;border-bottom:2px solid var(--et-accent,var(--ixt-accent,#0B5ED7))!important;color:var(--et-fg,var(--ixt-fg,#000))!important;background-color:var(--et-sel-bg-soft,var(--ixt-sel-bg-soft,#F0F8FF))!important}"}
+			#!
+		}
 		// look.bar icons: la barra de los formularios anteriores a uie.printV12FormBar: título y Refrescar, Guardar y Salir con
 		// icono, siempre a la vista (también en pantalla angosta)
 		ref lcss = list.create()
@@ -369,20 +376,20 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 					}
 					#!
 				}
-				// Pestaña de las partidas en pantalla angosta (lines.tab, «Productos» de la captura de hoy): bajo 992 px
+				// Pestaña de las partidas en pantalla angosta (lines.tab, «Productos» de la captura de hoy): bajo 576 px, como antes
 				// la cuadrícula se ve solo con ella (los totales siempre, como hoy); las demás pestañas, sin ella
 				ln_tab = ""
 				if @mv_kind == "document" && mview.has(F, "lines") && mview.has(F, "tabs") { ln_tab = field.dstr(F, "lines/tab", "") }
 				if ln_tab != ""
 				{
 					#$
-					style{$"@media (max-width: 991.98px) { #mv_form.mv-ver-partidas .tab-content > .tab-pane { display: none !important; } #mv_form:not(.mv-ver-partidas) .mv-partidas { display: none !important; } }"}
+					style{$"@media (max-width: 575.98px) { #mv_form.mv-ver-partidas .tab-content > .tab-pane { display: none !important; } #mv_form:not(.mv-ver-partidas) .mv-partidas { display: none !important; } }"}
 					script{$'document.addEventListener("DOMContentLoaded", function () {
 						var f = document.getElementById("mv_form"), b = document.getElementById("tab_lines");
 						if (!f || !b) return;
 						f.addEventListener("shown.bs.tab", function (e) { f.classList.toggle("mv-ver-partidas", e.target === b); });
 						window.addEventListener("resize", function () {
-							if (window.innerWidth >= 992 && f.classList.contains("mv-ver-partidas")) { var t = document.getElementById("tab_0"); if (t && window.bootstrap) bootstrap.Tab.getOrCreateInstance(t).show(); }
+							if (window.innerWidth >= 576 && f.classList.contains("mv-ver-partidas")) { var t = document.getElementById("tab_0"); if (t && window.bootstrap) bootstrap.Tab.getOrCreateInstance(t).show(); }
 						});
 					});'}
 					#!
@@ -413,7 +420,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 						if ln_tab != ""
 						{
 							#$
-							li(class="nav-item d-lg-none" role="presentation")
+							li(class="nav-item d-sm-none" role="presentation")
 							{
 								button(class="nav-link #<mview.look('tab','')>" type="button" role="tab" id="tab_lines" "data-bs-toggle"="tab" "data-bs-target"="#mv_tab_lines"){$"#<ln_tab>"}
 							}
@@ -480,7 +487,8 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 					div(class="mv-partidas mt-2")
 					{
 						#!
-						if mview.has(ln, "tools") { do mview.tools(@@(ln, "&tools"), E) }
+						// bar: "inline": la barra de la cuadrícula de antes (aviso a la izquierda, botones a la derecha, sin borde)
+						if mview.has(ln, "tools") { do mview.tools.barra(@@(ln, "&tools"), E, mview.opt(ln, "bar", ""), mview.opt(ln, "bar_hint", "")) }
 						do mview.grid(ln, doc, E, @base_path + "/" + entidad)
 						#$
 					}
@@ -489,10 +497,19 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 				if @mv_kind == "document" && mview.has(F, "totals")
 				{
 					ref tot = @@(F, "&totals")
-					#$
-					div(class="row justify-content-end mt-2 mv-totales")
+					// totals_bar: los totales en una barra al pie, a todo lo ancho (la venta de hoy); sin ella, la tabla a la derecha
+					barra_tot = mview.flag(F, "totals_bar", @false)
+					#!
+					if barra_tot
 					{
-						div(class="col-sm-6 col-md-4 col-lg-3")
+						#$
+						style{$".mv-totales-barra table{width:100%;margin:0;background:rgba(var(--bs-light-rgb,248,249,250),1);border:1px solid var(--bs-border-color,#dee2e6)}.mv-totales-barra tbody{display:flex;justify-content:space-between;flex-wrap:wrap}.mv-totales-barra tr{display:flex;gap:.35rem;align-items:baseline;padding:.45rem .55rem}.mv-totales-barra th,.mv-totales-barra td{border:0;padding:0;font-weight:700;background:transparent;white-space:nowrap}.mv-totales-barra th.fw-normal,.mv-totales-barra td{font-weight:700!important}.mv-totales-barra th:after{content:':'}.mv-totales-barra tr:last-child{font-size:1.1em}.mv-totales-barra{position:sticky;bottom:0;z-index:5;background:var(--bs-body-bg,#fff)}.mv-menu-item[aria-pressed=true]:before{content:'✓ '}@media (max-width:575px){.mv-totales-barra tbody{display:grid;grid-template-columns:1fr 1fr}.mv-totales-barra tr{justify-content:space-between;padding:.2rem .55rem}.mv-totales-barra tr:last-child{font-size:1.15rem}.mv-totales-barra tr:last-child td{color:var(--bs-primary,#0d6efd)}}"}
+						#!
+					}
+					#$
+					div(class="row justify-content-end mt-2 mv-totales#<ifstr(barra_tot,' mv-totales-barra','')>")
+					{
+						div(class="#<ifstr(barra_tot,'col-12','col-sm-6 col-md-4 col-lg-3')>")
 						{
 							table(class="table table-sm mb-0")
 							{
