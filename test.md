@@ -41,3 +41,4 @@
 | P3 | `"save_caption": "{icon}"` | El botón Guardar es solo el icono de guardar, con `title="Guardar"`; sin la clave: «Guardar» en catálogos e icono + «Guardar» en documentos, como antes |
 | P4 | `"css": [...]` | Cada hoja sale como `<link rel="stylesheet">` en la página de la ficha |
 | P5 | Fichas sin esas claves (venta, cliente, catálogos de catbas) | Sin cambios: mismas clases, etiquetas y botones que con la 1.6.9 |
+| P6 | Columna de colección con `"suffix": "%"` (% Representación del ensamble de prodserv) | La celda muestra el valor con «%» (atributo `sufix` de `edit-th`), como antes; las columnas sin la clave no cambian |
