@@ -555,7 +555,8 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 					if fn == "" { do mview.__err(errs, cx, "missing 'field'") }
 					else
 					{
-						if isnull(mview.field(st, fn)) { do mview.__err(errs, cx, "field '" + fn + "' is not declared by element '" + @elem_name + "'") }
+						// «_nombre»: un control de la pantalla que no se guarda (país y estado del domicilio)
+						if findstr(fn, "_") != 0 && isnull(mview.field(st, fn)) { do mview.__err(errs, cx, "field '" + fn + "' is not declared by element '" + @elem_name + "'") }
 					}
 				}
 			}
@@ -903,6 +904,9 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		}
 		n = @@(c, "$field")
 		ref f = mview.field(E, n)
+		// «_nombre»: un control de la pantalla que no se guarda; va sin name
+		propio = (findstr(n, "_") == 0)
+		if propio { ref f = record.create() }
 		if isnull(f) { return 0 }
 		tipo = field.dstr(f, "type", "string")
 		control = mview.opt(c, "control", "")
@@ -941,7 +945,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			dp = ""
 			cls_lbl = trim(mview.look("label", "") + ifstr(mview.flag(c, "main", @false), " fw-bold", "") + " " + mview.opt(c, "label_class", ""))
 			cls_in = trim(mview.opt(c, "input", mview.look("input", "induxsoft-form-control")) + " " + mview.opt(c, "input_class", ""))
-			cls_sel = trim(mview.look("select", "induxsoft-form-select") + " " + mview.opt(c, "input_class", ""))
+			cls_sel = trim(mview.opt(c, "input", mview.look("select", "induxsoft-form-select")) + " " + mview.opt(c, "input_class", ""))
 		}
 		para = ifstr(etq == "label" && mview.look("label_for", "true") == "true", "for", "")
 		nota = mview.opt(c, "placeholder", "")
@@ -984,7 +988,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 					#!
 				}
 				#$
-				select(class="#<cls_sel>" name="#<nm>" id="#<id>" "data-mv-options"="#<to.json(opl)>" "#<req>"="" "#<ifstr(ro!='','disabled','')>"="")
+				select(class="#<cls_sel>" "#<ifstr(propio,'','name')>"="#<nm>" id="#<id>" "data-mv-options"="#<to.json(opl)>" "#<req>"="" "#<ifstr(ro!='','disabled','')>"="")
 				{
 					#!
 					if mview.flag(c, "empty", @false)
@@ -1124,7 +1128,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 				div(class="#<mview.opt(c,'check_class','form-check')>")
 				{
 					input(type="hidden" name="#<n>" value="0")
-					input(class="#<trim('form-check-input '+mview.opt(c,'input_class',''))>" type="checkbox" name="#<n>" id="#<id>" value="1" "#<ifstr(parse.bool(v),'checked','')>"="" "#<ifstr(ro!='','disabled','')>"="")
+					input(class="#<trim(mview.opt(c,'input','form-check-input')+' '+mview.opt(c,'input_class',''))>" type="checkbox" name="#<n>" id="#<id>" value="1" "#<ifstr(parse.bool(v),'checked','')>"="" "#<ifstr(ro!='','disabled','')>"="")
 					label(class="#<trim('form-check-label '+mview.opt(c,'label_class',''))>" "for"="#<id>"){$"#<cap>"}
 				}
 			}

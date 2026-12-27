@@ -73,7 +73,7 @@
     "fieldPath": {
       "type": "string",
       "pattern": "^[a-z_][a-z0-9_]*(\\.[a-z_][a-z0-9_]*)*$",
-      "description": "Exposed name in the element: a field, a reference path (cliente.codigo), a virtual or a compute."
+      "description": "Exposed name in the element: a field, a reference path (cliente.codigo), a virtual or a compute. In a select, _name is a control of the screen that is not saved."
     },
     "csvOrList": {
       "oneOf": [
@@ -998,7 +998,7 @@
         },
         "input": {
           "type": "string",
-          "description": "With form.look: classes of this field's input instead of look.input."
+          "description": "With form.look: classes of this field's input (text, select or check) instead of the ones of look."
         },
         "input_class": {
           "type": "string",
