@@ -251,6 +251,20 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 		new p { @"id": paquete }
 		return dbr.num(@("&database"), "SELECT COUNT(*) FROM sys_app_catalog WHERE pack_id = @id", p) > 0
 	}
+	mview.__lbutton::cap, bclick, btit, bid, bhref
+	{
+		if bclick != ""
+		{
+			#$ button(type="button" class="#<@MV_BTN>" id="#<bid>" title="#<btit>" onclick="#<bclick>"){$"#<cap>"}
+			#!
+		}
+		else
+		{
+			#$ a(class="#<@MV_BTN>" title="#<btit>" href="#<bhref>"){$"#<cap>"}
+			#!
+		}
+		return 1
+	}
 	mview.__lbuttons::en_li
 	{
 		for i = 0; i < list.count(@mv_list_buttons)
@@ -276,14 +290,12 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 				bclick = mview.opt(o, "click", "")
 				btit = mview.opt(o, "title", "")
 				bid = mview.opt(o, "id", "")
-				if bclick != ""
-				{
-					#$ "#<ifstr(en_li,'li','span')>"{ button(type="button" class="#<@MV_BTN>" id="#<bid>" title="#<btit>" onclick="#<bclick>"){$"#<cap>"} }
-					#!
-				}
+				bhref = mview.keep(bhref, @mv_keep)
+				// en la barra de menús, el botón sin caja (en 390 px una caja vacía deja su hueco)
+				if en_li { do mview.__lbutton(cap, bclick, btit, bid, bhref) }
 				else
 				{
-					#$ "#<ifstr(en_li,'li','span')>"{ a(class="#<@MV_BTN>" title="#<btit>" href="#<mview.keep(bhref,@mv_keep)>"){$"#<cap>"} }
+					#$ span{ #! do mview.__lbutton(cap, bclick, btit, bid, bhref) } #$
 					#!
 				}
 			}
@@ -568,7 +580,7 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 						#!
 					}
 					#$
-					div(class="flex-grow-1")
+					div(class="flex-grow-1" "#<ifstr(mview.opt(@mv_Y,'period_style','')!='','style','')>"="#<mview.opt(@mv_Y,'period_style','')>")
 					{
 						"filter-date-range"(
 							"form"="##<@mv_form>"
@@ -722,7 +734,7 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 				else if sp != ""
 				{
 					#$
-					div(class="#<cls_busca>")
+					div(class="#<cls_busca>" "#<ifstr(mview.opt(@mv_Y,'search_style','')!='','style','')>"="#<mview.opt(@mv_Y,'search_style','')>")
 					{
 						"filter-text"("id"="mv_fil_text" "text-field"="#<sp>" "placeholder"="#<mview.opt(L,'search_placeholder','Buscar ...')>" "form"="##<@mv_form>" "value"="#<field.dstr(P,sp,'')>" "auto-submit"="true" "class"="w-100"){$""}
 					}
@@ -747,6 +759,8 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 				}
 				#$
 			}
+		}
+		// fuera del formulario: su último renglón es el de los filtros (no se parte: webshell.escritorio.css)
 			style{$'.mv-btn-icono { display:inline-flex; align-items:center; justify-content:center; padding:.25rem .45rem; line-height:1; }'}
 			#!
 			// list.rules {field, from, options} con filters_apply: al cambiar el filtro from, las opciones del filtro field se vuelven a pedir
@@ -782,9 +796,6 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 				'}
 				#!
 			}
-			#$
-		}
-		#!
 		return 1
 	}
 	// bar: barra sencilla, sin menús ni acciones del DET (catálogos de hoy con <paquete>/_common/list.dk y
