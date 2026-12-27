@@ -683,6 +683,14 @@
               "type": "string",
               "default": "d-flex gap-2 flex-wrap align-items-center"
             },
+            "period_style": {
+              "type": "string",
+              "description": "Inline style of the date period box (min-width:min(100%,18rem);)."
+            },
+            "search_style": {
+              "type": "string",
+              "description": "Inline style of the search box."
+            },
             "top": {
               "type": "string",
               "description": "Classes of a box around the bar and the filters inside the top area."
