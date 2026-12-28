@@ -42,3 +42,4 @@
 | P4 | `"css": [...]` | Cada hoja sale como `<link rel="stylesheet">` en la página de la ficha |
 | P5 | Fichas sin esas claves (venta, cliente, catálogos de catbas) | Sin cambios: mismas clases, etiquetas y botones que con la 1.6.9 |
 | P6 | Columna de colección con `"suffix": "%"` (% Representación del ensamble de prodserv) | La celda muestra el valor con «%» (atributo `sufix` de `edit-th`), como antes; las columnas sin la clave no cambian |
+| P7 | Pantalla que enlaza `/$/webshell/css/mercurio.barra-propia.css` (líneas, catálogos de catbas, bancos, operaciones de la cuenta del cliente y proveedor), a 390 px | La barra no se pliega: título a la izquierda y los botones a la derecha, como su barra propia de antes; las demás pantallas no cambian |

@@ -1,0 +1,19 @@
+/*
+    webshell (V12 Mercurio, D126): barra de las pantallas que antes tenían barra propia (líneas, catálogos de catbas,
+    bancos y movimientos, operaciones de la cuenta del cliente y del proveedor). Antes no se plegaba en pantalla angosta:
+    título a la izquierda y los botones a la derecha, siempre a la vista. La pantalla la enlaza (css de vista.json o su
+    módulo); las demás no cambian.
+*/
+@media screen and (max-width: 991px) {
+    #v12NavBar .collapse:not(.show) { display: flex !important; }
+    #v12NavBar .collapse:not(.show) button:not(.no-hidden),
+    #v12NavBar .collapse:not(.show) a:not(.no-hidden) { display: inline-flex !important; }
+    #v12NavBar .navbar-toggler { display: none !important; }
+    #main_bar { grid-template-columns: minmax(0, 1fr) auto !important; align-items: center; }
+    #v12FormBar_content { grid-column: auto !important; width: auto !important; }
+    #v12NavBar .navbar-nav { flex-direction: row !important; flex-wrap: nowrap; }
+    #v12NavBar .btn-main-action { border: 1px solid var(--bs-secondary, #6c757d) !important; text-align: center; }
+    #btn_go_back { position: static !important; }
+    #btn_go_back::before { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2216%22%20height%3D%2216%22%20fill%3D%22currentColor%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M2.146%202.854a.5.5%200%201%201%20.708-.708L8%207.293l5.146-5.147a.5.5%200%200%201%20.708.708L8.707%208l5.147%205.146a.5.5%200%200%201-.708.708L8%208.707l-5.146%205.147a.5.5%200%200%201-.708-.708L7.293%208z%22%2F%3E%3C%2Fsvg%3E") !important; }
+    #v12FormBar_title { padding-left: 0 !important; }
+}
