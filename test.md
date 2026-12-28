@@ -174,3 +174,6 @@ Venta, compra, entrada y traspaso (`capture.tab: "cells"`). Lector simulado con 
 | PT4 | Girar el teléfono (844×390) | Sin lugar para la tabla, se desplaza la pantalla; al volver a girar, la tabla otra vez |
 | PT5 | Requisición en el teléfono (sin pestaña Productos) | La tabla ocupa al menos 55 % del alto y la pantalla se desplaza hasta los totales |
 | PT6 | Imprimir (Ctrl+P) un documento de 60 partidas | Sin cambio: todas las partidas y los totales al final |
+| PT7 | Leer 30 productos seguidos en compra, venta, entrada y órdenes a 390, 360 y 1366 px (1.6.46) | El renglón que se captura queda a la vista; la tabla no regresa al primero cuando cambia el alto de los totales |
+| PT8 | Desplazar la tabla a mano y cambiar el alto de los totales o girar el teléfono | La tabla se queda donde estaba |
+| PT9 | Compra nueva en el teléfono, pestaña Productos | La tabla crece con los renglones hasta los totales |

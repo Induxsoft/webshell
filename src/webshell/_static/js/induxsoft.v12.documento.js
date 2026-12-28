@@ -222,7 +222,17 @@
     // webshell.views.js), también en el teléfono. El que se desplaza es el contenedor propio de la EdiTable (la caja es flex,
     // como la de antes): con el desplazamiento en la caja, los títulos se iban con los renglones.
     var ALTO_MIN = 120;     // encabezado y dos renglones: con más, en una ventana baja la tabla quedaba debajo de los totales
+    // Medir quita por un momento el tope de la tabla y con eso regresaba al primer renglón: se repone lo que estaba desplazado
     function ajustaAlto() {
+        var movidos = [], raiz = D.table && (D.table._shadow || D.table.shadowRoot);   // el shadow de la EdiTable es cerrado
+        var ve = function (e) { if (e.scrollTop || e.scrollLeft) movidos.push([e, e.scrollTop, e.scrollLeft]); };
+        if (raiz) raiz.querySelectorAll('div').forEach(ve);
+        for (var p = D.table; p; p = p.parentElement) ve(p);
+        try { mideAlto(); } finally {
+            movidos.forEach(function (m) { if (m[0].scrollTop !== m[1]) m[0].scrollTop = m[1]; if (m[0].scrollLeft !== m[2]) m[0].scrollLeft = m[2]; });
+        }
+    }
+    function mideAlto() {
         var f = D.form, tot = f && document.querySelector('.mv-totales-barra');
         // sin totales, igual si la captura tiene renglones de relleno (lines.min_rows): la tabla llega al pie de la pantalla
         if (!D.table || (!tot && !D.table.getAttribute('data-mv-min-rows'))) return;
@@ -248,17 +258,20 @@
         // sin pestaña propia (requisición), debajo de los campos: al menos 55 % de la pantalla, como antes, y la pantalla se desplaza
         var medio = Math.round(global.innerHeight * .55);
         if (!ancho && !$('tab_lines') && lim - top - pie < medio) { c.style.maxHeight = medio + 'px'; return; }
-        var alto = Math.max(ALTO_MIN, Math.floor(lim - top - 4));
-        c.style.maxHeight = alto + 'px';
+        // se mide con la tabla llena (alto fijo), aunque tenga pocos renglones: si no, el tope salía del alto que ocupaba en ese
+        // momento y ya no crecía al capturar más
+        var alto = Math.max(ALTO_MIN, Math.floor(lim - top - 4)), pon = function (h) { alto = Math.max(ALTO_MIN, h); c.style.height = alto + 'px'; };
+        pon(alto);
         if (tot) tot.style.position = 'static';
         var fondo = Math.max(tot ? tot.getBoundingClientRect().bottom : 0, vista.getBoundingClientRect().bottom);
         if (tot) tot.style.position = '';
         var sobra = Math.ceil(fondo + 1 - lim);
-        // desde el alto que la tabla ocupa: si no llena el máximo, bajarlo no la encogía y los totales tapaban un renglón
-        if (sobra > 0) c.style.maxHeight = Math.max(ALTO_MIN, Math.floor(Math.min(alto, c.getBoundingClientRect().height)) - sobra) + 'px';
+        if (sobra > 0) pon(alto - sobra);
         // angosta: que los totales pegados al pie no pisen el borde de la tabla
         var pisa = tot && !ancho ? Math.ceil(c.getBoundingClientRect().bottom - tot.getBoundingClientRect().top) : 0;
-        if (pisa > 0) c.style.maxHeight = Math.max(ALTO_MIN, Math.floor(c.getBoundingClientRect().height) - pisa) + 'px';
+        if (pisa > 0) pon(alto - pisa);
+        c.style.maxHeight = alto + 'px';
+        c.style.height = '';
     }
     // La tabla trae a la vista el renglón elegido sin contar los totales pegados al pie: al bajar con el teclado quedaba detrás
     function sobreTotales() {
