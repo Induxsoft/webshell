@@ -4350,7 +4350,7 @@ class EditTable extends HTMLElement
         
         let columnDef = this.Columns.find((col) => { return (col.field === field) });
         let thead = this.GetTHead();
-        let th = thead.querySelector(`[field=${field}]`);
+        let th = thead.querySelector(`[field="${field}"]`);
         
         columnDef["sort"] = sort;
 
