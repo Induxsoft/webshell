@@ -108,6 +108,10 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "zero": {
+          "type": "boolean",
+          "description": "A null number is shown as zero."
+        },
         "field": {
           "$ref": "#/$defs/fieldPath"
         },
@@ -239,6 +243,8 @@
       "additionalProperties": false,
       "required": [],
       "properties": {
+        "plain": {"type": "boolean", "description": "The search control keeps its own size."},
+        "required": {"type": "boolean", "description": "The search control is marked as required."},
         "field": {
           "$ref": "#/$defs/fieldPath",
           "description": "Field of the element filtered. With name, the list common view (catalog.dkh) passes the value of name as f.<field><op>."
@@ -673,6 +679,10 @@
           "maxItems": 3,
           "description": "Names of the select filters whose chosen text goes in the header of the printed list."
         },
+        "print_date_label": {
+          "type": "string",
+          "description": "Text before the date in the printed header (Impresión: )."
+        },
         "layout": {
           "type": "object",
           "additionalProperties": false,
@@ -700,6 +710,14 @@
             "search_style": {
               "type": "string",
               "description": "Inline style of the search box."
+            },
+            "search": {
+              "type": "string",
+              "description": "Classes of the search box."
+            },
+            "plain": {
+              "type": "boolean",
+              "description": "The work area only takes the height of its content."
             },
             "top": {
               "type": "string",
