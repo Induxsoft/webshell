@@ -167,6 +167,36 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 			}
 		}
 	}
+	// Una columna de otra tabla (unidad.descripcion) lleva su valor en el renglón con ese mismo nombre: EdiTable ordena, agrupa,
+	// suma y exporta por el nombre del campo, no por la ruta
+	for i = 0; i < list.count(lc)
+	{
+		cf = mview.opt(list.obj(lc, i), "field", "")
+		if contains(cf, ".") && not(contains(cf, "/"))
+		{
+			ref ruta = split(cf, ".")
+			for j = 0; j < list.count(items)
+			{
+				ref o = list.obj(items, j)
+				ref h = o
+				for k = 0; k < list.count(ruta) - 1
+				{
+					if not(isnull(h)) { ref h = @@(h, "&" + list.str(ruta, k)) }
+				}
+				hoja = list.str(ruta, list.count(ruta) - 1)
+				if not(field.exist(o, cf))
+				{
+					vs = ""
+					if not(isnull(h)) { if field.exist(h, hoja) { vs = @@(h, "$" + hoja) } }
+					// un número se copia como número, para que ordene y sume bien
+					nu = @false
+					if trim(vs) != "" { nu = field.typeof(h, hoja) != 1 }
+					if nu { o<cf>: @@(h, "#" + hoja) }
+					else { o<cf>: vs }
+				}
+			}
+		}
+	}
 	// EdiTable pinta las celdas como HTML (uie.dbeditable no pasa html-encode): un código como <AEI> saldría vacío. Se
 	// cambian < y > por sus entidades, como la consulta de categorías de siempre; & no, para no escapar dos veces lo que
 	// ya venga con entidades.
