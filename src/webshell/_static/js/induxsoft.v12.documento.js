@@ -346,7 +346,8 @@
                 var j = await r.json(), plano = {};
                 (function junta(o, n) {
                     if (!isObject(o) || n > 3) return;
-                    Object.keys(o).forEach(function (k) {
+                    // primero los campos propios: el código de una referencia (cliente.codigo) no tapa el del registro
+                    Object.keys(o).sort(function (x, y) { return isObject(o[x]) - isObject(o[y]); }).forEach(function (k) {
                         if (isObject(o[k])) junta(o[k], n + 1);
                         else {
                             var c = k.toLowerCase().replace(/^uf_/, '');      // el elemento expone sin uf_ lo que la tabla llama uf_codigo
