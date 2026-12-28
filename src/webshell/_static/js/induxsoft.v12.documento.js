@@ -455,6 +455,7 @@
                 editable: c.editable,
                 tabMode: c.tab,
                 tabAfterCode: c.tab_after_code,
+                readings: c.tab === 'cells',      // documentos: Tab y Enter dejan el cursor en Cantidad o Unidad, y ahí cae la lectura siguiente
                 lookup: {
                     source: D.base + '?_view=buscar-' + lookup,
                     key: key,

@@ -87,6 +87,7 @@
         notesField: 'notas',
         editable: null,
         tabMode: null,                // 'cells': Tab y Mayús+Tab pasan por todas las celdas visibles (EdiTable tab-mode); sin él, por las que se capturan
+        readings: false,              // true: una lectura del lector de códigos entra como producto aunque el cursor no esté en Código
         tabAfterCode: null,           // con tabMode 'cells': a dónde va Tab al terminar de escribir un código (p. ej. 'unidad'); sin él, a la celda de al lado
         lookup: {},
         keepOnChange: ['cantidad', 'notas'],
@@ -316,7 +317,11 @@
     }
     _firstEmpty() {
       let i = this.rows.findIndex((r) => !this.hasCode(r));
-      if (i < 0 && this.et.AutoAddRow) { this.et.InsertRow(undefined, true); i = this.rows.length - 1; }
+      if (i < 0 && this.et.AutoAddRow) {
+        // InsertRow no agrega a DataArray si la tabla no tiene valores predeterminados: el índice es el que sigue al último
+        i = this.rows.length;
+        if (i >= this.et.TRCount()) this.et.InsertRow(undefined, true);
+      }
       return i;
     }
     _nextCode(idx) {
@@ -502,8 +507,9 @@
         id: ++this.seq, row, field, text: typed, state: 'searching',
         prev: st ? st.prev : { code: get(row, o.codeField), desc: o.descField ? get(row, o.descField) : undefined },
         hadProduct: st ? st.hadProduct : this.hasCode(row),
-        tick: this.tick, keep: (extra && extra.keep) || null
+        tick: this.tick, keep: (extra && extra.keep) || null, read: this._readText === typed
       };
+      this._readText = null;
       this.state.set(row, req);
       const before = clone(row), work = clone(row);
       set(work, field, typed);
@@ -524,7 +530,7 @@
       if (ex.length === 1) { this._apply(req, ex[0], {}); return; }
       req.list = Array.isArray(list) ? list : [];
       req.state = (list && list.length) ? 'ambiguous' : 'notfound';
-      if (this._userOn(idx)) { this._pick(req.row, req.field, req.text, req, true); return; }
+      if (!req.read && this._userOn(idx)) { this._pick(req.row, req.field, req.text, req, true); return; }
       const what = req.state === 'notfound' ? 'no existe' : 'coincide con varios productos';
       this._markPending(req, 'El código «' + req.text + '» del renglón ' + (idx + 1) + ' ' + what + '; quedó pendiente (F4 en su celda para buscarlo).');
     }
@@ -673,6 +679,7 @@
     _onKey(e) {
       if (!this.inited || this.detached) return;
       const et = this.et, o = this.o;
+      if (this._reading(e)) return;                   // lectura de un lector de códigos
       if (et._f8Pend) return;                         // tecleo rápido en curso: EdiTable repite las teclas en el editor
       const c = this.cur();
       if (!c) return;
@@ -705,6 +712,65 @@
         }, 0);
       }
       if (k === 'ArrowDown' && !e.shiftKey && !ctrl) setTimeout(() => this._downToCode(), 0);
+    }
+    // Lector de códigos: escribe la clave en ráfaga (unos ms por tecla) y la termina en Enter, en Tab o en nada. Antes, si el
+    // cursor no estaba en Código, la lectura se perdía; con el cursor en Cantidad quedaba como cantidad. Si cae en una celda
+    // que no es de texto libre (notas, lote, serie, caducidad), entra como producto en el primer renglón libre.
+    _reading(e) {
+      if (!this.lines || !this.o.readings || e.isTrusted === false) return false;         // teclas repetidas por EdiTable: ya se contaron
+      const k = e.key || '', ts = e.timeStamp;
+      if (k === 'Shift' || k === 'CapsLock' || k === 'AltGraph') return false;
+      let b = this._burst;
+      clearTimeout(this._burstT);
+      if (k.length === 1 && k !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (!b || ts - b.last > 50) {
+          const c = this.cur(), inp = this.et.EdiTable.GetInput();
+          b = this._burst = { text: '', t0: ts, cell: c, pre: inp && 'value' in inp && inp.tagName !== 'SELECT' ? inp.value : null };
+        }
+        b.text += k; b.last = ts;
+        // sin terminador: fuera de Código no hay quien la confirme
+        if (b.text.length >= 8) this._burstT = setTimeout(() => { if (this._burst === b && this._isReading(b) && this._readsHere(b)) { this._burst = null; this._readIn(b, null); } }, 120);
+        return false;
+      }
+      this._burst = null;
+      if (!b || (k !== 'Enter' && k !== 'Tab') || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || ts - b.last > 50 || !this._isReading(b)) return false;
+      if (this._readsHere(b)) { this._stop(e); this._readIn(b, k); return true; }
+      if (b.cell && (b.cell.field === this.o.codeField || b.cell.field === this.o.descField)) {
+        this._readText = b.text;                                       // si no existe, no abre el buscador: ahí se perdería la siguiente
+        if (k === 'Tab' && this.reader && b.cell.field === this.o.codeField) {
+          this._stop(e);
+          this._afterPend(() => { const c = this.cur(); if (c) this._enterCode(c); });
+          return true;
+        }
+      }
+      return false;
+    }
+    // 6 teclas, o 4 si trae letras (una clave corta): nadie escribe así de rápido
+    _isReading(b) { return b.text.length >= (/[^0-9.,]/.test(b.text) ? 4 : 6) && (b.last - b.t0) / (b.text.length - 1) <= 20; }
+    _readsHere(b) {
+      const c = b.cell, o = this.o;
+      if (!c || !c.field || c.field === o.codeField || this.busy) return false;
+      if (c.field === o.descField) return this.hasCode(c.row);
+      if ([o.notesField, 'notas', 'lote', 'serie', 'fcad'].includes(c.field)) return false;
+      const cd = this.et.GetColumnDefOfTd(c.td);
+      return !(cd && cd.type === 'Memo');
+    }
+    _afterPend(fn) { if (this.et._f8Pend) setTimeout(() => this._afterPend(fn), 2); else fn(); }
+    _readIn(b, k) {
+      this._afterPend(() => {
+        const inp = this.et.EdiTable.GetInput();
+        if (inp) {
+          if (b.pre != null && b.pre !== '') { inp.value = b.pre; this.confirmOpen(); }      // lo que ya había escrito a mano se queda
+          else this.et.CancelEdit(inp.closest('td'));
+        }
+        const i = this._firstEmpty();
+        if (i < 0) { this.say('No hay renglón libre para «' + b.text + '».', 'warn'); return; }
+        const row = this.ensureRow(i), o = this.o;
+        this._readText = b.text;
+        this._lookup(row, o.codeField, b.text, {});
+        if (this.reader) this._nextCode(i);
+        else this.focusCell(row, (k === 'Tab' && o.tabAfterCode) || o.qtyField);
+      });
     }
     _enterCode(c) {
       const o = this.o;
