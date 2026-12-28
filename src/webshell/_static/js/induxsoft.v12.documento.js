@@ -513,6 +513,7 @@
                 });
                 if (!hay.length || box.hidden) return;
                 var g = Math.min.apply(null, hay.map(function (x) { return x.g; }));
+                if (g === 2 && hay.length > 1) return;       // ni clave ni nombre: no se sabe cuál se repite, se queda el mensaje general
                 hay = hay.filter(function (x) { return x.g === g; });
                 var primero = hay[0].c;
                 box.textContent = 'Ya existe otro registro con ' + hay.map(function (x) { return x.t; }).join(' y ') + '.';
