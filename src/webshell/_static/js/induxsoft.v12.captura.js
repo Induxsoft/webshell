@@ -254,6 +254,7 @@
       ik.setAttribute('empty-search', 'true');
       ik.setAttribute('hidden-input', 'false');
       ik.setAttribute('box-title-text', L.title || 'Buscar producto');
+      if (L.nodata) ik.setAttribute('box-nodata-text', L.nodata);   // opcional: el texto de «sin resultados» de la pantalla de antes
       ik.setAttribute('control-styles', '#container{display:none !important}');
       document.body.appendChild(ik);   // fuera del formulario: no se envía ni lo vigila element.client
       // Al abrirse solo (código que no entró) ya se tiene la respuesta: la primera búsqueda del buscador la usa en lugar
