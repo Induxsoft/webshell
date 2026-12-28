@@ -1935,6 +1935,18 @@
                 "$ref": "#/$defs/fieldPath"
               }
             },
+            "tab": {
+              "enum": [
+                "capture",
+                "cells"
+              ],
+              "default": "capture",
+              "description": "Tab and Shift+Tab. capture: only the cells that are captured; cells: every visible cell, also the read-only ones. Enter is not affected."
+            },
+            "tab_after_code": {
+              "$ref": "#/$defs/fieldPath",
+              "description": "Where Tab goes after typing a code (with tab: cells). Default: the next cell."
+            },
             "lookup": {
               "type": "string"
             },

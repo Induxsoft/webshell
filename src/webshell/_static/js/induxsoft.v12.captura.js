@@ -86,6 +86,8 @@
         unitField: null,
         notesField: 'notas',
         editable: null,
+        tabMode: null,                // 'cells': Tab y Mayús+Tab pasan por todas las celdas visibles (EdiTable tab-mode); sin él, por las que se capturan
+        tabAfterCode: null,           // con tabMode 'cells': a dónde va Tab al terminar de escribir un código (p. ej. 'unidad'); sin él, a la celda de al lado
         lookup: {},
         keepOnChange: ['cantidad', 'notas'],
         clearOnChange: [],            // p. ej. ['lote', 'caducidad', 'serie'] (receta 1.2)
@@ -127,6 +129,7 @@
       const want = this.lines
         ? { 'auto-confirm': 'true', 'enter-mode': 'next-cell', 'skip-readonly': 'true' }
         : { 'auto-confirm': 'true', 'enter-mode': 'down', 'skip-readonly': 'true' };
+      if (this.o.tabMode) want['tab-mode'] = this.o.tabMode;
       Object.entries(want).forEach(([k, v]) => { if (!et.hasAttribute(k)) et.setAttribute(k, v); });
       if (!et.hasAttribute('tab-exit')) et.setAttribute('tab-exit', 'false');   // element.client lo enciende si falta: Tab al final debe agregar renglón
       let n = 0;
@@ -144,6 +147,7 @@
       // propiedades por si EdiTable ya había leído sus atributos
       try { et.EnterMode = et.getAttribute('enter-mode'); } catch (e) { }
       et.SkipReadonly = true;
+      if (et.hasAttribute('tab-mode')) et.TabMode = et.getAttribute('tab-mode');
       et.autoConfirm = true;
       if ('TabExit' in et) et.TabExit = false;
       if (!this.lines) { et.AutoAddRow = false; et.AutoDelRow = false; }
@@ -692,6 +696,13 @@
       if (k === 'Enter' && plain && c.editing && (c.field === o.codeField || c.field === o.descField)) { this._stop(e); this._enterCode(c); return; }
       if (k === 'Enter' && plain && !c.editing && (c.field === o.codeField || c.field === o.descField) && c.row && this.state.get(c.row) && this.state.get(c.row).state !== 'searching') {
         this._stop(e); const st = this.state.get(c.row); this._pick(c.row, st.field, st.text, st, false); return;
+      }
+      if (k === 'Tab' && plain && c.editing && o.tabAfterCode && c.field === o.codeField) {
+        const inp = et.EdiTable.GetInput(), txt = inp ? inp.value.trim() : '';
+        if (txt && txt !== String(get(c.row, c.field) ?? '').trim()) setTimeout(() => {
+          const d = this.cur();
+          if (d && !d.editing && !this.busy && d.idx === c.idx && d.field !== o.codeField) this.focusCell(c.idx, o.tabAfterCode);
+        }, 0);
       }
       if (k === 'ArrowDown' && !e.shiftKey && !ctrl) setTimeout(() => this._downToCode(), 0);
     }

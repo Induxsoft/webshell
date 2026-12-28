@@ -10170,6 +10170,7 @@ class EditTable extends HTMLElement
     SearchDebounce = 150;       // search-debounce (ms)
     _f8EnterMode = 'current';
     SkipReadonly = false;       // skip-readonly
+    TabMode = 'capture';        // tab-mode: capture (secuencia de captura) o cells (Tab y Mayús+Tab, celda por celda, también las que no se editan)
     RowRules = null;            // row-rules
     _f8AttrFilaLeido = false;
     _f8Busq = null;             // {text, terms, opts}
@@ -10203,6 +10204,7 @@ class EditTable extends HTMLElement
             if (this.hasAttribute('search-debounce')) { const n = Number(this.getAttribute('search-debounce')); if (Number.isFinite(n) && n >= 0) this.SearchDebounce = n; }
             if (this.hasAttribute('enter-mode')) this.EnterMode = this.getAttribute('enter-mode');
             if (this.hasAttribute('skip-readonly')) this.SkipReadonly = this._f5Bool(this.getAttribute('skip-readonly'));
+            if (this.hasAttribute('tab-mode')) this.TabMode = this.getAttribute('tab-mode');
             this._f8ReglasFilaDef();
             if (this.hasAttribute('search-bar')) { this._f8SearchBar = this._f5Bool(this.getAttribute('search-bar')); this._f8AplicarBarra(); }
         }
@@ -11071,6 +11073,18 @@ class EditTable extends HTMLElement
     }
     _f8Tab(td, dir)
     {
+        // tab-mode="cells": todas las visibles; Mayús+Tab, el mismo recorrido hacia atrás (se queda en la primera celda)
+        if (this.TabMode === 'cells')
+        {
+            if (dir > 0) this.NavRight(td);
+            else if (this._getVisibleColumnIndex(td) > 0 || this._f8FilaVecina(td.closest('tr'), -1)) this.NavLeft(td);
+            return true;
+        }
+        return this._f8Siguiente(td, dir);
+    }
+    // Siguiente o anterior de la secuencia de captura
+    _f8Siguiente(td, dir)
+    {
         const tr = td.closest('tr');
         const seq = this._f8Secuencia(tr);
         if (!seq.length) { if (dir > 0) this.NavRight(td); else this.NavLeft(td); return true; }
@@ -11113,7 +11127,7 @@ class EditTable extends HTMLElement
     {
         switch (this._f8EnterMode)
         {
-            case 'next-cell': return this._f8Tab(td, atras ? -1 : 1);
+            case 'next-cell': return this._f8Siguiente(td, atras ? -1 : 1);
             case 'next-row': return this._f8OtraFila(td, atras ? -1 : 1, 'primera');
             case 'down':
                 // Sin renglón al cual bajar (o subir) y sin AutoAddRow, Enter confirma la celda, como sin enter-mode

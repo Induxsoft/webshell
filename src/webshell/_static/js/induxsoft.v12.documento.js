@@ -453,6 +453,8 @@
                 descField: c.description || (refName + '.descripcion'),
                 qtyField: c.quantity || 'cantidad',
                 editable: c.editable,
+                tabMode: c.tab,
+                tabAfterCode: c.tab_after_code,
                 lookup: {
                     source: D.base + '?_view=buscar-' + lookup,
                     key: key,
