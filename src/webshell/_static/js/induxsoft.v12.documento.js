@@ -761,7 +761,7 @@
             var items = [], sel = -1, seq = 0, handle = null, timer = null;
             var mark = function (i) {
                 sel = Math.max(-1, Math.min(items.length - 1, i));
-                Array.prototype.forEach.call(tbody.children, function (tr, k) { tr.classList.toggle('table-active', k === sel); if (k === sel) tr.scrollIntoView({ block: 'nearest' }); });
+                Array.prototype.forEach.call(tbody.children, function (tr, k) { tr.classList.toggle('table-active', k === sel); Array.prototype.forEach.call(tr.children, function (td) { td.style.backgroundColor = k === sel ? 'var(--et-sel-bg-soft, var(--ixt-sel-bg-soft, rgba(0, 0, 0, .1)))' : ''; }); if (k === sel) tr.scrollIntoView({ block: 'nearest' }); });
             };
             var pick = function (i) { if (i >= 0 && items[i] && handle) handle.close(items[i]); };
             var load = async function (text) {
@@ -785,17 +785,18 @@
                 msg.textContent = items.length ? (items.length + ' encontrado(s). Flechas para elegir y Enter.') : 'Sin resultados.';
                 mark(items.length ? 0 : -1);
             };
-            inp.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { load(inp.value.trim()); }, 250); });
+            // lo que ya estaba en la lista deja de valer en cuanto cambia el texto: Enter busca primero y otro Enter elige
+            inp.addEventListener('input', function () { clearTimeout(timer); seq++; items = []; mark(-1); timer = setTimeout(function () { load(inp.value.trim()); }, 250); });
             inp.addEventListener('keydown', function (ev) {
                 if (ev.key === 'ArrowDown') { ev.preventDefault(); mark(sel + 1); }
                 else if (ev.key === 'ArrowUp') { ev.preventDefault(); mark(sel - 1); }
-                else if (ev.key === 'Enter') { ev.preventDefault(); if (sel >= 0) pick(sel); else load(inp.value.trim()); }
+                else if (ev.key === 'Enter') { ev.preventDefault(); clearTimeout(timer); if (sel >= 0) pick(sel); else load(inp.value.trim()); }
             });
             return D.dialog({
                 title: o.title || 'Elegir', element: box, size: 'lg',
-                buttons: [{ text: 'Cancelar', value: null }],
+                buttons: [{ text: 'Aceptar', value: '__sel', primary: true }, { text: 'Cancelar', value: null }],
                 onOpen: function (h) { handle = h; inp.focus(); load(inp.value.trim()); }
-            });
+            }).then(function (v) { return v === '__sel' ? (items[sel] || null) : v; });
         },
 
         // Descuento global sobre las partidas (compras, ventas, inventario): reparte un porcentaje o un importe en el campo
