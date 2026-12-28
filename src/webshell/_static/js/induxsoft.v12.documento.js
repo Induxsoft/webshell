@@ -348,19 +348,26 @@
                     if (!isObject(o) || n > 3) return;
                     Object.keys(o).forEach(function (k) {
                         if (isObject(o[k])) junta(o[k], n + 1);
-                        else if (!(k.toLowerCase() in plano) && o[k] !== null && o[k] !== undefined) plano[k.toLowerCase()] = String(o[k]);
+                        else {
+                            var c = k.toLowerCase().replace(/^uf_/, '');      // el elemento expone sin uf_ lo que la tabla llama uf_codigo
+                            if (!(c in plano) && o[k] !== null && o[k] !== undefined) plano[c] = String(o[k]);
+                        }
                     });
                 })(j, 0);
-                var hay = [], primero = null;
+                var hay = [];
                 D.form.querySelectorAll('input[name]:not([type=hidden]):not([type=checkbox]),textarea[name]').forEach(function (c) {
-                    var v = String(c.value || '').trim(), k = c.name.split('.').pop().toLowerCase();
+                    var v = String(c.value || '').trim(), k = c.name.split('.').pop().toLowerCase().replace(/^uf_/, '');
                     if (v === '' || !(k in plano) || plano[k].trim().toLowerCase() !== v.toLowerCase()) return;
-                    var l = D.form.querySelector('label[for="' + c.id + '"]');
-                    hay.push((l ? l.textContent.replace(/:\s*$/, '').trim() : c.name) + ' «' + v + '»');
-                    if (!primero) primero = c;
+                    var b = c.closest('div'), l = D.form.querySelector('label[for="' + c.id + '"]') || (b && b.querySelector('label,small'));
+                    // 0 la clave del registro, 1 su nombre, 2 lo demás que coincide (un correo, una comisión): no es lo que se repite
+                    hay.push({ c: c, g: /^(codigo|id|clave|folio|numero|referencia|serie|userid|groupid|rfc)$/.test(k) ? 0 : /^(nombre|descripcion|titulo|title|name)$/.test(k) ? 1 : 2,
+                        t: (l ? l.textContent.replace(/:\s*$/, '').trim() : c.name) + ' «' + v + '»' });
                 });
                 if (!hay.length || box.hidden) return;
-                box.textContent = 'Ya existe otro registro con ' + hay.join(' y ') + '.';
+                var g = Math.min.apply(null, hay.map(function (x) { return x.g; }));
+                hay = hay.filter(function (x) { return x.g === g; });
+                var primero = hay[0].c;
+                box.textContent = 'Ya existe otro registro con ' + hay.map(function (x) { return x.t; }).join(' y ') + '.';
                 if (primero) { D.showTabOf(primero); primero.classList.add('is-invalid'); primero.focus(); }
             } catch (x) { /* se queda el mensaje general */ }
         },
@@ -497,7 +504,7 @@
                 var body = Object.assign(D.read(), extra || {});
                 // pantalla hija: el alta lleva la referencia al padre (?parent=), que no es un control de la pantalla
                 if (!id && D.parent && D.parent.field && D.parent.value && isEmpty(body[D.parent.field])) body[D.parent.field] = { sys_pk: Number(D.parent.value) };
-                if (typeof D.hooks.beforeSave === 'function') body = D.hooks.beforeSave(body, { id: id, extra: extra }) || body;
+                if (typeof D.hooks.beforeSave === 'function') body = (await D.hooks.beforeSave(body, { id: id, extra: extra })) || body;
                 // Como CRUD-L hoy: alta con POST ./ y cambio con PATCH ./<id>/ (los eventos reciben la misma operación)
                 var d = await request(D.base + (id ? id + '/' : ''), id ? 'PATCH' : 'POST', body);
                 var after = D.form.getAttribute('data-mv-after') || 'list';
