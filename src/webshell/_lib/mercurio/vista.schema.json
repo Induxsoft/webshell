@@ -889,6 +889,10 @@
           "type": "boolean",
           "description": "Bold label (small controls)."
         },
+        "empty_today": {
+          "type": "boolean",
+          "description": "Date field: an empty saved date shows today's date, like form(…,'dt') of the screens of before (F. Entrega and F. Embarque of the sale and the purchase)."
+        },
         "zero": {
           "type": "boolean",
           "default": false,
@@ -1222,6 +1226,10 @@
           "type": "string",
           "description": "Text on the left of the inline bar."
         },
+        "bar_hint_min": {
+          "enum": [992],
+          "description": "With bar_hint: the hint shows only at 992 px or more, like the sale and the purchase of before (vnt-barra-texto, cmp-barra-texto)."
+        },
         "min_rows": {
           "type": "integer",
           "minimum": 0,
@@ -1437,6 +1445,10 @@
             "locked": {
               "type": "boolean",
               "description": "lines.tools: outside its states (when) the button is shown disabled instead of hidden."
+            },
+            "width": {
+              "enum": ["wide", "narrow"],
+              "description": "lines.tools: wide shows the button only at 576 px or more; narrow, only below (the Descuento of the sale of before: a button when wide, «Descuento global…» in the menu when narrow)."
             }
           },
           "description": "A button. op: operation of the element whose action (privilege) the user must have. One of: save (save the document with these values, then go to then), click (function of the entity module, receives the button), then alone (go to that address), or op alone (run the operation)."

@@ -74,3 +74,16 @@
 | OP1 | Pagar un documento por pagar abriendo la operación directo (sin pasar por la lista) y luego desde la lista | Directo: queda en el documento (`then: "{id}/"`); desde la lista: vuelve a la lista (webshell 1.6.17) |
 | A22 | Tabla de partidas dentro de una caja flexible (En proceso de `cmpreq`, receta de `alibeb`) | Ocupa todo el ancho de la caja (webshell 1.6.18) |
 | A23 | Venta o compra nueva (`lines.min_rows` 10): clic en el encabezado «Descripción» de la tabla vacía; después capturar una partida, ordenar otra vez y Remover la partida | Siempre quedan al menos 10 renglones donde capturar, como antes; la partida capturada no se pierde al ordenar (webshell 1.6.19, bandeja 2107) |
+
+# Casos de prueba: cierre de venta y compra (webshell 1.6.20, bandeja 20261225-2109)
+
+| Caso | Qué hacer | Resultado esperado |
+|---|---|---|
+| T1 | Documento con `totals_bar` (venta, compra, requisición) a 390 px, en cada pestaña (General, Más datos, Transportación, Productos), con 1 y con 60 partidas | La franja de totales queda al fondo de la pantalla en todas las pestañas, con su gris, como antes; con 60 partidas solo se desplaza el contenido y la franja no se mueve. A 1366 px, sin cambio |
+| T2 | Herramienta de partidas con `width: "wide"` / `"narrow"` (venta: Descuento y «Descuento global…») a 390 y 1366 px | Bajo 576 px el botón Descuento no sale y «Más ▾» trae «Descuento global…»; de 576 px en adelante, al revés |
+| T3 | `lines.bar: "inline"` con `bar_hint` y `bar_hint_min: 992` (venta y compra) bajo 992 px; y sin la clave (requisición, órdenes de `dprod`) | Con la clave el aviso no sale bajo 992 px (como `vnt-barra-texto` y `cmp-barra-texto` de antes); sin ella, sale siempre |
+| T4 | Campo de fecha con `empty_today` (F. Entrega y F. Embarque de venta y compra) en un documento guardado con la fecha vacía (NULL) | Se ve la fecha de hoy, como `form(…,'dt')` de antes; sin la clave, vacía |
+| T5 | Buscador de un documento con `"required": true` en `vista.json` (cliente de la venta, proveedor de la compra), vacío | El input-key lleva `required` y su marca de color a la izquierda, como antes |
+| T7 | Partida con un código que no existe, Esc en el buscador, cantidad escrita y Guardar (venta y compra) | Ese renglón no se manda y el documento se guarda sin él, como antes (antes de 1.6.20 el servidor rechazaba todo: «la partida 1 no tiene producto») |
+| T8 | `V12Document.rules.free = {campo: fn}` con `readonly: "lines"` | Si la función devuelve true, el campo no se bloquea por las partidas (divisa de la venta exportada) |
+| T9 | Captura de partidas: elegir un producto (el cursor pasa solo a Cantidad), clic en Cantidad y escribir 3 (`venta-revision.md` 3) | La celda queda en 3: el primer clic en la celda a la que llegó el programa solo la elige, y lo escrito la reemplaza (antes de 1.6.20 abría el editor sin seleccionar y quedaba 13). El segundo clic sí abre el editor, como antes |

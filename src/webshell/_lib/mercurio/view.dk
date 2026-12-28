@@ -581,7 +581,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			ref sec = list.obj(secs, s)
 			cs = ctx + "[" + str(s) + "]"
 			do mview.__known(sec, cs, "caption,fields,collection,class,tag,row,line,box,tag_class", errs)
-			if mview.has(sec, "fields") { do mview.__fields(@@(sec, "&fields"), cs + ".fields", E, errs, "field,when,caption,col,rows,placeholder,break,control,main,zero,lookup,columns,colcaptions,hint,list,value,text,options,default,empty,empty_text,box_title,box_placeholder,box_nodata,readonly_edit,type,tag,input,attrs,maxlength,required,readonly,label_class,input_class,check_class,plain,label_first,rule,group,class,saved,href") }
+			if mview.has(sec, "fields") { do mview.__fields(@@(sec, "&fields"), cs + ".fields", E, errs, "field,when,caption,col,rows,placeholder,break,control,main,zero,lookup,columns,colcaptions,hint,list,value,text,options,default,empty,empty_text,box_title,box_placeholder,box_nodata,readonly_edit,type,tag,input,attrs,maxlength,required,readonly,label_class,input_class,check_class,plain,label_first,rule,group,class,saved,href,empty_today") }
 			if mview.has(sec, "collection") { do mview.__coll(@@(sec, "&collection"), cs + ".collection", E, errs) }
 		}
 		return 1
@@ -589,7 +589,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 
 	mview.__coll::&c, ctx, &E, &errs
 	{
-		do mview.__known(c, ctx, "name,input,caption,columns,buttons,compact,styles,box_class,box_style,chooser,hint,height,design_key,design_from,tools,tab,tab_below,bar,bar_hint,min_rows", errs)
+		do mview.__known(c, ctx, "name,input,caption,columns,buttons,compact,styles,box_class,box_style,chooser,hint,height,design_key,design_from,tools,tab,tab_below,bar,bar_hint,bar_hint_min,min_rows", errs)
 		n = mview.opt(c, "name", "")
 		if n == "" { return mview.__err(errs, ctx, "missing 'name' (a collection of the element)") }
 		ref st = mview.collection(E, n)
@@ -1052,6 +1052,9 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 				ik_req = ifstr(mview.required(E, ifnull(mview.field(E, rn), record.create()), rn), "required", "")
 				cls_lbl = "small" + ifstr(ik_req != "" || mview.flag(c, "main", @false), " fw-bold", "")
 			}
+			// en un documento, required en vista.json pone la marca de obligatorio del input-key (cliente de la venta y
+			// proveedor de la compra de antes)
+			if not(indx) && not(lk) && mview.flag(c, "required", @false) { ik_req = "required" }
 			clave = field.dstr(c, "lookup/key", "codigo")
 			texto = field.dstr(c, "lookup/text", "nombre")
 			// input: lo que se teclea en la caja (data-search); por omisión la clave (usuarios externos: el nombre, no el uuid)
@@ -1084,6 +1087,9 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		}
 		v = mview.value(doc, n)
 		if tipo == "date" && length(v) > 10 { v = substring(v, 0, 10) }
+		// empty_today: una fecha guardada vacía se ve con la de hoy, como form(…,'dt') de las capturas de antes (F. Entrega
+		// y F. Embarque de la venta y la compra); al guardar se queda esa
+		if tipo == "date" && v == "" && mview.flag(c, "empty_today", @false) { v = date_str(now(), "yyyy-MM-dd") }
 		if tipo == "datetime" && length(v) > 16 { v = substring(v, 0, 16) }
 		// datetime-local no acepta una fecha sola («2026-12-26»): se veía vacío
 		if tipo == "datetime" && length(v) == 10 { v = v + "T00:00" }
@@ -1281,6 +1287,11 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		bid = mview.opt(o, "id", "")
 		cap = mview.opt(o, "caption", "")
 		cls = ifstr(enmenu, "mv-menu-item", "btn btn-sm btn-light border rounded-0")
+		// width: "wide" solo en pantalla de 576 px o más; "narrow", solo debajo (Descuento de la venta de antes: botón en
+		// ancho y «Descuento global…» en el menú en angosto)
+		an = mview.opt(o, "width", "")
+		if an == "wide" { cls = cls + " mv-solo-ancho" }
+		if an == "narrow" { cls = cls + " mv-solo-angosto" }
 		rol = ifstr(enmenu, "menuitem", "")
 		#$ button(type="button" class="#<cls>" "#<ifstr(apagado,'disabled','')>"="true" "#<ifstr(bid!='','id','')>"="#<bid>" "#<ifstr(rol!='','role','')>"="#<rol>" title="#<mview.opt(o,'title',cap)>" onclick="#<mview.opt(o,'click','')>(this)"){$"#<mview.btn_html(o,cap)>"}
 		#!
@@ -1289,12 +1300,13 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 
 	mview.tools::&tools, &E
 	{
-		return mview.tools.barra(tools, E, "", "")
+		return mview.tools.barra(tools, E, "", "", @false)
 	}
 
 	// bar = "inline": la barra de la cuadrícula de las capturas de antes, en una línea con borde sobre la tabla: el aviso
 	// (hint) a la izquierda y los botones a la derecha, sin borde propio; el botón «Lector» de la captura se pasa a ella
-	mview.tools.barra::&tools, &E, bar, hint
+	// hint_min: con bar_hint_min 992 (venta y compra de antes), el aviso no sale en pantalla más angosta
+	mview.tools.barra::&tools, &E, bar, hint, hint_min
 	{
 		linea = (bar == "inline")
 		hay_menu = @false
@@ -1303,12 +1315,12 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			if mview.flag(list.obj(tools, i), "menu", @false) { hay_menu = @true }
 		}
 		#$
-		style{$".mv-herramientas .mv-menu{position:relative}.mv-menu-lista{position:absolute;z-index:1050;min-width:15rem;right:0;background:var(--bs-body-bg,#fff);border:1px solid var(--bs-border-color,#ccc);box-shadow:0 .25rem .75rem rgba(0,0,0,.15);padding:.25rem 0}.mv-menu-lista:not([hidden]){display:flex;flex-direction:column}.mv-menu-item{border:0;background:none;text-align:left;padding:.3rem .9rem;font-size:.875rem;color:inherit}.mv-menu-item:hover,.mv-menu-item:focus{background:var(--bs-tertiary-bg,#eee)}"}
+		style{$".mv-herramientas .mv-menu{position:relative}.mv-menu-lista{position:absolute;z-index:1050;min-width:15rem;right:0;background:var(--bs-body-bg,#fff);border:1px solid var(--bs-border-color,#ccc);box-shadow:0 .25rem .75rem rgba(0,0,0,.15);padding:.25rem 0}.mv-menu-lista:not([hidden]){display:flex;flex-direction:column}.mv-menu-item{border:0;background:none;text-align:left;padding:.3rem .9rem;font-size:.875rem;color:inherit}.mv-menu-item:hover,.mv-menu-item:focus{background:var(--bs-tertiary-bg,#eee)}.mv-herramientas .mv-solo-angosto{display:none!important}@media (max-width:575px){.mv-herramientas .mv-solo-ancho{display:none!important}.mv-herramientas .mv-solo-angosto{display:flex!important}}"}
 		#!
 		if linea
 		{
 			#$
-			style{$".mv-herramientas.mv-barra-linea{border:1px solid var(--bs-border-color,#dee2e6);border-bottom:0;margin:0!important;padding:.15rem .5rem;align-items:center;justify-content:flex-end;gap:.15rem!important;font-size:.875rem}.mv-barra-linea .mv-barra-aviso{margin-right:auto;color:var(--bs-secondary-color,#6c757d);font-size:.8rem}.mv-barra-linea>.btn,.mv-barra-linea .mv-menu>.btn{border:0!important;background:transparent!important;border-radius:0}.mv-barra-linea .btn:hover{background:var(--bs-tertiary-bg,#eee)!important}.mv-partidas .v12cap-msg:empty{min-height:0!important}"}
+			style{$".mv-herramientas.mv-barra-linea{border:1px solid var(--bs-border-color,#dee2e6);border-bottom:0;margin:0!important;padding:.15rem .5rem;align-items:center;justify-content:flex-end;gap:.15rem!important;font-size:.875rem}.mv-barra-linea .mv-barra-aviso{margin-right:auto;color:var(--bs-secondary-color,#6c757d);font-size:.8rem}.mv-barra-linea>.btn,.mv-barra-linea .mv-menu>.btn{border:0!important;background:transparent!important;border-radius:0}.mv-barra-linea .btn:hover{background:var(--bs-tertiary-bg,#eee)!important}.mv-partidas .v12cap-msg:empty{min-height:0!important}.mv-barra-aviso-ancho{display:none}@media (min-width:992px){.mv-barra-aviso-ancho{display:inline}}"}
 			#!
 		}
 		#$
@@ -1317,7 +1329,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			#!
 			if linea && hint != ""
 			{
-				#$ span(class="mv-barra-aviso"){"#<hint>"}
+				#$ span(class="mv-barra-aviso#<ifstr(hint_min,' mv-barra-aviso-ancho','')>"){"#<hint>"}
 				#!
 			}
 			for i = 0; i < list.count(tools)

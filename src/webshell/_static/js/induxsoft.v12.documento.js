@@ -455,7 +455,16 @@
             Object.keys(out).forEach(function (k) { if (out[k] === null) out[k] = ''; });
             f.querySelectorAll('edit-table[name]').forEach(function (t) {
                 var sub = meta && meta.collections ? meta.collections[t.getAttribute('name')] : null;
-                var rows = (t.FormRows || t.DataArray || []).map(function (r) { return clean(r, sub); }).filter(function (r) {
+                // la captura de partidas: un renglón sin producto (código inexistente y Esc en el buscador, con la cantidad
+                // escrita) no se manda, como antes; mandado, el servidor rechazaba el documento completo (clon1, 2107)
+                var codigo = t === D.table && D.captureCode ? D.captureCode.split('.') : null;
+                var conCodigo = function (r) {
+                    if (!codigo) return true;
+                    if (!isEmpty(r[D.captureCode])) return true;
+                    var v = r; for (var i = 0; i < codigo.length && v != null; i++) v = v[codigo[i]];
+                    return !isEmpty(v);
+                };
+                var rows = (t.FormRows || t.DataArray || []).filter(function (r) { return r && conCodigo(r); }).map(function (r) { return clean(r, sub); }).filter(function (r) {
                     return Object.keys(r).some(function (k) { return k !== 'sys_pk' && k !== 'sys_guid' && k !== 'sys_recver' && !isEmpty(r[k]); });
                 });
                 // Un texto de la partida que no se escribió (columna Memo, como las notas) viaja vacío, no ausente: si falta,
@@ -1005,6 +1014,9 @@
     // El default del DDM (element.client.js, al elegir una referencia) sigue siendo de element.client: no se repite aquí.
     var RU = {
         list: [], touched: {}, quiet: 0, lockers: [], keep: [],
+        // free: {campo: función} que la pantalla pone antes de las reglas; si devuelve true, readonly "lines" no bloquea
+        // ese campo (la divisa de una venta exportada, como antes)
+        free: {},
         hoy: function () { var h = new Date(); return h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2, '0') + '-' + String(h.getDate()).padStart(2, '0'); },
         // Control de un nombre: input-key ik_<nombre>, [name=nombre], [name=nombre.sys_pk] o #id
         control: function (n) {
@@ -1193,6 +1205,7 @@
             var c = RU.control(r.field); if (!c) return;
             var hay = false, cap = D.capture;
             if (r.readonly === 'lines' && cap && cap.rows) hay = cap.rows().some(function (row) { return row && V12Capture.get(row, cap._c.o.codeField); });
+            if (hay && typeof RU.free[r.field] === 'function' && RU.free[r.field]()) hay = false;
             // __mvBase: lo que dejó el motor (element.client.js decide disabled por estado y operación); al liberar se vuelve a eso
             var base = c.hasAttribute('data-mv-locked') ? !!c.__mvBase : c.disabled;
             if (hay) { c.__mvBase = base; c.disabled = true; c.setAttribute('data-mv-locked', ''); }

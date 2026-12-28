@@ -2517,6 +2517,7 @@ class EditTable extends HTMLElement
                 // clic. CellFocus vuelve a dibujar la celda y la casilla se reemplazaba antes de su change (hacían falta dos clics).
                 const f15c = e.target?.closest?.('input,select,textarea,button,a,label');
                 if (f15c && f15c !== this.EdiTable.GetInput() && td.contains(f15c) && this.GetColumnDefOfTd(td)?.template) return;
+                this._v12PorClic = true;
                 this.CellFocus(td);
             }
         });
@@ -2870,6 +2871,7 @@ class EditTable extends HTMLElement
                 td.onclick = e => {
                     if (!this.ClickPropagation) e.stopPropagation();   // F1 (P37)
                     else if (e._f1EdiTableProcesado) return;
+                    this._v12PorClic = true;
                     this.CellFocus(td);
                 }
             });
@@ -3557,6 +3559,10 @@ class EditTable extends HTMLElement
         }
 
         selector=this.EdiTable.GetSelector();
+        // Mercurio (bandeja 2109): la celda a la que no se llegó con un clic (Enter, Tab, flechas o el programa) toma el
+        // primer clic como el de una celda nueva (ver clickFunc)
+        selector._v12SoloFoco = !this._v12PorClic;
+        this._v12PorClic = false;
         selector.classList.toggle('transparent', this.hiddeSelector);
         selector.innerHTML = txt;
         this.EdiTable.focusedTable=this._getCurren(true);
@@ -3565,6 +3571,11 @@ class EditTable extends HTMLElement
         this.EnterCell(selector.closest('td'));
 
         const clickFunc = (e) => {
+            // Mercurio (bandeja 2109, venta-revision.md 3): a la celda a la que se llegó sin clic (la captura la elige tras
+            // poner el producto; Enter pasa a la siguiente editable) el primer clic la deja elegida, como a una celda nueva:
+            // lo que se escribe la reemplaza. Antes contaba como el segundo y abría el editor sin seleccionar (3 → 13,
+            // 10 → 0.000010).
+            if (selector._v12SoloFoco) { selector._v12SoloFoco = false; e.stopPropagation(); return; }
             if (!this.ClickPropagation) e.stopPropagation();   // F1 (P37)
             else e._f1EdiTableProcesado = true;
             this.StartEdit(selector.closest('td'),"");  
@@ -6548,6 +6559,7 @@ class EditTable extends HTMLElement
             td.onclick = e => {
                 if (!this.ClickPropagation) e.stopPropagation();   // como Initialize (F1, P37)
                 else if (e._f1EdiTableProcesado) return;
+                this._v12PorClic = true;
                 this.CellFocus(td);
             };
         });
