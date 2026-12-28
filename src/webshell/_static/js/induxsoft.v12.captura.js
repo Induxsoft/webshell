@@ -747,12 +747,16 @@
       return false;
     }
     // Rápido (hasta 20 ms por tecla): 6 teclas, o 4 si trae letras (una clave corta). Inalámbricos y económicos (hasta 50 ms por
-    // tecla, sin pausas de más de 80): 8 teclas y solo con terminador. Una persona no escribe así; lo pegado no llega por teclas.
+    // tecla, sin pausas de más de 80), solo con terminador: 8 teclas a 50 ms, 6 o 7 a 40 ms, o 4 o 5 con letras a 40 ms. Una persona no escribe así; lo pegado no llega por teclas.
     _isReading(b, ended) {
       const n = b.text.length, avg = (b.last - b.t0) / (n - 1);
       if (b.held || /^(.)\1*$/.test(b.text)) return false;
       if (n >= (/[^0-9.,]/.test(b.text) ? 4 : 6) && avg <= 20) return true;
-      return ended && n >= 8 && avg <= 50;
+      if (!ended) return false;
+      if (n >= 8 ? avg <= 50 : n >= 6 && avg <= 40) return true;
+      // Clave corta con letras (VDP1) a 20-40 ms: también, salvo en Descripción, donde una persona escribe palabras cortas
+      // (1.6.42: 60 lecturas a 26 ms dejaban 31 partidas, y «VDP2» quedaba como cantidad 2 del renglón anterior)
+      return n >= 4 && /[^0-9.,]/.test(b.text) && avg <= 40 && !(b.cell && b.cell.field === this.o.descField);
     }
     _readsHere(b) {
       const c = b.cell, o = this.o;

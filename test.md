@@ -134,3 +134,16 @@ La hoja (`_lib/rpt.tabla.dk`) escribe cada renglón de una vez y suma solo las c
 |---|---|---|
 | CL1 | Marcas, almacenes o departamentos: abrir uno, poner en Código el de otro y Guardar | No guarda y dice «Ya existe otro registro con Código «…».», con el cursor en Código y lo demás capturado; antes decía «La clave declarada y sys_pk no corresponden al mismo documento» |
 | CL2 | Grupos de tareas (la clave es el nombre): poner el nombre de otro | Lo mismo, con Nombre |
+
+## Lector de códigos de 20 a 40 ms por tecla con claves cortas (1.6.42, bandeja 20261225-2129)
+
+Venta, compra, entrada y traspaso (`capture.tab: "cells"`). Lector simulado con Playwright; entre paréntesis, el intervalo medido entre teclas.
+
+| Caso | Qué hacer | Resultado esperado |
+|---|---|---|
+| LS1 | Con el cursor en Cantidad del renglón 1, leer un EAN-13 con Enter a unos 20, 33 y 38 ms por tecla, y una clave de 6 o 7 teclas a 38 ms | Entra como partida nueva; la cantidad del renglón 1 no cambia. En 1.6.39 solo entraba por debajo de 20 ms (7501000000017 quedaba como cantidad); 1.6.41 tolera hasta 50 ms con 8 teclas o más |
+| LS2 | 60 lecturas seguidas desde Código a unos 25 ms por tecla, con claves cortas con letras (VDP1) y largas, y guardar | 60 partidas guardadas en orden. En 1.6.39 y 1.6.41, cada clave corta caía en la Cantidad del renglón anterior («VDP2» → 2) y quedaban 31 |
+| LS3 | En Cantidad, teclear a mano 123456 (110 ms) y 98765432 (70 ms) con Enter | Se quedan como cantidad, sin renglón nuevo |
+| LS4 | En Cantidad, sostener una tecla (autorrepetición) y Enter | Se queda como cantidad: las teclas repetidas no cuentan como lectura (1.6.41) |
+| LS5 | En Descripción de un renglón con producto, teclear una palabra corta con Enter | Se queda como descripción: ahí una clave corta con letras solo cuenta como lectura a 20 ms por tecla o menos |
+| LS6 | Recursos de la página (`?v=`) | `?v=1.6.42`: 1.6.38 a 1.6.41 seguían con `?v=1.6.37`, y un navegador con la caché podía seguir sin `tab-mode` ni el lector |
