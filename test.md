@@ -77,9 +77,9 @@
 | A24 | Ficha con `look.save_type: "button"` (Repartidor, Agente), registro guardado: Enter, F6 y Ctrl+S en una caja; después clic en Guardar | Con las teclas no guarda ni sale, como antes; el clic revisa lo obligatorio y guarda (webshell 1.6.22) |
 | A25 | Buscador de una ficha o de un filtro: lupa o F4 con la caja vacía | La ventana abre con «Escribe para buscar» y el cursor en la caja, como antes; con `empty_search: true` lista los registros (webshell 1.6.22) |
 | A26 | Orden de producción en espera: botón Ejecutar (guarda y va a Ejecutar), salir sin ejecutar y abrir otra captura (una venta nueva) | En ninguna sale «Se guardaron los cambios.»; al Guardar la orden sí sale en la lista (webshell 1.6.23) |
-| A27 | `look` con solo `save_type` | La ficha conserva el aspecto de una vista sin `look`; solo cambia el botón Guardar (webshell 1.6.24) |
-| A28 | HTML de una ficha con `look.bar: "icons"`, de una compra cerrada (menú «Más» sin opciones) y de procesar una nota de crédito | Ningún `<section … />` ni `<div … />`: `#work_area` y la cuadrícula no quedan dentro de `#top_area` ni del menú (webshell 1.6.24) |
-| A29 | F4 o Agregar en una partida vacía (venta, compra, movimiento) | El buscador abre con «Escribe para buscar», como antes (webshell 1.6.24) |
+| A29 | `look` con solo `save_type` | La ficha conserva el aspecto de una vista sin `look`; solo cambia el botón Guardar (webshell 1.6.25) |
+| A30 | HTML de una ficha con `look.bar: "icons"`, de una compra cerrada (menú «Más» sin opciones) y de procesar una nota de crédito | Ningún `<section … />` ni `<div … />`: `#work_area` y la cuadrícula no quedan dentro de `#top_area` ni del menú (webshell 1.6.25) |
+| A31 | F4 o Agregar en una partida vacía (venta, compra, movimiento) | El buscador abre con «Escribe para buscar», como antes (webshell 1.6.25) |
 | A27 | Abrir cualquier pantalla y ver el código de la página: los recursos de `/$/webshell/…` | Llevan `?v=` igual a `version` de `pack.manifest` (1.6.24). `herramientas/sync-webcomponents.sh --check` termina con «ok versión». Desde la 1.6.8 se quedaron en `?v=1.6.7` y un navegador con caché no recibía las correcciones de JS y CSS (webshell 1.6.24) |
 | A28 | Receta de `alibeb`: Agregar insumo y buscar un código que no existe | El buscador dice «No se encontraron productos» (`lookup.nodata` de V12Capture; sin la clave, el texto de siempre del control) (webshell 1.6.18) |
 
