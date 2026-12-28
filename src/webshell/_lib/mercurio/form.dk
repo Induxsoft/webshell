@@ -380,16 +380,17 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 				// la cuadrícula se ve solo con ella (los totales siempre, como hoy); las demás pestañas, sin ella
 				ln_tab = ""
 				if @mv_kind == "document" && mview.has(F, "lines") && mview.has(F, "tabs") { ln_tab = field.dstr(F, "lines/tab", "") }
+				ln_ancho = val(field.dstr(F, "lines/tab_below", "576"))
 				if ln_tab != ""
 				{
 					#$
-					style{$"@media (max-width: 575.98px) { #mv_form.mv-ver-partidas .tab-content > .tab-pane { display: none !important; } #mv_form:not(.mv-ver-partidas) .mv-partidas { display: none !important; } }"}
+					style{$"@media (max-width: #<str(ln_ancho-1)>.98px) { #mv_form.mv-ver-partidas .tab-content > .tab-pane { display: none !important; } #mv_form:not(.mv-ver-partidas) .mv-partidas { display: none !important; } }"}
 					script{$'document.addEventListener("DOMContentLoaded", function () {
-						var f = document.getElementById("mv_form"), b = document.getElementById("tab_lines");
+						var f = document.getElementById("mv_form"), b = document.getElementById("tab_lines"), w = #<str(ln_ancho)>;
 						if (!f || !b) return;
 						f.addEventListener("shown.bs.tab", function (e) { f.classList.toggle("mv-ver-partidas", e.target === b); });
 						window.addEventListener("resize", function () {
-							if (window.innerWidth >= 576 && f.classList.contains("mv-ver-partidas")) { var t = document.getElementById("tab_0"); if (t && window.bootstrap) bootstrap.Tab.getOrCreateInstance(t).show(); }
+							if (window.innerWidth >= w && f.classList.contains("mv-ver-partidas")) { var t = document.getElementById("tab_0"); if (t && window.bootstrap) bootstrap.Tab.getOrCreateInstance(t).show(); }
 						});
 					});'}
 					#!
@@ -420,7 +421,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 						if ln_tab != ""
 						{
 							#$
-							li(class="nav-item d-sm-none" role="presentation")
+							li(class="nav-item #<ifstr(ln_ancho==768,'d-md-none','d-sm-none')>" role="presentation")
 							{
 								button(class="nav-link #<mview.look('tab','')>" type="button" role="tab" id="tab_lines" "data-bs-toggle"="tab" "data-bs-target"="#mv_tab_lines"){$"#<ln_tab>"}
 							}
@@ -503,7 +504,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 					if barra_tot
 					{
 						#$
-						style{$".mv-totales-barra table{width:100%;margin:0;background:rgba(var(--bs-light-rgb,248,249,250),1);border:1px solid var(--bs-border-color,#dee2e6)}.mv-totales-barra tbody{display:flex;justify-content:space-between;flex-wrap:wrap}.mv-totales-barra tr{display:flex;gap:.35rem;align-items:baseline;padding:.45rem .55rem}.mv-totales-barra th,.mv-totales-barra td{border:0;padding:0;font-weight:700;background:transparent;white-space:nowrap}.mv-totales-barra th.fw-normal,.mv-totales-barra td{font-weight:700!important}.mv-totales-barra th:after{content:':'}.mv-totales-barra tr:last-child{font-size:1.1em}.mv-totales-barra{position:sticky;bottom:0;z-index:5;background:var(--bs-body-bg,#fff)}.mv-menu-item[aria-pressed=true]:before{content:'✓ '}@media (max-width:575px){.mv-totales-barra tbody{display:grid;grid-template-columns:1fr 1fr}.mv-totales-barra tr{justify-content:space-between;padding:.2rem .55rem}.mv-totales-barra tr:last-child{font-size:1.15rem}.mv-totales-barra tr:last-child td{color:var(--bs-primary,#0d6efd)}}"}
+						style{$".mv-totales-barra table{width:100%;margin:0;border:1px solid var(--bs-border-color,#dee2e6)}.mv-totales-barra tbody{display:flex;justify-content:space-between;flex-wrap:wrap}.mv-totales-barra tr{display:flex;gap:.35rem;align-items:baseline;padding:.45rem .55rem}.mv-totales-barra th,.mv-totales-barra td{border:0;padding:0;font-weight:700;background:transparent;white-space:nowrap}.mv-totales-barra th.fw-normal,.mv-totales-barra td{font-weight:700!important}.mv-totales-barra th:after{content:':'}.mv-totales-barra tr:last-child{font-size:1.1em}.mv-totales-barra{position:sticky;bottom:0;z-index:5;background:var(--bs-body-bg,#fff)}.mv-menu-item[aria-pressed=true]:before{content:'✓ '}@media (max-width:575px){.mv-totales-barra tbody{display:grid;grid-template-columns:1fr 1fr}.mv-totales-barra tr{justify-content:space-between;padding:.2rem .55rem}.mv-totales-barra tr:last-child{font-size:1.15rem}.mv-totales-barra tr:last-child td{color:var(--bs-primary,#0d6efd)}}"}
 						#!
 					}
 					#$
@@ -511,7 +512,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 					{
 						div(class="#<ifstr(barra_tot,'col-12','col-sm-6 col-md-4 col-lg-3')>")
 						{
-							table(class="table table-sm mb-0")
+							table(class="table table-sm mb-0#<ifstr(barra_tot,' bg-light','')>")
 							{
 								#!
 								for i = 0; i < list.count(tot)

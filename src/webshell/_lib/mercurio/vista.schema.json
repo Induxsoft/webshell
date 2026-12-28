@@ -1185,7 +1185,15 @@
         },
         "tab": {
           "type": "string",
-          "description": "Document lines only: caption of a tab that shows the grid on narrow screens (below 992 px), as the screen of today (\"Productos\")."
+          "description": "Document lines only: caption of a tab that shows the grid on narrow screens (below tab_below), as the screen of today (\"Productos\")."
+        },
+        "tab_below": {
+          "enum": [
+            576,
+            768
+          ],
+          "default": 576,
+          "description": "Width in pixels below which that tab is used."
         },
         "columns": {
           "type": "array",
@@ -1425,6 +1433,10 @@
             "icon_text": {
               "type": "boolean",
               "description": "With icon: icon and caption (span.mv-btn-txt), like Cancelar and Eliminar of the sale of before."
+            },
+            "locked": {
+              "type": "boolean",
+              "description": "lines.tools: outside its states (when) the button is shown disabled instead of hidden."
             }
           },
           "description": "A button. op: operation of the element whose action (privilege) the user must have. One of: save (save the document with these values, then go to then), click (function of the entity module, receives the button), then alone (go to that address), or op alone (run the operation)."

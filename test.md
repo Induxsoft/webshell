@@ -67,3 +67,7 @@
 | A17 | Botón con `icon: add_row` | Muestra el icono de insertar renglón de la compra de antes |
 | FV1 | Una lista con columna de fecha y un registro sin fecha (NULL) | La lista abre y esa celda sale vacía; antes la pantalla daba error 500 (webshell 1.6.15) |
 | CR1 | Clave repetida en un formulario con buscador (cliente final de `fldsvc`) | «Ya existe otro registro con Código «…».», con el código del registro y no el del cliente (webshell 1.6.15) |
+| A18 | `lines.min_rows` en un documento cerrado y en uno sin totales (órdenes de `dprod`) | Diez renglones a la vista también cerrado; en ancho, solo la tabla se desplaza y se ve el pie de la pantalla (webshell 1.6.16) |
+| A19 | Herramienta con `when` y `locked: true` (órdenes de `dprod`, requisición) | Fuera de sus estados el botón se ve en gris y no responde; sin `locked`, se oculta |
+| A20 | `lines.tab_below: 768` (órdenes de `dprod`) | La pestaña «Productos» sale bajo 768 px; sin la clave, bajo 576 px |
+| A21 | Documento con `totals_bar` | La franja de totales lleva la clase `bg-light` (el gris de antes) |

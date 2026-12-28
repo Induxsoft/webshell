@@ -589,7 +589,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 
 	mview.__coll::&c, ctx, &E, &errs
 	{
-		do mview.__known(c, ctx, "name,input,caption,columns,buttons,compact,styles,box_class,box_style,chooser,hint,height,design_key,design_from,tools,tab,bar,bar_hint,min_rows", errs)
+		do mview.__known(c, ctx, "name,input,caption,columns,buttons,compact,styles,box_class,box_style,chooser,hint,height,design_key,design_from,tools,tab,tab_below,bar,bar_hint,min_rows", errs)
 		n = mview.opt(c, "name", "")
 		if n == "" { return mview.__err(errs, ctx, "missing 'name' (a collection of the element)") }
 		ref st = mview.collection(E, n)
@@ -1271,12 +1271,18 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 	// opcional para que el módulo los cambie (texto, hidden). Sirve a cualquier documento con partidas.
 	mview.__tool::&o, &E, enmenu
 	{
-		if not(mview.__boton_ve(o, mview.opt(o, "op", ""), E)) { return 0 }
+		// locked: fuera de sus estados (when) no se oculta, se ve en gris, como la barra de las capturas de antes
+		apagado = @false
+		if not(mview.__boton_ve(o, mview.opt(o, "op", ""), E))
+		{
+			if not(mview.flag(o, "locked", @false)) { return 0 }
+			apagado = @true
+		}
 		bid = mview.opt(o, "id", "")
 		cap = mview.opt(o, "caption", "")
 		cls = ifstr(enmenu, "mv-menu-item", "btn btn-sm btn-light border rounded-0")
 		rol = ifstr(enmenu, "menuitem", "")
-		#$ button(type="button" class="#<cls>" "#<ifstr(bid!='','id','')>"="#<bid>" "#<ifstr(rol!='','role','')>"="#<rol>" title="#<mview.opt(o,'title',cap)>" onclick="#<mview.opt(o,'click','')>(this)"){$"#<mview.btn_html(o,cap)>"}
+		#$ button(type="button" class="#<cls>" "#<ifstr(apagado,'disabled','')>"="true" "#<ifstr(bid!='','id','')>"="#<bid>" "#<ifstr(rol!='','role','')>"="#<rol>" title="#<mview.opt(o,'title',cap)>" onclick="#<mview.opt(o,'click','')>(this)"){$"#<mview.btn_html(o,cap)>"}
 		#!
 		return 1
 	}
@@ -1302,7 +1308,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		if linea
 		{
 			#$
-			style{$".mv-herramientas.mv-barra-linea{border:1px solid var(--bs-border-color,#dee2e6);border-bottom:0;margin:0!important;padding:.15rem .5rem;align-items:center;justify-content:flex-end;gap:.15rem!important;font-size:.875rem}.mv-barra-linea .mv-barra-aviso{margin-right:auto;color:var(--bs-secondary-color,#6c757d);font-size:.8rem}.mv-barra-linea>.btn,.mv-barra-linea .mv-menu>.btn{border:0!important;background:transparent!important;border-radius:0}.mv-barra-linea .btn:hover{background:var(--bs-tertiary-bg,#eee)!important}"}
+			style{$".mv-herramientas.mv-barra-linea{border:1px solid var(--bs-border-color,#dee2e6);border-bottom:0;margin:0!important;padding:.15rem .5rem;align-items:center;justify-content:flex-end;gap:.15rem!important;font-size:.875rem}.mv-barra-linea .mv-barra-aviso{margin-right:auto;color:var(--bs-secondary-color,#6c757d);font-size:.8rem}.mv-barra-linea>.btn,.mv-barra-linea .mv-menu>.btn{border:0!important;background:transparent!important;border-radius:0}.mv-barra-linea .btn:hover{background:var(--bs-tertiary-bg,#eee)!important}.mv-partidas .v12cap-msg:empty{min-height:0!important}"}
 			#!
 		}
 		#$

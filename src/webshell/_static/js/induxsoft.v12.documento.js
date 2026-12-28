@@ -147,11 +147,13 @@
             D.shade();
         }
         var n = Number(t.getAttribute('data-mv-min-rows') || 0);
-        if (n > 0 && !t.ReadOnly && typeof t.InsertRow === 'function') {
+        if (n > 0 && typeof t.InsertRow === 'function') {      // también en un documento cerrado, como antes
+            var cerrada = t.ReadOnly; t.ReadOnly = false;
             // InsertRow(…, true): renglón vacío sin foco ni selección; DataArray no crece hasta que se usa: se cuentan los tr
             var foco = document.activeElement;
             var cuenta = function () { return t._shadow.querySelectorAll('tbody tr:not(.et-spacer)').length; };
             for (var i = 0; i < n && cuenta() < n; i++) { var a = cuenta(); try { t.InsertRow(undefined, true); } catch (e) { break; } if (cuenta() <= a) break; }
+            t.ReadOnly = cerrada;
             if (foco && foco !== document.activeElement && typeof foco.focus === 'function') { try { foco.focus(); } catch (e) { } }
         }
         var ocultas = lista('data-mv-hidden');
@@ -187,7 +189,8 @@
     // webshell.views.js). En angosta, los totales se quedan pegados al pie (sticky).
     function ajustaAlto() {
         var f = D.form, tot = f && document.querySelector('.mv-totales-barra');
-        if (!tot || !D.table) return;
+        // sin totales, igual si la captura tiene renglones de relleno (lines.min_rows): la tabla llega al pie de la pantalla
+        if (!D.table || (!tot && !D.table.getAttribute('data-mv-min-rows'))) return;
         var c = D.table.closest('.mv-partidas-alto');   // view.dk lo pone alrededor de la tabla
         if (!c) return;
         c.style.overflowY = 'auto';
@@ -199,17 +202,21 @@
         for (var p = c.parentElement; p && p !== document.body; p = p.parentElement) {
             if (/(auto|scroll)/.test(getComputedStyle(p).overflowY)) { lim = Math.min(lim, p.getBoundingClientRect().bottom); break; }
         }
+        // si la vista tiene alto fijo (el contenido se sale de ella), el límite es su borde: abajo va el pie de la pantalla
+        c.style.maxHeight = 'none';
+        var bv = vista.getBoundingClientRect().bottom;
+        if (f.getBoundingClientRect().bottom > bv + 1) lim = Math.min(lim, bv);
         var top = c.getBoundingClientRect().top;
         var alto = Math.max(200, Math.floor(lim - top - 4));
         c.style.maxHeight = alto + 'px';
-        tot.style.position = 'static';
-        var fondo = Math.max(tot.getBoundingClientRect().bottom, vista.getBoundingClientRect().bottom);
-        tot.style.position = '';
+        if (tot) tot.style.position = 'static';
+        var fondo = Math.max(tot ? tot.getBoundingClientRect().bottom : 0, vista.getBoundingClientRect().bottom);
+        if (tot) tot.style.position = '';
         var sobra = Math.ceil(fondo + 6 - lim);
         if (sobra > 0) c.style.maxHeight = Math.max(200, alto - sobra) + 'px';
     }
     function iniciaAlto() {
-        if (!document.querySelector('.mv-totales-barra')) return;
+        if (!document.querySelector('.mv-totales-barra, edit-table[data-mv-min-rows]')) return;
         var pend = 0, prog = function () { if (!pend) pend = requestAnimationFrame(function () { pend = 0; ajustaAlto(); }); };
         ajustaAlto();
         global.addEventListener('resize', prog);
