@@ -359,8 +359,8 @@
                     var v = String(c.value || '').trim(), k = c.name.split('.').pop().toLowerCase().replace(/^uf_/, '');
                     if (v === '' || !(k in plano) || plano[k].trim().toLowerCase() !== v.toLowerCase()) return;
                     var b = c.closest('div'), l = D.form.querySelector('label[for="' + c.id + '"]') || (b && b.querySelector('label,small'));
-                    // 0 la clave del registro, 1 su nombre, 2 lo demás que coincide (un correo, una comisión): no es lo que se repite
-                    hay.push({ c: c, g: /^(codigo|id|clave|folio|numero|referencia|serie|userid|groupid|rfc)$/.test(k) ? 0 : /^(nombre|descripcion|titulo|title|name)$/.test(k) ? 1 : 2,
+                    // 0 la clave del registro, 1 su nombre, 2 lo demás que coincide (un correo, una comisión, el código de otro registro): no es lo que se repite
+                    hay.push({ c: c, g: c.name.indexOf('.') >= 0 ? 2 : /^(codigo|id|clave|folio|numero|referencia|serie|userid|groupid|rfc)$/.test(k) ? 0 : /^(nombre|descripcion|titulo|title|name)$/.test(k) ? 1 : 2,
                         t: (l ? l.textContent.replace(/:\s*$/, '').trim() : c.name) + ' «' + v + '»' });
                 });
                 if (!hay.length || box.hidden) return;

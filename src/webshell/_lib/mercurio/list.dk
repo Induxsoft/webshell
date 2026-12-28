@@ -155,9 +155,11 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 				hoja = list.str(ruta, list.count(ruta) - 1)
 				if not(isnull(o))
 				{
-					if field.typeof(o, hoja) == 1
+					// dstr y no typeof: una fecha vacía (NULL) hace fallar a field.typeof y la lista entera daba error 500
+					tv = field.dstr(o, hoja, "")
+					if tv != ""
 					{
-						tv = replace(@@(o, "$" + hoja), "T", " ")
+						tv = replace(tv, "T", " ")
 						if length(tv) > largo { tv = substring(tv, 0, largo) }
 						o<hoja>: tv
 					}
