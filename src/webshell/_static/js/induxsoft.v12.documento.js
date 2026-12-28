@@ -578,7 +578,7 @@
                     var b = c.closest('div'), l = D.form.querySelector('label[for="' + c.id + '"]') || (b && b.querySelector('label,small'));
                     // 0 la clave del registro, 1 su nombre, 2 lo demás que coincide (un correo, una comisión, el código de otro registro): no es lo que se repite
                     hay.push({ c: c, g: c.name.indexOf('.') >= 0 ? 2 : /^(codigo|id|clave|folio|numero|referencia|serie|userid|groupid|rfc)$/.test(k) ? 0 : /^(nombre|descripcion|titulo|title|name)$/.test(k) ? 1 : 2,
-                        t: (l ? l.textContent.replace(/:\s*$/, '').trim() : c.name) + ' «' + v + '»' });
+                        t: (l ? l.textContent.replace(/[\s:*]+$/, '').trim() : c.name) + ' «' + v + '»' });
                 });
                 if (!hay.length || box.hidden) return;
                 var g = Math.min.apply(null, hay.map(function (x) { return x.g; }));
@@ -660,15 +660,27 @@
             // buscador obligatorio vacío (cliente de la venta): el navegador lo señala en el campo, como las capturas de antes
             // (punto 8 de venta-revision; antes llegaba al servidor y volvía «Falta la referencia obligatoria»)
             var ikm = Array.from(f.querySelectorAll('input-key[required]')).find(function (c) { return !c.inert && c.getAttribute('disabled') !== 'true' && typeof c.checkValidity === 'function' && !c.checkValidity(); });
-            if (ikm) { D.showTabOf(ikm); if (typeof ikm.reportValidity === 'function') ikm.reportValidity(); return false; }
+            if (ikm) {
+                D.showTabOf(ikm);
+                var caja = ikm.inputv && ikm.inputv.isConnected && !ikm.inputv.checkValidity() ? ikm.inputv : ikm;      // la burbuja del navegador, como antes; ikm.reportValidity() escribe el aviso debajo y empuja la pantalla
+                if (typeof caja.reportValidity === 'function') caja.reportValidity();
+                return false;
+            }
             var miss = Array.from(f.querySelectorAll('[required]')).find(function (c) { return c.matches('input,select,textarea') && isEmpty(c.value) && !c.readOnly && !(c.disabled && c.hasAttribute('data-uf')); });
             if (miss) {
                 // un select de referencia se llama <referencia>.sys_pk; el require del DDM nombra la referencia
                 var base = String(miss.name || '').replace(/\.sys_pk$/, '');
                 var req = D.requires.find(function (r) { return r.fields.indexOf(miss.name) >= 0 || r.fields.indexOf(base) >= 0; });
                 var uf = D.ufLabel(miss);
-                var etq = miss.labels && miss.labels[0] ? miss.labels[0].textContent.trim() : base;
-                D.showError({ code: 210, message: miss.getAttribute('data-mv-msg') || (uf ? 'Falta capturar \'' + uf + '\'' : (req ? req.message : 'Falta \'' + etq + '\'')) });
+                var etq = miss.labels && miss.labels[0] ? miss.labels[0].textContent.replace(/[\s:*]+$/, '').trim() : base;
+                // un buscador: su caja no tiene etiqueta y salía el nombre interno («cliente.codigo»)
+                var ik = Array.from(f.querySelectorAll('input-key')).find(function (k) { return k.getAttribute('name') === miss.name; }), elige = '';
+                if (ik) {
+                    var tit = /^Seleccione (un[ao]? .+)$/.exec(ik.getAttribute('box-title-text') || ''), eb = ik.closest('div') && ik.closest('div').querySelector('label,small');
+                    if (eb && etq === base) etq = eb.textContent.replace(/[\s:*]+$/, '').trim() || base;
+                    elige = tit ? 'Debe seleccionar ' + tit[1] + '.' : '';
+                }
+                D.showError({ code: 210, message: miss.getAttribute('data-mv-msg') || (uf ? 'Falta capturar \'' + uf + '\'' : (req ? req.message : elige || 'Falta \'' + etq + '\'')) });
                 D.showTabOf(miss); if (miss.classList) miss.classList.add('is-invalid'); if (typeof miss.focus === 'function') miss.focus();
                 return false;
             }

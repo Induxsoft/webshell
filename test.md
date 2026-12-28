@@ -80,6 +80,8 @@
 | A29 | `look` con solo `save_type` | La ficha conserva el aspecto de una vista sin `look`; solo cambia el botón Guardar (webshell 1.6.25) |
 | A30 | HTML de una ficha con `look.bar: "icons"`, de una compra cerrada (menú «Más» sin opciones) y de procesar una nota de crédito | Ningún `<section … />` ni `<div … />`: `#work_area` y la cuadrícula no quedan dentro de `#top_area` ni del menú (webshell 1.6.25) |
 | A31 | F4 o Agregar en una partida vacía (venta, compra, movimiento) | El buscador abre con «Escribe para buscar», como antes (webshell 1.6.25) |
+| A32 | Venta, compra o documento de cxc nuevo: Guardar sin cliente o proveedor | La burbuja del navegador en el buscador («Rellene este campo»), sin texto que empuje la pantalla, como antes (webshell 1.6.27) |
+| A33 | Clave repetida en una ficha cuya etiqueta lleva asterisco («Código:*») | El aviso dice «Código «V1»», sin «:*» (webshell 1.6.27) |
 | A27 | Abrir cualquier pantalla y ver el código de la página: los recursos de `/$/webshell/…` | Llevan `?v=` igual a `version` de `pack.manifest` (1.6.24). `herramientas/sync-webcomponents.sh --check` termina con «ok versión». Desde la 1.6.8 se quedaron en `?v=1.6.7` y un navegador con caché no recibía las correcciones de JS y CSS (webshell 1.6.24) |
 | A28 | Receta de `alibeb`: Agregar insumo y buscar un código que no existe | El buscador dice «No se encontraron productos» (`lookup.nodata` de V12Capture; sin la clave, el texto de siempre del control) (webshell 1.6.18) |
 
