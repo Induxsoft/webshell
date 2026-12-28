@@ -571,7 +571,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			ref sec = list.obj(secs, s)
 			cs = ctx + "[" + str(s) + "]"
 			do mview.__known(sec, cs, "caption,fields,collection,class,tag,row,line,box,tag_class", errs)
-			if mview.has(sec, "fields") { do mview.__fields(@@(sec, "&fields"), cs + ".fields", E, errs, "field,when,caption,col,rows,placeholder,break,control,main,zero,lookup,columns,colcaptions,hint,list,value,text,options,default,empty,empty_text,box_title,readonly_edit,type,tag,input,attrs,maxlength,required,readonly,label_class,input_class,check_class,plain,label_first,rule,group,class,saved,href") }
+			if mview.has(sec, "fields") { do mview.__fields(@@(sec, "&fields"), cs + ".fields", E, errs, "field,when,caption,col,rows,placeholder,break,control,main,zero,lookup,columns,colcaptions,hint,list,value,text,options,default,empty,empty_text,box_title,box_placeholder,box_nodata,readonly_edit,type,tag,input,attrs,maxlength,required,readonly,label_class,input_class,check_class,plain,label_first,rule,group,class,saved,href") }
 			if mview.has(sec, "collection") { do mview.__coll(@@(sec, "&collection"), cs + ".collection", E, errs) }
 		}
 		return 1
@@ -678,7 +678,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		if kind == "form" || kind == "document"
 		{
 			do mview.__known(k, ctx, "title,exit,after_save,save_caption,css,actions,hidden,container,controls,look,sections,tabs,lines,totals,status,capture,buttons,scripts,script,rules,totals_currency,decs_currency,hidden_status,header", errs)
-			if mview.has(k, "look") { do mview.__known(@@(k, "&look"), ctx + ".look", "bar,save,tag,label,label_for,input,select,lookup,error,error_close,form,tabs,tab,browser_check,card,style,bar_class,work,work_class,css,head,foot", errs) }
+			if mview.has(k, "look") { do mview.__known(@@(k, "&look"), ctx + ".look", "bar,save,tag,label,label_for,input,select,lookup,error,error_close,form,tabs,tab,browser_check,card,style,bar_class,title_tag,save_text,work,work_class,css,head,foot", errs) }
 			if mview.has(k, "rules") { do mview.__rules(@@(k, "&rules"), ctx + ".rules", E, k, errs) }
 			if mview.has(k, "sections") { do mview.__sections(@@(k, "&sections"), ctx + ".sections", E, errs) }
 			if mview.has(k, "tabs")
@@ -1067,7 +1067,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 					#!
 				}
 				#$
-				"input-key"(name="#<rn>.#<clave>" id="#<ikid>" "#<ik_req>"="true" "data-key"="#<clave>" "data-search"="#<tecleo>" "data-text"="#<texto>" "data-source"="#<fuente>" "data-value"="#<to.json(actual)>" autoselect="exact" columns="#<mview.opt(c,'columns',clave+','+texto)>" colcaptions="#<mview.opt(c,'colcaptions','Código,Nombre')>" "#<ifstr(lk&&not(mview.has(c,'box_title')),'','box-title-text')>"="#<mview.opt(c,'box_title',cap)>" "#<ifstr(mview.flag(c,'readonly_edit',@false) && not(nuevo),'disabled','')>"="true" "#<ifstr(lk,'','box-nodata-text')>"="Sin resultados" "empty-search"="true" "control-styles"="#<ik_st>"){$""}
+				"input-key"(name="#<rn>.#<clave>" id="#<ikid>" "#<ik_req>"="true" "data-key"="#<clave>" "data-search"="#<tecleo>" "data-text"="#<texto>" "data-source"="#<fuente>" "data-value"="#<to.json(actual)>" autoselect="exact" columns="#<mview.opt(c,'columns',clave+','+texto)>" colcaptions="#<mview.opt(c,'colcaptions','Código,Nombre')>" "#<ifstr(lk&&not(mview.has(c,'box_title')),'','box-title-text')>"="#<mview.opt(c,'box_title',cap)>" "#<ifstr(mview.flag(c,'readonly_edit',@false) && not(nuevo),'disabled','')>"="true" "#<ifstr(lk && not(mview.has(c,'box_nodata')),'','box-nodata-text')>"="#<mview.opt(c,'box_nodata','Sin resultados')>" "#<ifstr(mview.has(c,'box_placeholder'),'box-placeholder-text','')>"="#<mview.opt(c,'box_placeholder','')>" "empty-search"="true" "control-styles"="#<ik_st>"){$""}
 			}
 			#!
 			return 1

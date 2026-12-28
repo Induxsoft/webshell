@@ -236,7 +236,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 			#$
 			div(id="main_bar" class="#<mview.look('bar_class','row container-section my-2 px-0 py-2 border-bottom')>")
 			{
-				div(class="col-4 d-flex align-items-center p-0"){ h5(class="tex-no-break m-0"){$"#<titulo>"} }
+				div(class="col-4 d-flex align-items-center p-0"){ "#<mview.look('title_tag','h5')>"(class="tex-no-break m-0"){$"#<titulo>"} }
 				div(class="col-8 d-flex align-items-center justify-content-end p-0 gap-2" id="main_bar_controls")
 				{
 					#!
@@ -246,7 +246,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 					#!
 					if @puede_guardar
 					{
-						#$ button(type="submit" form="mv_form" class="#<mcls>" title="Guardar" "data-mv-save"=""){$"#<@MV_ICON_SAVE>"}
+						#$ button(type="submit" form="mv_form" class="#<mcls>" title="Guardar" "data-mv-save"=""){$"#<@MV_ICON_SAVE> #<mview.look('save_text','')>"}
 						#!
 					}
 					#$

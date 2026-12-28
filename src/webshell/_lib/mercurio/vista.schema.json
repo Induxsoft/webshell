@@ -969,6 +969,14 @@
           "type": "string",
           "description": "Lookup: title of the search box (default: caption)."
         },
+        "box_placeholder": {
+          "type": "string",
+          "description": "Lookup: hint in the search box."
+        },
+        "box_nodata": {
+          "type": "string",
+          "description": "Lookup: text shown when nothing is found."
+        },
         "readonly_edit": {
           "type": "boolean",
           "description": "Lookup: locked when editing a saved record (it is chosen only when adding). With form.look, any field."
@@ -1509,6 +1517,15 @@
               "type": "string",
               "default": "row container-section my-2 px-0 py-2 border-bottom",
               "description": "bar icons: classes of the bar."
+            },
+            "title_tag": {
+              "type": "string",
+              "default": "h5",
+              "description": "bar icons: tag of the title."
+            },
+            "save_text": {
+              "type": "string",
+              "description": "bar icons: text beside the icon of Guardar."
             },
             "css": {
               "type": "array",
