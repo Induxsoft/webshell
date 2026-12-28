@@ -329,7 +329,10 @@
                 var a = document.activeElement;
                 if (a && (a.tagName === 'EDIT-TABLE' || (a.closest && a.closest('edit-table')))) return;
                 if (Date.now() - (D.lastTableKey || 0) < 400) return;
-                if (document.querySelector('.modal.show')) return;
+                if (document.querySelector('.modal.show, dialog[open], .dropdown-menu.show')) return;
+                // con un menú de la barra abierto («Más ▾»), Esc solo lo cierra, esté donde esté el foco
+                if (D.closeMenus()) { ev.preventDefault(); return; }
+                if (D.escExits === false) return;   // la pantalla lo apaga donde Esc no salía (compra)
                 ev.preventDefault();
                 D.exit();
             });
@@ -1086,15 +1089,27 @@
             c.addEventListener('change', aplica);
             setTimeout(aplica, 0);
         },
+        // Cierra los menús de la barra que estén abiertos y deja el foco en su botón; true si había alguno
+        closeMenus: function () {
+            var hubo = false;
+            document.querySelectorAll('[data-mv-menu]').forEach(function (b) {
+                var l = document.getElementById(b.getAttribute('data-mv-menu'));
+                if (!l || l.hidden) return;
+                l.hidden = true; b.setAttribute('aria-expanded', 'false'); b.focus(); hubo = true;
+            });
+            return hubo;
+        },
         _tools: function () {
+            // las opciones que se pueden usar: ni ocultas (hidden o por estilo) ni deshabilitadas
+            var opciones = function (l) { return Array.prototype.filter.call(l.querySelectorAll('button'), function (x) { return !x.disabled && x.getClientRects().length > 0; }); };
             document.querySelectorAll('[data-mv-menu]').forEach(function (b) {
                 var l = document.getElementById(b.getAttribute('data-mv-menu'));
                 if (!l) return;
                 var cerrar = function () { l.hidden = true; b.setAttribute('aria-expanded', 'false'); };
-                b.addEventListener('click', function (ev) { ev.stopPropagation(); l.hidden = !l.hidden; b.setAttribute('aria-expanded', l.hidden ? 'false' : 'true'); if (!l.hidden) { var x = l.querySelector('button:not([hidden]):not([disabled])'); if (x) x.focus(); } });
+                b.addEventListener('click', function (ev) { ev.stopPropagation(); l.hidden = !l.hidden; b.setAttribute('aria-expanded', l.hidden ? 'false' : 'true'); if (!l.hidden) { var x = opciones(l)[0]; if (x) x.focus(); } });
                 l.addEventListener('click', cerrar);
                 l.addEventListener('keydown', function (ev) {
-                    var bs = Array.prototype.filter.call(l.querySelectorAll('button'), function (x) { return !x.hidden && !x.disabled; });
+                    var bs = opciones(l);
                     var i = bs.indexOf(document.activeElement);
                     if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); cerrar(); b.focus(); }
                     else if (ev.key === 'ArrowDown') { ev.preventDefault(); if (bs.length) bs[(i + 1) % bs.length].focus(); }
