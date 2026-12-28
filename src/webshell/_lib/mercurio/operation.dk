@@ -366,6 +366,7 @@ module "V12 Mercurio, vista común de operación (vista.json → operations.<ope
 	#$ div(class="#<mview.opt(O,'container','container')>")
 	{
 		#!
+		do mview.temprano()
 		if mview.looks()
 		{
 			#$ section(id="top_area")

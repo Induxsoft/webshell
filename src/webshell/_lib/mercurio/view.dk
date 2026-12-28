@@ -822,6 +822,17 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		return 1
 	}
 
+	// Clic o Enter antes de que carguen los scripts (red lenta): los botones con onclick en línea fallaban
+	// («V12Document is not defined») y un Aceptar de una operación se enviaba como formulario normal («Forma de pago no
+	// implementado»). Se retiene el último y se repite cuando la pantalla está lista (bandeja 2121). Va antes de la barra.
+	mview.temprano::
+	{
+		#$
+		script{$'(function(){if(window.__mvTemprano)return;window.__mvTemprano=1;var p=null;function c(e){if(window.__mvListo)return;var t=e.target,b=t&&t.closest?t.closest("button,a,[onclick]"):null;if(!b)return;if(!b.hasAttribute("onclick")&&!(b.type==="submit"&&b.form))return;e.preventDefault();e.stopImmediatePropagation();p=b;}function s(e){if(window.__mvListo)return;e.preventDefault();e.stopImmediatePropagation();if(!p||!p.isConnected)p=e.submitter||e.target;}window.addEventListener("click",c,true);window.addEventListener("submit",s,true);document.addEventListener("DOMContentLoaded",function(){setTimeout(function(){window.__mvListo=1;window.removeEventListener("click",c,true);window.removeEventListener("submit",s,true);var b=p;p=null;if(!b||!b.isConnected||b.disabled)return;if(b.tagName==="FORM"){if(b.requestSubmit)b.requestSubmit();}else b.click();},0);});})();'}
+		#!
+		return 1
+	}
+
 	// ---------------------------------------------------------------- controles del formulario
 
 	// Formato de un número: tantos decimales como la escala que declara el DDM; sin escala, hasta 6
@@ -1333,7 +1344,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		if linea
 		{
 			#$
-			style{$".mv-herramientas.mv-barra-linea{border:1px solid var(--bs-border-color,#dee2e6);border-bottom:0;margin:0!important;padding:.15rem .5rem;align-items:center;justify-content:flex-end;gap:.15rem!important;font-size:.875rem}.mv-barra-linea .mv-barra-aviso{flex:1 1 7rem;margin-right:auto;color:var(--bs-secondary-color,#6c757d);font-size:.8rem}.mv-barra-linea>.btn,.mv-barra-linea .mv-menu>.btn{border:0!important;background:transparent!important;border-radius:0}.mv-barra-linea .btn:hover{background:var(--bs-tertiary-bg,#eee)!important}.mv-partidas .v12cap-msg:empty{min-height:0!important}.mv-barra-aviso-ancho{display:none}@media (min-width:992px){.mv-barra-aviso-ancho{display:inline}}"}
+			style{$".mv-herramientas.mv-barra-linea{border:1px solid var(--bs-border-color,#dee2e6);border-bottom:0;margin:0!important;padding:.15rem .5rem;align-items:center;justify-content:flex-end;gap:.15rem!important;font-size:.875rem}.mv-barra-linea .mv-barra-aviso{flex:1 1 7rem;margin-right:auto;color:var(--bs-secondary-color,#6c757d);font-size:.8rem}.mv-barra-linea>.btn,.mv-barra-linea .mv-menu>.btn{border:0!important;background:transparent!important;border-radius:0}@media (max-width:575.98px){.mv-barra-linea>.btn,.mv-barra-linea .mv-menu>.btn{padding-left:.3rem!important;padding-right:.3rem!important}}.mv-barra-linea .btn:hover{background:var(--bs-tertiary-bg,#eee)!important}.mv-partidas .v12cap-msg:empty{min-height:0!important}.mv-barra-aviso-ancho{display:none}@media (min-width:992px){.mv-barra-aviso-ancho{display:inline}}"}
 			#!
 		}
 		#$

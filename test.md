@@ -118,3 +118,12 @@ La hoja (`_lib/rpt.tabla.dk`) escribe cada renglón de una vez y suma solo las c
 | RT2 | Ventas por cliente (VD23): agrupado | Subtotal por cliente y total general iguales a los de antes |
 | RT3 | Antigüedad de saldos (GB30): dos líneas por celda y varias divisas | Iguales; el nombre con &, <, > o comillas se ve tal cual |
 | RT4 | Cualquiera con un periodo vacío | «Sin datos con estos filtros.» |
+
+## Revisión cruzada de la vista común (1.6.37, bandeja 20261225-2121)
+
+| Caso | Qué hacer | Resultado esperado |
+|---|---|---|
+| X1 | Red lenta (latencia de 2.5 s): pulsar Guardar, Procesar, Agregar, Remover, Promociones o Descuento en cuanto se pintan, antes de que carguen los scripts (venta, compra, orden) | Sin errores de JavaScript («V12Document is not defined», «VentaDocumento is not defined»); el último clic se repite cuando la pantalla está lista (Promociones abre su ventana, Guardar revisa lo obligatorio) |
+| X2 | Red lenta: en Procesar documento (remisión), Aceptar de Contado antes de que cargue la página | Se procesa la remisión y vuelve a la lista, como antes; ya no se manda como formulario normal («(409) Forma de pago no implementado») |
+| X3 | Venta u orden nueva: escribir en el buscador del cliente (o del producto de la orden), cerrar con Esc sin elegir y pulsar Esc otra vez | Sale sin preguntar, como antes. Si se eligió un cliente, o se borró el que había, sí pregunta «Cambios sin guardar» |
+| X4 | Venta a 390 px con una partida (Agregar, Remover, Promociones (0), Más ▾) | La barra de la tabla queda en un renglón, como antes |

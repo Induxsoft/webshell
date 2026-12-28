@@ -222,6 +222,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 	#$ div(class="#<mview.opt(F,'container','container-lg')>#<ifstr(tabs_linea,' mv-tabs-linea','')>" id="view" "#<ifstr(mview.look('style','')!='','style','')>"="#<mview.look('style','')>")
 	{
 		#!
+		do mview.temprano()
 		if tabs_linea
 		{
 			#$

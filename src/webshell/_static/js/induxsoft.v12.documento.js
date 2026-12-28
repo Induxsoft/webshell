@@ -300,8 +300,19 @@
             // Lo que escriben las reglas al abrir (eventos sintéticos) no es un cambio de la persona: una captura que no se
             // tocó no pregunta al salir (como hoy). D.touched: hubo un evento de la persona.
             var mark = function (ev) { D.dirty = true; if (!ev || ev.isTrusted !== false) D.touched = true; };
-            f.addEventListener('input', mark);
+            // Buscador (input-key): escribir en su caja no es un cambio (buscar y cerrar con Esc no preguntaba al salir,
+            // como antes; bandeja 2121). Cuenta elegir un registro (Selected, que no es de confianza: solo si la persona
+            // ya tocó la pantalla) o que el valor quede distinto al salir del campo (p. ej. al borrarlo).
+            var esIk = function (ev) { return ev && ev.target && ev.target.tagName === 'INPUT-KEY'; };
+            var ikVal = function (k) { try { return JSON.stringify(k.value === undefined ? null : k.value); } catch (e) { return ''; } };
+            f.addEventListener('input', function (ev) { if (!esIk(ev)) mark(ev); });
             f.addEventListener('change', mark);
+            f.addEventListener('Selected', function (ev) { if (esIk(ev) && D.user) mark(); });
+            f.addEventListener('focusin', function (ev) { if (esIk(ev) && !('__mvVal' in ev.target)) ev.target.__mvVal = ikVal(ev.target); }, true);
+            f.addEventListener('focusout', function (ev) {
+                var k = ev.target;
+                if (esIk(ev) && '__mvVal' in k && ikVal(k) !== k.__mvVal) { k.__mvVal = ikVal(k); mark(ev); }
+            }, true);
             var user = function (ev) { if (ev.isTrusted) D.user = true; };
             ['keydown', 'pointerdown', 'paste', 'drop'].forEach(function (n) { f.addEventListener(n, user, true); });
             document.addEventListener('v12rulesready', function () { if (!D.touched) D.dirty = false; }, { once: true });
