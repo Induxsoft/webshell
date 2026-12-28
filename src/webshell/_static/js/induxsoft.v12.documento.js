@@ -579,6 +579,24 @@
             }
             D.focusFor(raw);
             if (e && e.code === 212) D.explainDuplicate(raw, box);
+            if (e && e.code === 208) D.explainTaken(box);
+        },
+
+        // Clave cambiada por la de otro registro (208, «La clave declarada y sys_pk no corresponden…»): al editar, el motor busca
+        // por la clave y halla el otro. Se dice qué campo se repite, como al darlo de alta y como el mensaje de antes.
+        explainTaken: function (box) {
+            if (!box || !D.form) return;
+            var hay = Array.from(D.form.querySelectorAll('input[name]:not([type=hidden]):not([type=checkbox])')).filter(function (c) {
+                return c.name.indexOf('.') < 0 && String(c.value).trim() !== '' && String(c.value).trim() !== String(c.defaultValue).trim();
+            });
+            var de = function (re) { return hay.filter(function (c) { return re.test(c.name.toLowerCase().replace(/^uf_/, '')); }); };
+            var claves = de(/^(codigo|id|clave|folio|numero|referencia|serie|userid|groupid|rfc)$/);
+            if (!claves.length) claves = de(/^(nombre|descripcion|titulo|title|name)$/);
+            box.firstChild.nodeValue = 'Ya existe otro registro con ' + (claves.length ? claves.map(function (c) {
+                var l = D.form.querySelector('label[for="' + c.id + '"]') || (c.closest('div') && c.closest('div').querySelector('label,small'));
+                return (l ? l.textContent.replace(/[\s:*]+$/, '').trim() : c.name) + ' «' + String(c.value).trim() + '»';
+            }).join(' y ') : 'esa clave') + '.';
+            if (claves.length) { D.showTabOf(claves[0]); claves[0].classList.add('is-invalid'); claves[0].focus(); }
         },
 
         // Clave repetida (212): el motor dice el sys_pk del registro que ya la tiene, no el campo. Se lee ese registro y se

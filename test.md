@@ -127,3 +127,10 @@ La hoja (`_lib/rpt.tabla.dk`) escribe cada renglón de una vez y suma solo las c
 | X2 | Red lenta: en Procesar documento (remisión), Aceptar de Contado antes de que cargue la página | Se procesa la remisión y vuelve a la lista, como antes; ya no se manda como formulario normal («(409) Forma de pago no implementado») |
 | X3 | Venta u orden nueva: escribir en el buscador del cliente (o del producto de la orden), cerrar con Esc sin elegir y pulsar Esc otra vez | Sale sin preguntar, como antes. Si se eligió un cliente, o se borró el que había, sí pregunta «Cambios sin guardar» |
 | X4 | Venta a 390 px con una partida (Agregar, Remover, Promociones (0), Más ▾) | La barra de la tabla queda en un renglón, como antes |
+
+## Cambiar la clave por una que ya usa otro registro (1.6.40)
+
+| Caso | Qué hacer | Resultado esperado |
+|---|---|---|
+| CL1 | Marcas, almacenes o departamentos: abrir uno, poner en Código el de otro y Guardar | No guarda y dice «Ya existe otro registro con Código «…».», con el cursor en Código y lo demás capturado; antes decía «La clave declarada y sys_pk no corresponden al mismo documento» |
+| CL2 | Grupos de tareas (la clave es el nombre): poner el nombre de otro | Lo mismo, con Nombre |
