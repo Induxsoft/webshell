@@ -245,8 +245,9 @@
         if (tot) tot.style.position = 'static';
         var fondo = Math.max(tot ? tot.getBoundingClientRect().bottom : 0, vista.getBoundingClientRect().bottom);
         if (tot) tot.style.position = '';
-        var sobra = Math.ceil(fondo + 6 - lim);
-        if (sobra > 0) c.style.maxHeight = Math.max(200, alto - sobra) + 'px';
+        var sobra = Math.ceil(fondo + 1 - lim);
+        // desde el alto que la tabla ocupa: si no llena el máximo, bajarlo no la encogía y los totales tapaban un renglón
+        if (sobra > 0) c.style.maxHeight = Math.max(200, Math.floor(Math.min(alto, c.getBoundingClientRect().height)) - sobra) + 'px';
     }
     function iniciaAlto() {
         if (!document.querySelector('.mv-totales-barra, edit-table[data-mv-min-rows]')) return;
