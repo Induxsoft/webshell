@@ -72,6 +72,7 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 			do field.remove(d, "when")
 			do field.remove(d, "extra")
 			do field.remove(d, "datetime")
+			do field.remove(d, "zero")
 			if mview.flag(c, "no_print", @false) { d<"no-print">: @true }
 			do field.remove(d, "no_print")
 			if field.exist(d, "summary_label")
@@ -85,7 +86,8 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 			// los suyos (V12-0A-002). decs_param (los de cálculo que manda la pantalla) ya no decide lo que se ve
 			if field.exist(d, "decs_param")
 			{
-				d<"decs">: field.dnum(ldecs, "money", 2)
+				dp = tolower(field.dstr(d, "decs_param", ""))
+				d<"decs">: field.dnum(ldecs, ifstr(contains(dp, "volume") || contains(dp, "qty"), "qty", "money"), 2)
 				do field.remove(d, "decs_param")
 			}
 			lk = ""
@@ -97,6 +99,8 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 				d<"decs">: field.dnum(ldecs, ifstr(lk == "qty", "qty", "money"), 2)
 				if not(field.exist(d, "align")) { d<"align">: "end" }
 			}
+			// rate: tipo de cambio, con los decimales de cálculo del dinero (con los de presentación perdería cifras)
+			if lk == "rate" { d<"decs">: field.dnum(ldecs, "calc", 4) }
 			if lk == "none" { do field.remove(d, "decs") }
 			if not(field.exist(d, "caption"))
 			{
@@ -124,6 +128,17 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 	{
 		ref c = list.obj(lc, i)
 		dtf = mview.opt(c, "datetime", "")
+		// zero: un número nulo se ve en cero
+		if mview.flag(c, "zero", @false)
+		{
+			cz = mview.opt(c, "field", "")
+			for j = 0; j < list.count(items)
+			{
+				ref o = list.obj(items, j)
+				if not(field.exist(o, cz)) { o<cz>: 0 }
+				else if trim(@@(o, "$" + cz)) == "" { o<cz>: 0 }
+			}
+		}
 		if dtf != ""
 		{
 			largo = 16
@@ -440,7 +455,7 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 		div(class="mv-fil-lookup" style="min-width:14rem")
 		{
 			input(type="hidden" name="#<nombre>" id="#<hid>" value="#<ifstr(filtra,v,todos)>"){}
-			"input-key"(id="ik_#<hid>" "data-key"="#<clave>" "data-search"="#<busca>" "data-text"="#<texto>" "data-source"="#<fuente>" "data-value"="#<to.json(dv)>" columns="#<mview.opt(x,'columns',busca+','+texto)>" colcaptions="#<mview.opt(x,'colcaptions','Código,Nombre')>" "box-title-text"="#<mview.opt(x,'box_title',tit)>" "box-placeholder-text"="#<mview.opt(x,'box_placeholder','Buscar datos...')>" "box-nodata-text"="No se encontraron datos" title="#<tit>" "empty-search"="true" "control-styles"="#<@MV_IK_SM>"){$""}
+			"input-key"(id="ik_#<hid>" "data-key"="#<clave>" "data-search"="#<busca>" "data-text"="#<texto>" "data-source"="#<fuente>" "data-value"="#<to.json(dv)>" columns="#<mview.opt(x,'columns',busca+','+texto)>" colcaptions="#<mview.opt(x,'colcaptions','Código,Nombre')>" "box-title-text"="#<mview.opt(x,'box_title',tit)>" "box-placeholder-text"="#<mview.opt(x,'box_placeholder','Buscar datos...')>" "box-nodata-text"="No se encontraron datos" title="#<tit>" "empty-search"="true" "control-styles"="#<ifstr(mview.flag(x,'plain',@false),'',@MV_IK_SM)>" "#<ifstr(mview.flag(x,'required',@false),'required','')>"="true"){$""}
 		}
 		script{$'
 			document.addEventListener("DOMContentLoaded", () => {
@@ -715,7 +730,8 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 				sp = mview.opt(L, "search_param", "")
 				if sp == "" && mview.opt(L, "search", "") != "" && mview.opt(L, "search", "") != "false" { sp = "f." + mview.opt(L, "search", "") + "__like" }
 				// search_below: la búsqueda en su propio renglón, debajo de los filtros (compatibilidad de hoy)
-				cls_busca = ifstr(mview.flag(L, "search_below", @false), "w-100", "flex-grow-1")
+				cls_busca = mview.opt(@mv_Y, "search", "flex-grow-1")
+				if mview.flag(L, "search_below", @false) { sp = "" }
 				// search_button: caja y botón «Buscar» con lupa, en vez del buscador que filtra solo
 				if sp != "" && mview.flag(L, "search_button", @false)
 				{
@@ -759,6 +775,19 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 				}
 				#$
 			}
+			#!
+			// search_below: la búsqueda en su propio renglón, debajo de los filtros
+			if mview.flag(L, "search_below", @false) && mview.opt(L, "search_param", "") != ""
+			{
+				sp = mview.opt(L, "search_param", "")
+				#$
+				div
+				{
+					"filter-text"("id"="mv_fil_text" "text-field"="#<sp>" "placeholder"="#<mview.opt(L,'search_placeholder','Buscar ...')>" "form"="##<@mv_form>" "value"="#<field.dstr(P,sp,'')>" "auto-submit"="true" "class"="w-100"){$""}
+				}
+				#!
+			}
+			#$
 		}
 		// fuera del formulario: su último renglón es el de los filtros (no se parte: webshell.escritorio.css)
 			style{$'.mv-btn-icono { display:inline-flex; align-items:center; justify-content:center; padding:.25rem .45rem; line-height:1; }'}
@@ -1070,7 +1099,7 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 			else { do mview.__arriba(L, barra_sencilla, barra, titulo, subtitulo, errs, con_filtros, filtros_v12, campo) }
 			#$
 		}
-		section(id="work_area" class="#<work_cls>")
+		section("#<ifstr(mview.flag(@mv_Y,'plain',@false),'data-mv','id')>"="work_area" class="#<work_cls>")
 		{
 			#!
 			if con_work { do mview.__filtros(L, filtros_v12, campo) }
@@ -1088,7 +1117,7 @@ module "V12 Mercurio, vista común de lista (vista.json → list)"
 					div(class="col-3 text-start")
 					{
 						small(class="d-block"){"#<cut(@('$http/session/user/name'),25)>"}
-						small(class="d-block"){"#<date_str(now(),'dd/MMM/yyyy')>"}
+						small(class="d-block"){ b{$"#<mview.opt(L,'print_date_label','')>"} "#<date_str(now(),'dd/MMM/yyyy')>"}
 					}
 					div(class="col-6 text-center")
 					{
