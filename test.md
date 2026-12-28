@@ -147,3 +147,11 @@ Venta, compra, entrada y traspaso (`capture.tab: "cells"`). Lector simulado con 
 | LS4 | En Cantidad, sostener una tecla (autorrepetición) y Enter | Se queda como cantidad: las teclas repetidas no cuentan como lectura (1.6.41) |
 | LS5 | En Descripción de un renglón con producto, teclear una palabra corta con Enter | Se queda como descripción: ahí una clave corta con letras solo cuenta como lectura a 20 ms por tecla o menos |
 | LS6 | Recursos de la página (`?v=`) | `?v=1.6.42`: 1.6.38 a 1.6.41 seguían con `?v=1.6.37`, y un navegador con la caché podía seguir sin `tab-mode` ni el lector |
+
+## Impresión de las capturas (Ctrl+P) en papel (1.6.43)
+
+| Caso | Qué hacer | Resultado esperado |
+|---|---|---|
+| PA1 | Captura con cuadrícula compacta, 40 partidas y nombres de más de 80 letras: imprimir en carta vertical | El renglón crece con el texto y no se encima; salen todas las partidas y los totales van al final. En pantalla el alto del renglón no cambia |
+| PA2 | Paquete que usa `V12Document.printAs` (ventas, compras): imprimir | Sale la hoja que arma el paquete, no la pantalla; al terminar, la página queda como estaba |
+| PA3 | `printAs` con una función que falla (sin red) | Sale la pantalla, como si no se usara |

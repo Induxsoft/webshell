@@ -28,6 +28,8 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 	@MV_BTN = "btn btn-sm border-secondary induxsoft-corners btn-main-action no-print"
 	@MV_IK_SM = "#input_search_container, #input_description_container, #button_search_container, #button_clear_container { height: calc(1.5em + .5rem + 2px) !important; padding: .25rem .5rem !important; font-size: .875rem !important; }"
 	@MV_ET_SM = "tr th { font-size:.9rem; font-weight:var(--et-header-weight, var(--et-t-header-weight, 500)) !important; outline:none !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } tr td { font-size:.8rem; } #__table_input { font-size:unset !important; }"
+	// En papel el renglón crece con su texto: con el alto fijo de la pantalla se encimaba con el de abajo
+	@MV_ET_PAPEL = " @media print { tbody tr { break-inside:avoid; } tbody td .cell-content { height:auto !important; min-height:1.2rem !important; max-height:none !important; } }"
 
 	// ---------------------------------------------------------------- utilerías
 
@@ -1521,6 +1523,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		// de logística; false: la EdiTable sin más, como los catálogos de cxc
 		compacta = mview.flag(def, "compact", @true)
 		estilos = mview.opt(def, "styles", ifstr(compacta, @MV_ET_SM, ""))
+		if compacta { estilos = estilos + @MV_ET_PAPEL }
 		dk = ifstr(compacta, mview.opt(def, "design_key", design_prefix + "/" + nombre), "")
 		// design_from: el diseño de la captura de hoy se traduce antes de restaurarlo (V12Document, designFrom); la
 		// design-key la pone el script después

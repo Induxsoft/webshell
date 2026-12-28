@@ -223,6 +223,14 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 	{
 		#!
 		do mview.temprano()
+		// Impresión (Ctrl+P): las partidas completas, en las hojas que hagan falta, y los totales después de la última; con el alto
+		// y el desplazamiento de la pantalla se perdían renglones
+		if @mv_kind == "document"
+		{
+			#$
+			style{$"@media print { #mv_form .mv-partidas-alto, #mv_form .mv-partidas-alto > edit-table { height:auto !important; max-height:none !important; overflow:visible !important; } #mv_form .mv-totales-barra { position:static !important; } html.mv-hoja-impresa body { visibility:visible !important; } html.mv-hoja-impresa body > *:not(#mv_hoja) { display:none !important; } #mv_hoja > div { overflow:visible !important; } #mv_hoja tr { break-inside:avoid; } #mv_hoja th, #mv_hoja td { width:auto !important; min-width:0 !important; max-width:none !important; white-space:normal !important; } #mv_hoja .cell-content { width:auto !important; min-width:0 !important; max-width:none !important; height:auto !important; max-height:none !important; overflow:visible !important; } } @media screen { #mv_hoja { display:none !important; } }"}
+			#!
+		}
 		if tabs_linea
 		{
 			#$

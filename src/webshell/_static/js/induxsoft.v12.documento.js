@@ -1571,6 +1571,44 @@
         }
     };
 
+    // ------------------------------------------------------------------ impresión del documento (Ctrl+P)
+    // La hoja del documento (encabezado, notas, todas las partidas y totales) en vez de la pantalla, como las capturas de antes.
+    // armar(): arma y devuelve el elemento con la hoja; se pone al imprimir y se quita al terminar. Si falla, sale la pantalla.
+    D.printAs = function (armar) {
+        var hoja = null, raiz = document.documentElement;
+        var quita = function () { if (hoja) hoja.remove(); hoja = null; raiz.classList.remove('mv-hoja-impresa'); };
+        global.addEventListener('beforeprint', function () {
+            quita();
+            try { if (D.table && D.table._f5AntesDeImprimir) D.table._f5AntesDeImprimir(); hoja = armar(); }
+            catch (e) { hoja = null; if (global.console) console.error(e); }
+            if (!hoja) return;
+            hoja.querySelectorAll('.show-on-print').forEach(function (x) { x.classList.remove('show-on-print'); x.style.removeProperty('display'); });
+            hoja.id = 'mv_hoja';
+            document.body.appendChild(hoja);
+            raiz.classList.add('mv-hoja-impresa');
+        });
+        global.addEventListener('afterprint', quita);
+    };
+    // JSON del servidor sin esperar: beforeprint no puede ser asíncrono
+    D.readNow = function (url) {
+        var x = new XMLHttpRequest();
+        x.open('GET', url, false);
+        x.setRequestHeader('Accept', 'application/json');
+        x.send();
+        if (x.status < 200 || x.status > 299) throw new Error('HTTP ' + x.status);
+        return JSON.parse(x.responseText);
+    };
+    // Quita de la copia de una tabla las columnas que no se ven en la pantalla; siempre: campos que se dejan
+    D.onlyVisible = function (copia, tabla, siempre) {
+        var orig = tabla && tabla._shadow && tabla._shadow.getElementById(tabla.id);
+        if (!copia || !orig) return;
+        var fuera = [];
+        Array.prototype.forEach.call(orig.querySelectorAll('thead tr:first-child > *'), function (h, i) {
+            if (getComputedStyle(h).display === 'none' && (siempre || []).indexOf(h.getAttribute('field')) < 0) fuera.unshift(i);
+        });
+        if (fuera.length) copia.querySelectorAll('tr').forEach(function (tr) { fuera.forEach(function (i) { if (tr.children[i]) tr.children[i].remove(); }); });
+    };
+
     global.V12Document = D;
     global.V12List = L;
     global.V12Operation = OP;
