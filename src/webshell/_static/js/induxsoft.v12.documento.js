@@ -733,6 +733,8 @@
         // extra: valores que el botón fija al guardar (p. ej. el estado); then: a dónde ir después ({id})
         save: async function (extra, then) {
             if (D.busy) return;
+            // Clic antes de que la pantalla termine de cargar: se guarda en cuanto esté lista
+            if (!D.form) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { if (D.form) D.save(extra, then); }, 0); }, { once: true }); return; }
             D.clearError();
             if (!D.check()) return;
             var id = Number(D.form.getAttribute('data-el-id') || 0);
