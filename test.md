@@ -43,3 +43,25 @@
 | P5 | Fichas sin esas claves (venta, cliente, catálogos de catbas) | Sin cambios: mismas clases, etiquetas y botones que con la 1.6.9 |
 | P6 | Columna de colección con `"suffix": "%"` (% Representación del ensamble de prodserv) | La celda muestra el valor con «%» (atributo `sufix` de `edit-th`), como antes; las columnas sin la clave no cambian |
 | P7 | Pantalla que enlaza `/$/webshell/css/mercurio.barra-propia.css` (líneas, catálogos de catbas, bancos, operaciones de la cuenta del cliente y proveedor), a 390 px | La barra no se pliega: título a la izquierda y los botones a la derecha, como su barra propia de antes; las demás pantallas no cambian |
+
+# Casos de prueba: aspecto de las capturas como las de antes (webshell 1.6.14, bandeja 20261225-2102)
+
+| Caso | Qué hacer | Resultado esperado |
+|---|---|---|
+| A1 | Botón de documento con `icon` (y `icon_only`) en `vista.json` (venta: Guardar, Cerrar, Reabrir, Procesar, Imprimir; Cancelar, Eliminar, Editar datos y Exportar con texto) | Se ve el ícono de la captura de antes (`ventas/_lib/icons.dk`); con `icon_only` solo el ícono y el texto en `title`; sin `icon`, el texto como antes. Con ícono, el texto va en `span.mv-btn-txt` (el módulo cambia ese texto, no el botón) |
+| A2 | Herramienta de partidas (`lines.tools`) con `icon` (venta: Agregar y Remover) | Ícono y texto, como la barra de antes |
+| A3 | Campo con `"control": "switch"` (venta: «No realizar salida del inventario») | Interruptor (`form-check form-switch`, `role="switch"`); guarda 1/0 como la casilla |
+| A4 | Columna de partidas con `align` y decimales (venta: Cantidad centrada) | La celda toma `align`; antes salían dos `textalign` y valía el primero (`right`). Sin `align`, los números siguen a la derecha |
+| A5 | Documento con `"totals_bar": true` (venta) a 1366 y 390 px | Los totales en una barra gris al pie, a todo lo ancho, «Subtotal: $…» en negritas; en pantalla angosta en dos columnas y el total en azul. Sin la clave, la tabla a la derecha como antes |
+| A6 | `lines.design_from.fields` con varias listas (venta: con y sin lotes y series) y un diseño guardado en la captura de antes con cualquiera de ellas | El diseño se traduce y se respeta (`v12_qa/herramientas/mercurio/comparador/visible/diseno_guardado.py`); con una sola lista, como antes |
+| A8 | `lines.min_rows: 10` (venta) | Diez renglones a la vista, vacíos los que falten, sin foco ni renglón seleccionado; los vacíos no cuentan como cambio ni se guardan |
+| A9 | `columns[].shade` (venta: Origen, Cotizado, Subtotal, Impuestos, Importe; el módulo agrega Precio si no se puede cambiar) | Esas celdas, también las de los renglones vacíos, en el color de lo deshabilitado; el renglón seleccionado en azul encima |
+| A10 | `columns[].hidden` (venta: Descuento, Promoción, Almacén), sin diseño guardado y con un diseño guardado que muestra una de ellas | Sin diseño: no se ven, pero están en el selector de columnas y sus valores se guardan. Con diseño: se ve la que el diseño trae; el diseño de la persona no se sobrescribe |
+| A11 | `lines.bar: "inline"` con `bar_hint` y `tabs_style: "line"` (venta) | Barra de una línea con borde sobre la tabla: aviso a la izquierda; Agregar, Remover, Descuento, Promociones, Más y Lector a la derecha. La pestaña activa con fondo suave y raya inferior |
+| A7 | Las demás capturas (compra, movimientos, requisición, producto, catálogos de cxc) | Se ven igual que antes de 1.6.12: los cambios solo se activan con las claves nuevas de `vista.json` |
+| A12 | Documento con `totals_bar` y muchas partidas a 1366 × 768; luego a 390 px | En ancho, la tabla tiene su desplazamiento y la página no (encabezado, barra y totales a la vista); en angosto, los totales quedan pegados al pie |
+| A13 | Cualquier captura con partidas | Sin renglón de teclas bajo la tabla (V12Capture `keysLegend: false`); con `bar: inline` y «Más ▾», Lector va dentro de «Más» con ✓ cuando está encendido |
+| A14 | Herramienta `V12Document.noteLine` (venta: «Más ▾ Nota») | Abre la nota de la partida actual, como F12 |
+| A15 | Documento con `lines.tab` a 390, 700 y 1366 px | La pestaña de partidas («Productos») sale solo bajo 576 px, como antes; de 576 px en adelante la cuadrícula se ve bajo el encabezado |
+| A16 | Documento con `totals_bar` | La franja de totales es gris claro (la de `bg-light` de antes, no azulada) y Total va en letra 1.1 veces más grande |
+| A17 | Botón con `icon: add_row` | Muestra el icono de insertar renglón de la compra de antes |
