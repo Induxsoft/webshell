@@ -107,3 +107,14 @@
 | T16 | Documento con Imprimir en `buttons` y la barra de V12 | Imprimir queda entre el CSV y Refrescar, con el aspecto de los botones de la barra |
 | T17 | Etiqueta de un buscador cuya referencia no es obligatoria (Vendedor, Repartidor, Porteador); campo memo | Sin negrita (antes salía en negrita porque el código del catálogo sí es obligatorio); el memo lleva «:» y `form-control` sin `-sm` |
 | T18 | Documento (`mv-document`) sin `look` en vista.json | El formulario no lleva `px-1`: el contenido ocupa el ancho del contenedor, como los documentos de antes (8 px más que los catálogos); los catálogos siguen con `px-1` |
+
+## Hoja de los informes, renglones y totales (1.6.31)
+
+La hoja (`_lib/rpt.tabla.dk`) escribe cada renglón de una vez y suma solo las columnas que suman. Lo que se ve no cambia.
+
+| Caso | Qué hacer | Resultado esperado |
+|---|---|---|
+| RT1 | Cortes de caja (VP40): sin columnas que sumen | «Total general (n)» con n = renglones; el folio sigue siendo una liga |
+| RT2 | Ventas por cliente (VD23): agrupado | Subtotal por cliente y total general iguales a los de antes |
+| RT3 | Antigüedad de saldos (GB30): dos líneas por celda y varias divisas | Iguales; el nombre con &, <, > o comillas se ve tal cual |
+| RT4 | Cualquiera con un periodo vacío | «Sin datos con estos filtros.» |

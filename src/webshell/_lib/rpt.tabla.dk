@@ -55,6 +55,7 @@ module "Vista común de reportes para imprimir (webshell):"
 
     rpt.tabla.redondea.cero::v, decs
     {
+        if abs(v) >= 0.5 { return v }
         m = 0.5
         for i = 0; i < decs
         {
@@ -160,6 +161,8 @@ module "Vista común de reportes para imprimir (webshell):"
                 @"href": field.dstr(opt,"href","")
                 @"href_when": field.dstr(opt,"href_when","")
             }
+            // celda sin liga ni segunda línea: rpt.tabla.fila la pinta sin preguntarlo en cada renglón
+            c<"simple">: (@@(c,"$href") == "" && @@(c,"$sub") == "")
             do list.add(cols,c)
         }
         return cols
@@ -177,6 +180,7 @@ module "Vista común de reportes para imprimir (webshell):"
         }
     }
 
+    // cols: solo las columnas que suman
     rpt.tabla.acumula::&acc, &cols, &o, cur
     {
         acc<"_n">: @@(acc,"#_n") + 1
@@ -191,13 +195,10 @@ module "Vista común de reportes para imprimir (webshell):"
         for c = 0; c < list.count(cols)
         {
             ref col = list.obj(cols,c)
-            if @@(col,"#sum")
-            {
-                k = "s_" + @@(col,"$field")
-                v = 1
-                if @@(col,"$kind") != "count" { v = field.dnum(o,@@(col,"$field"),0) }
-                acc<k>: @@(acc,"#"+k) + v
-            }
+            k = "s_" + @@(col,"$field")
+            v = 1
+            if @@(col,"$kind") != "count" { v = field.dnum(o,@@(col,"$field"),0) }
+            acc<k>: @@(acc,"#"+k) + v
         }
     }
 
@@ -295,50 +296,39 @@ module "Vista común de reportes para imprimir (webshell):"
         return ""
     }
 
+    // Texto con los mismos reemplazos que hace Devkron en "#<…>"
+    rpt.tabla.esc::t
+    {
+        if t == "" { return t }
+        return replace(replace(replace(replace(replace(t,"&","&amp;"),"<","&lt;"),">","&gt;"),"\"","&quot;"),"'","&apos;")
+    }
+
+    // Un renglón. Se arma como texto y sale de una vez: con decenas de miles de renglones, escribir cada celda como elemento
+    // costaba más que todo lo demás del informe
     rpt.tabla.fila::&cols, &o, &decs, cur
     {
-        #$
-        tr(class="rpt-d")
+        h = ""
+        for c = 0; c < list.count(cols)
         {
-            #!
-            for c = 0; c < list.count(cols)
+            ref col = list.obj(cols,c)
+            txt = rpt.tabla.esc(rpt.tabla.valor(col,o,@@(col,"$field"),decs,cur))
+            if not(@@(col,"#simple"))
             {
-                ref col = list.obj(cols,c)
-                txt = rpt.tabla.valor(col,o,@@(col,"$field"),decs,cur)
-                sub = @@(col,"$sub")
-                #$
-                td(class="rpt-#<@@(col,'$align')>")
+                // liga (columns.<col>.href con {campo}); href_when: campo que debe venir con valor distinto de 0
+                liga = @@(col,"$href")
+                if liga != "" && @@(col,"$href_when") != ""
                 {
-                    #!
-                    // liga (columns.<col>.href con {campo}); href_when: campo que debe venir con valor distinto de 0
-                    liga = @@(col,"$href")
-                    if liga != "" && @@(col,"$href_when") != ""
-                    {
-                        lv = trim(field.dstr(o,@@(col,"$href_when"),""))
-                        if lv == "" || lv == "0" { liga = "" }
-                    }
-                    if liga != ""
-                    {
-                        liga = rpt.tabla.plantilla(liga,o)
-                        #$ a(href="#<liga>"){"#<txt>"}
-                    }
-                    #!
-                    if liga != "" { txt = "" }
-                    #$
-                    "#<txt>"
-                    #!
-                    if sub != ""
-                    {
-                        txt2 = rpt.tabla.valor(col,o,sub,decs,cur)
-                        #$
-                        div(class="rpt-s"){"#<txt2>"}
-                    }
-                    #$
+                    lv = trim(field.dstr(o,@@(col,"$href_when"),""))
+                    if lv == "" || lv == "0" { liga = "" }
                 }
-                #!
+                if liga != "" { txt = "<a href = \"" + rpt.tabla.esc(rpt.tabla.plantilla(liga,o)) + "\" >" + txt + "</a>" }
+                sub = @@(col,"$sub")
+                if sub != "" { txt = txt + "<div class = \"rpt-s\" >" + rpt.tabla.esc(rpt.tabla.valor(col,o,sub,decs,cur)) + "</div>" }
             }
-            #$
+            h = h + "<td class = \"rpt-" + @@(col,"$align") + "\" >" + txt + "</td>"
         }
+        #$
+        tr(class="rpt-d"){$'#<h>'}
         #!
     }
 
@@ -473,6 +463,7 @@ module "Vista común de reportes para imprimir (webshell):"
 
         // Columnas que se imprimen y anchos relativos
         ref cols = list.create()
+        ref sumas = list.create()
         ref csv = list.create()
         total_w = 0
         hay_base = @false
@@ -500,6 +491,7 @@ module "Vista común de reportes para imprimir (webshell):"
                 total_w = total_w + @@(col,"#width")
                 if @@(col,"#sum")
                 {
+                    do list.add(sumas,col)
                     if @@(col,"$kind") != "amount" { hay_base = @true }
                 }
             }
@@ -930,9 +922,9 @@ module "Vista común de reportes para imprimir (webshell):"
                         for g = 0; g < ng
                         {
                             ref a = list.obj(accs,g)
-                            do rpt.tabla.acumula(a,cols,o,cur)
+                            do rpt.tabla.acumula(a,sumas,o,cur)
                         }
-                        do rpt.tabla.acumula(gt,cols,o,cur)
+                        do rpt.tabla.acumula(gt,sumas,o,cur)
                         if con_divisa
                         {
                             kd = rpt.tabla.llave(cur)
@@ -948,7 +940,7 @@ module "Vista común de reportes para imprimir (webshell):"
                                 do list.add(divisas,dd)
                             }
                             ref ad = @@(por_divisa,"&" + kd)
-                            do rpt.tabla.acumula(ad,cols,o,cur)
+                            do rpt.tabla.acumula(ad,sumas,o,cur)
                         }
                     }
 
