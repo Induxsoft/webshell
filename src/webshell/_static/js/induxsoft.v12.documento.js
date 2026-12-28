@@ -220,6 +220,7 @@
     // Totales en barra (totals_bar): como en las capturas de antes, en pantalla ancha solo se desplaza la tabla de partidas;
     // encabezado, barra de partidas y totales quedan a la vista (mismo cálculo que el alto de las listas en
     // webshell.views.js). En angosta, los totales se quedan pegados al pie (sticky).
+    var ALTO_MIN = 120;     // encabezado y dos renglones: con más, en una ventana baja la tabla quedaba debajo de los totales
     function ajustaAlto() {
         var f = D.form, tot = f && document.querySelector('.mv-totales-barra');
         // sin totales, igual si la captura tiene renglones de relleno (lines.min_rows): la tabla llega al pie de la pantalla
@@ -240,14 +241,24 @@
         var bv = vista.getBoundingClientRect().bottom;
         if (f.getBoundingClientRect().bottom > bv + 1) lim = Math.min(lim, bv);
         var top = c.getBoundingClientRect().top;
-        var alto = Math.max(200, Math.floor(lim - top - 4));
+        var alto = Math.max(ALTO_MIN, Math.floor(lim - top - 4));
         c.style.maxHeight = alto + 'px';
         if (tot) tot.style.position = 'static';
         var fondo = Math.max(tot ? tot.getBoundingClientRect().bottom : 0, vista.getBoundingClientRect().bottom);
         if (tot) tot.style.position = '';
         var sobra = Math.ceil(fondo + 1 - lim);
         // desde el alto que la tabla ocupa: si no llena el máximo, bajarlo no la encogía y los totales tapaban un renglón
-        if (sobra > 0) c.style.maxHeight = Math.max(200, Math.floor(Math.min(alto, c.getBoundingClientRect().height)) - sobra) + 'px';
+        if (sobra > 0) c.style.maxHeight = Math.max(ALTO_MIN, Math.floor(Math.min(alto, c.getBoundingClientRect().height)) - sobra) + 'px';
+    }
+    // La tabla trae a la vista el renglón elegido sin contar los totales pegados al pie: al bajar con el teclado quedaba detrás
+    function sobreTotales() {
+        var tot = document.querySelector('.mv-totales-barra'), td = D.table && D.table.CurrentTd && D.table.CurrentTd();
+        if (!tot || !td) return;
+        var p = tot.parentElement;
+        while (p && p !== document.body && !/(auto|scroll)/.test(getComputedStyle(p).overflowY)) p = p.parentElement;
+        var t = tot.getBoundingClientRect(), r = td.getBoundingClientRect(), falta = Math.ceil(r.bottom - t.top);
+        if (falta <= 0 || r.top >= t.bottom || t.top < D.table.getBoundingClientRect().top) return;
+        if (p && p !== document.body) p.scrollTop += falta; else global.scrollBy(0, falta);
     }
     function iniciaAlto() {
         if (!document.querySelector('.mv-totales-barra, edit-table[data-mv-min-rows]')) return;
@@ -258,6 +269,7 @@
         setTimeout(ajustaAlto, 300);
         setTimeout(ajustaAlto, 1200);
         D.fit = ajustaAlto;
+        if (D.table) D.form.addEventListener('keydown', function (ev) { if (ev.target === D.table) setTimeout(sobreTotales, 0); }, true);
     }
 
     // ------------------------------------------------------------------ documento
