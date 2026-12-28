@@ -723,17 +723,18 @@
       let b = this._burst;
       clearTimeout(this._burstT);
       if (k.length === 1 && k !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        if (!b || ts - b.last > 50) {
+        if (!b || ts - b.last > 80) {
           const c = this.cur(), inp = this.et.EdiTable.GetInput();
           b = this._burst = { text: '', t0: ts, cell: c, pre: inp && 'value' in inp && inp.tagName !== 'SELECT' ? inp.value : null };
         }
+        if (e.repeat) b.held = true;                                    // tecla sostenida
         b.text += k; b.last = ts;
         // sin terminador: fuera de Código no hay quien la confirme
-        if (b.text.length >= 8) this._burstT = setTimeout(() => { if (this._burst === b && this._isReading(b) && this._readsHere(b)) { this._burst = null; this._readIn(b, null); } }, 120);
+        if (b.text.length >= 8) this._burstT = setTimeout(() => { if (this._burst === b && this._isReading(b, false) && this._readsHere(b)) { this._burst = null; this._readIn(b, null); } }, 120);
         return false;
       }
       this._burst = null;
-      if (!b || (k !== 'Enter' && k !== 'Tab') || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || ts - b.last > 50 || !this._isReading(b)) return false;
+      if (!b || (k !== 'Enter' && k !== 'Tab') || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || ts - b.last > 80 || !this._isReading(b, true)) return false;
       if (this._readsHere(b)) { this._stop(e); this._readIn(b, k); return true; }
       if (b.cell && (b.cell.field === this.o.codeField || b.cell.field === this.o.descField)) {
         this._readText = b.text;                                       // si no existe, no abre el buscador: ahí se perdería la siguiente
@@ -745,8 +746,14 @@
       }
       return false;
     }
-    // 6 teclas, o 4 si trae letras (una clave corta): nadie escribe así de rápido
-    _isReading(b) { return b.text.length >= (/[^0-9.,]/.test(b.text) ? 4 : 6) && (b.last - b.t0) / (b.text.length - 1) <= 20; }
+    // Rápido (hasta 20 ms por tecla): 6 teclas, o 4 si trae letras (una clave corta). Inalámbricos y económicos (hasta 50 ms por
+    // tecla, sin pausas de más de 80): 8 teclas y solo con terminador. Una persona no escribe así; lo pegado no llega por teclas.
+    _isReading(b, ended) {
+      const n = b.text.length, avg = (b.last - b.t0) / (n - 1);
+      if (b.held || /^(.)\1*$/.test(b.text)) return false;
+      if (n >= (/[^0-9.,]/.test(b.text) ? 4 : 6) && avg <= 20) return true;
+      return ended && n >= 8 && avg <= 50;
+    }
     _readsHere(b) {
       const c = b.cell, o = this.o;
       if (!c || !c.field || c.field === o.codeField || this.busy) return false;
