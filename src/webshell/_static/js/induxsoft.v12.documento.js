@@ -30,6 +30,17 @@
     };
     var NOTICES = { save: 'Se guardaron los cambios.', remove: 'Se eliminó.' };
     var NOTICE_KEY = 'v12doc.notice';
+    // El aviso lleva la dirección a la que se va: solo sale en esa pantalla. Si ella no lo lee (Ejecutar una orden), la
+    // siguiente lo descarta en vez de enseñarlo como suyo
+    function putNotice(text, url) { sessionStorage.setItem(NOTICE_KEY, JSON.stringify({ text: text, path: new URL(url, global.location.href).pathname })); }
+    function showNotice() {
+        var n = sessionStorage.getItem(NOTICE_KEY), o;
+        if (!n) return;
+        sessionStorage.removeItem(NOTICE_KEY);
+        try { o = JSON.parse(n); } catch (e) { o = null; }
+        if (!o || !o.text) o = { text: n, path: global.location.pathname };      // texto simple (qa)
+        if (o.path === global.location.pathname) setTimeout(function () { toast(o.text); }, 50);
+    }
 
     var $ = function (id) { return document.getElementById(id); };
     var isEmpty = function (v) { return v === null || v === undefined || String(v).trim() === ''; };
@@ -259,8 +270,7 @@
             KEEP.qs = f.getAttribute('data-mv-keep') || '';
             D.parent = { field: f.getAttribute('data-mv-parent-field') || '', value: f.getAttribute('data-mv-parent-value') || '' };
             if (o.lines) D.table = f.querySelector('edit-table[name="' + o.lines + '"]');
-            var n = sessionStorage.getItem(NOTICE_KEY);
-            if (n) { sessionStorage.removeItem(NOTICE_KEY); setTimeout(function () { toast(n); }, 50); }
+            showNotice();
 
             f.addEventListener('submit', function (ev) { ev.preventDefault(); D.save(); });
             // look.save_type «button»: Guardar no es un botón de envío (Enter en una caja no guarda, como antes); el clic revisa y envía igual
@@ -659,7 +669,7 @@
         },
 
         go: function (url, notice) {
-            if (notice && (D.asks() || notice !== NOTICES.save)) sessionStorage.setItem(NOTICE_KEY, notice);
+            if (notice && (D.asks() || notice !== NOTICES.save)) putNotice(notice, keep(url));
             D.dirty = false; D.busy = true;
             global.location.href = keep(url);
         },
@@ -1336,8 +1346,7 @@
             L.table = $(o.table);
             L.base = baseOf(global.location.pathname, false);
             KEEP.qs = o.keep || '';
-            var n = sessionStorage.getItem(NOTICE_KEY);
-            if (n) { sessionStorage.removeItem(NOTICE_KEY); setTimeout(function () { toast(n); }, 50); }
+            showNotice();
             if (L.table && o.cards) {
                 var set = function () { if (L.table.isConnected) L.table.CardsMode = o.cards; };
                 if (global.customElements && customElements.whenDefined) customElements.whenDefined('edit-table').then(set); else set();

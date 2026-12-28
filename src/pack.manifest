@@ -3,7 +3,7 @@
 	"installable": [
 		"webshell"
 	],
-	"version": "1.6.22",
+	"version": "1.6.23",
 	"schema_ver": "1.0.15",
 	"requires": [
 		{
