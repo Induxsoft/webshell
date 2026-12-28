@@ -82,6 +82,7 @@
 | A31 | F4 o Agregar en una partida vacía (venta, compra, movimiento) | El buscador abre con «Escribe para buscar», como antes (webshell 1.6.25) |
 | A32 | Venta, compra o documento de cxc nuevo: Guardar sin cliente o proveedor | La burbuja del navegador en el buscador («Rellene este campo»), sin texto que empuje la pantalla, como antes (webshell 1.6.27) |
 | A33 | Clave repetida en una ficha cuya etiqueta lleva asterisco («Código:*») | El aviso dice «Código «V1»», sin «:*» (webshell 1.6.27) |
+| A34 | Lista con botones o casillas en el renglón (estado de cuenta de efectivo, cuentas, promociones, máximos y mínimos, conteo físico, existencias por producto): elegir un renglón y pulsar el botón o la casilla de otro | El renglón del control queda elegido, como antes: Eliminar actúa sobre él, también después de Confirmación o Conciliado. La casilla se marca y guarda al primer clic (webshell 1.6.28) |
 | A27 | Abrir cualquier pantalla y ver el código de la página: los recursos de `/$/webshell/…` | Llevan `?v=` igual a `version` de `pack.manifest` (1.6.24). `herramientas/sync-webcomponents.sh --check` termina con «ok versión». Desde la 1.6.8 se quedaron en `?v=1.6.7` y un navegador con caché no recibía las correcciones de JS y CSS (webshell 1.6.24) |
 | A28 | Receta de `alibeb`: Agregar insumo y buscar un código que no existe | El buscador dice «No se encontraron productos» (`lookup.nodata` de V12Capture; sin la clave, el texto de siempre del control) (webshell 1.6.18) |
 

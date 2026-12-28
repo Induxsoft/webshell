@@ -2513,15 +2513,33 @@ class EditTable extends HTMLElement
                 // F1 (P37): con click-propagation="true" el clic sigue a la fila y a los ancestros.
                 if (!this.ClickPropagation) e.stopPropagation();
                 else if (e._f1EdiTableProcesado) return;   // ya lo procesó el selector (inició la edición)
-                // RV-15 (Mercurio): un control de una celda con plantilla (casilla, select, botón, enlace) atiende su propio
-                // clic. CellFocus vuelve a dibujar la celda y la casilla se reemplazaba antes de su change (hacían falta dos clics).
-                const f15c = e.target?.closest?.('input,select,textarea,button,a,label');
-                if (f15c && f15c !== this.EdiTable.GetInput() && td.contains(f15c) && this.GetColumnDefOfTd(td)?.template) return;
+                if (this._v12ClicControl(td, e)) return;   // RV-15 (Mercurio)
                 this._v12PorClic = true;
                 this.CellFocus(td);
             }
         });
         this["tableId"]=tableId;
+    }
+    // RV-15 (Mercurio): control propio (casilla, select, botón, enlace) de una celda con plantilla en el que cayó el clic
+    _v12Control(td, e)
+    {
+        const c = e.target?.closest?.('input,select,textarea,button,a,label');
+        return (c && c !== this.EdiTable.GetInput() && td.contains(c) && this.GetColumnDefOfTd(td)?.template) ? c : null;
+    }
+    // El control atiende su propio clic y el renglón queda elegido (Eliminar y demás botones actúan sobre él). CellFocus vuelve
+    // a dibujar la celda: se regresan los mismos nodos para que la casilla no se reemplace antes de su change.
+    _v12ClicControl(td, e)
+    {
+        const c = this._v12Control(td, e);
+        if (!c) return false;
+        if (!td.isConnected) return true;   // el control quitó o volvió a dibujar el renglón
+        if (c.matches('select,textarea,input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit])')) return true;   // no se le quita el foco
+        const nodos = Array.from((td.querySelector('div[iscellcontent=true]') ?? td).childNodes);
+        this._v12PorClic = true;
+        this.CellFocus(td);
+        const selector = this.EdiTable.GetSelector();
+        if (selector && td.contains(selector)) { selector.replaceChildren(...nodos); selector._v12Nodos = true; }
+        return true;
     }
     Columns=[];
     /**
@@ -2698,6 +2716,10 @@ class EditTable extends HTMLElement
         if (tds==undefined) return false;
 
         const data = (this.DataArray[row] ?? {});
+        // RV-15 (Mercurio): celda con plantilla en la que está el selector; al redibujarla se perdía el renglón elegido
+        const f15Sel = this.EdiTable.GetSelector();
+        let f15Td = ((f15Sel && tr.contains(f15Sel)) ? f15Sel.closest('td') : null);
+        if (f15Td && !this.GetColumnDefOfTd(f15Td)?.template) f15Td = null;
 
         for(let i=0;i<this.TDCount(tr);i++)
         {
@@ -2715,6 +2737,14 @@ class EditTable extends HTMLElement
             else if (col.field!=undefined)
                 this.SetTdValue(tds[i], (EditTable._dcLeer(data, col.field) ?? ''), true);   // DC: ruta
                 //tds[i].innerHTML = (this.DataArray[row][this.Columns[i].field] ?? '');
+        }
+
+        if (f15Td && !this.EdiTable.GetSelector())
+        {
+            const foco = document.activeElement;
+            this._v12PorClic = true;
+            this.CellFocus(f15Td);
+            if (foco && foco !== document.body && foco !== this._shadow.host) foco.focus?.();
         }
 
         this._decorateRow(tr, row, data);
@@ -2871,6 +2901,7 @@ class EditTable extends HTMLElement
                 td.onclick = e => {
                     if (!this.ClickPropagation) e.stopPropagation();   // F1 (P37)
                     else if (e._f1EdiTableProcesado) return;
+                    if (this._v12ClicControl(td, e)) return;   // RV-15 (Mercurio)
                     this._v12PorClic = true;
                     this.CellFocus(td);
                 }
@@ -3516,7 +3547,9 @@ class EditTable extends HTMLElement
         {
             // F1 (C19): la celda que se deja se toma antes de quitar el selector (antes LeaveCell recibía null).
             const f1TdAnterior = selector.closest('td');
+            const f15Nodos = (selector._v12Nodos ? Array.from(selector.childNodes) : null);
             this.SetTdValue(f1TdAnterior, selector.innerHTML, true);
+            if (f15Nodos) f1TdAnterior?.querySelector('div[iscellcontent=true]')?.replaceChildren(...f15Nodos);   // RV-15: la casilla conserva su estado
             if (this.EdiTable.focusedTable!=null)
             {
                 this.LeaveCell(f1TdAnterior);
@@ -3571,6 +3604,7 @@ class EditTable extends HTMLElement
         this.EnterCell(selector.closest('td'));
 
         const clickFunc = (e) => {
+            if (this._v12Control(selector.closest('td'), e)) { if (!this.ClickPropagation) e.stopPropagation(); return; }   // RV-15
             // Mercurio (bandeja 2109, venta-revision.md 3): a la celda a la que se llegó sin clic (la captura la elige tras
             // poner el producto; Enter pasa a la siguiente editable) el primer clic la deja elegida, como a una celda nueva:
             // lo que se escribe la reemplaza. Antes contaba como el segundo y abría el editor sin seleccionar (3 → 13,
@@ -6559,6 +6593,7 @@ class EditTable extends HTMLElement
             td.onclick = e => {
                 if (!this.ClickPropagation) e.stopPropagation();   // como Initialize (F1, P37)
                 else if (e._f1EdiTableProcesado) return;
+                if (this._v12ClicControl(td, e)) return;   // RV-15 (Mercurio)
                 this._v12PorClic = true;
                 this.CellFocus(td);
             };
