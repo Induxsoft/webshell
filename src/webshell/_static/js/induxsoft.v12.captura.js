@@ -287,7 +287,9 @@
       if (!td) return null;
       const cd = et.GetColumnDefOfTd(td);
       const idx = et.RowIndexOfTd(td);
-      return { td, field: cd ? cd.field : null, idx, row: this.rows[idx], editing: !!et.EdiTable.GetInput() };
+      const row = this.rows[idx];
+      if (row && this.hasCode(row)) { this._ult = row; this._ultIdx = idx; }   // la última partida con producto (current)
+      return { td, field: cd ? cd.field : null, idx, row, editing: !!et.EdiTable.GetInput() };
     }
     hasCode(row) { return !!row && !blank(get(row, this.o.codeField)); }
     hasProduct(row) { const s = this.state.get(row); return this.hasCode(row) && !s; }
@@ -913,7 +915,13 @@
       if (c && c.row && this.hasCode(c.row)) return { index: c.idx, row: c.row, field: c.field };
       const i = this.et.CurrentRowIndex ? this.et.CurrentRowIndex() : -1;
       const r = i >= 0 ? this.rows[i] : null;
-      return r && this.hasCode(r) ? { index: i, row: r, field: null } : null;
+      if (r && this.hasCode(r)) return { index: i, row: r, field: null };
+      // sin celda actual (recién puesto un producto con serie, o al abrir «Más ▾» la tabla la pierde): la última partida con
+      // producto que se tocó, si sigue en la tabla (punto 27 de venta-revision: «Seleccione la partida» con el renglón marcado)
+      const k = this._ult ? this.rows.indexOf(this._ult) : -1;
+      if (k >= 0 && this.hasCode(this._ult)) return { index: k, row: this._ult, field: null };
+      const u = this._ultIdx != null ? this.rows[this._ultIdx] : null;
+      return u && this.hasCode(u) ? { index: this._ultIdx, row: u, field: null } : null;
     }
     setFields(row, values, quiet) {
       const idx = this.indexOf(row);

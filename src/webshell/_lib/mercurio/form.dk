@@ -314,7 +314,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 			#$
 			#! do mview.error_box()
 			#$
-			form(id="mv_form" class="#<mview.look('form','px-1')> mv-#<@mv_kind>" "#<ifstr(mview.looks()&&mview.look('browser_check','true')=='true','data-mv-native','')>"="" "#<ifstr(mview.look('error_close','')=='true','data-mv-close','')>"="" action="./" method="POST" autocomplete="off" novalidate=""
+			form(id="mv_form" class="#<mview.look('form',ifstr(@mv_kind=='document','','px-1'))> mv-#<@mv_kind>" "#<ifstr(mview.looks()&&mview.look('browser_check','true')=='true','data-mv-native','')>"="" "#<ifstr(mview.look('error_close','')=='true','data-mv-close','')>"="" action="./" method="POST" autocomplete="off" novalidate=""
 				"data-el-element"="#<@elem_name>" "data-el-id"="#<mview.value(doc,'sys_pk')>" "data-mv-after"="#<despues>"
 				"data-mv-requires"="#<mview.requires_json(E)>" "data-mv-decimales"="#<str(field.dnum(mview.decs(doc),'calc',2))>" "data-mv-datos"="#<datos_json>" "data-mv-currency"="#<mview.opt(F,'totals_currency','')>" "data-mv-decs"="#<decs_json>" "data-mv-decs-currency"="#<dcur_campo>"
 				"data-mv-keep"="#<keep>" "data-mv-parent-field"="#<padre_campo>" "data-mv-parent-value"="#<padre_valor>")

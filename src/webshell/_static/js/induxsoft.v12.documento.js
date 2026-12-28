@@ -73,6 +73,14 @@
         return global.confirm(text);
     }
 
+    // Salir con cambios: en un documento, la pregunta de las capturas de antes (venta.js, «Cambios sin guardar»; la compra
+    // usaba el mismo texto); en un catálogo, la corta
+    function askExit() {
+        var f = document.querySelector('form.mv-document');
+        if (f) return ask('Hay cambios sin guardar en el documento. ¿Salir sin guardarlos?', { title: 'Cambios sin guardar', okText: 'Salir sin guardar', cancelText: 'Seguir capturando', danger: true });
+        return ask('Hay cambios sin guardar. ¿Salir sin guardarlos?', { okText: 'Salir', cancelText: 'Seguir aquí' });
+    }
+
     // Petición JSON al enlace del elemento; devuelve data o lanza {code, message}
     async function request(url, method, body, opts) {
         var r;
@@ -336,6 +344,18 @@
             });
 
             D._tools();
+            // Imprimir de vista.json en el lugar del Imprimir de la barra de V12 (entre el CSV y Refrescar), como en las
+            // capturas de antes, que usaban el de la barra (punto 10 de venta-revision y 7 de compra-revision)
+            (function () {
+                var bs = Array.prototype.slice.call(document.querySelectorAll('button[title], a[title]'));
+                var imp = bs.find(function (b) { return b.title === 'Imprimir' && b.closest('.navbar-nav'); });
+                var ref = bs.find(function (b) { return b.title === 'Refrescar' && !b.closest('form'); });
+                if (!imp || !ref || imp === ref || !ref.parentNode) return;
+                var nodo = imp.parentNode && imp.parentNode.tagName === 'LI' && imp.parentNode.children.length === 1 ? imp.parentNode : imp;
+                imp.className = ref.className;
+                ref.parentNode.insertBefore(imp, ref);
+                if (nodo !== imp && !nodo.children.length) nodo.remove();
+            })();
             D._sums();
             D._decsCurrency();
             D._money();
@@ -637,6 +657,10 @@
                 var malo = Array.from(f.elements).find(function (c) { return c.willValidate && !c.checkValidity(); });
                 if (malo) { D.showTabOf(malo); f.reportValidity(); return false; }
             }
+            // buscador obligatorio vacío (cliente de la venta): el navegador lo señala en el campo, como las capturas de antes
+            // (punto 8 de venta-revision; antes llegaba al servidor y volvía «Falta la referencia obligatoria»)
+            var ikm = Array.from(f.querySelectorAll('input-key[required]')).find(function (c) { return !c.inert && c.getAttribute('disabled') !== 'true' && typeof c.checkValidity === 'function' && !c.checkValidity(); });
+            if (ikm) { D.showTabOf(ikm); if (typeof ikm.reportValidity === 'function') ikm.reportValidity(); return false; }
             var miss = Array.from(f.querySelectorAll('[required]')).find(function (c) { return c.matches('input,select,textarea') && isEmpty(c.value) && !c.readOnly && !(c.disabled && c.hasAttribute('data-uf')); });
             if (miss) {
                 // un select de referencia se llama <referencia>.sys_pk; el require del DDM nombra la referencia
@@ -687,7 +711,7 @@
         },
         goto: async function (then) {
             if (D.busy) return;
-            if (D.dirty && D.asks() && !(await ask('Hay cambios sin guardar. ¿Salir sin guardarlos?', { okText: 'Salir', cancelText: 'Seguir aquí' }))) return;
+            if (D.dirty && D.asks() && !(await askExit())) return;
             D.go(D.url(then));
         },
 
@@ -736,13 +760,15 @@
             } catch (e) { D.setBusy(false); D.showError(e); }
         },
 
-        remove: async function (id) {
+        remove: async function (id, opts) {
             id = id || Number(D.form && D.form.getAttribute('data-el-id') || 0);
             if (!id || D.busy) return;
             D.busy = true;   // dos clics en Eliminar: una sola confirmación y un solo envío
             var o = D.form && D.form.__el ? (D.form.__el.meta.operations || {}).delete : null;
-            var text = (o && o.confirm) || '¿Eliminar el registro?';
-            if (!(await ask(text, { okText: 'Eliminar', cancelText: 'No', danger: true }))) { D.busy = false; return; }
+            var text = (opts && opts.confirm) || (o && o.confirm) || '¿Eliminar el registro?';
+            // opts.native: la confirmación del navegador, como la pantalla de antes («¿Esta seguro de eliminar la venta?»)
+            var si = opts && opts.native ? global.confirm(text) : await ask(text, { okText: 'Eliminar', cancelText: 'No', danger: true });
+            if (!si) { D.busy = false; return; }
             D.clearError();
             D.setBusy(true);
             try {
@@ -753,7 +779,7 @@
 
         exit: async function (url, target) {
             url = url || keep(D.base);
-            if (D.dirty && D.asks() && !(await ask('Hay cambios sin guardar. ¿Salir sin guardarlos?', { okText: 'Salir', cancelText: 'Seguir aquí' }))) return;
+            if (D.dirty && D.asks() && !(await askExit())) return;
             D.dirty = false;
             if (target === '_top' && global.top) global.top.location.href = url;
             else global.location.href = url;
@@ -794,6 +820,26 @@
         choose: function (o) {
             o = o || {};
             var cols = String(o.columns || 'codigo,descripcion').split(','), caps = String(o.captions || o.columns || '').split(',');
+            // La ventana de selección de siempre (la del input-key, como Lote, Serie, Incluir documento e Insertar doc. de
+            // las capturas de antes: el primer renglón elegido y Aceptar). La propia de abajo queda si no hay input-key.
+            var IK = global.customElements && customElements.get('input-key');
+            if (IK && typeof IK.prototype.pick === 'function' && !o.own) {
+                var ik = document.createElement('input-key');
+                var at = {
+                    'data-key': o.key || 'sys_pk', 'data-search': o.search || cols[0], 'data-text': o.text || cols[1] || cols[0],
+                    'data-source': o.url + (o.url.indexOf('?') >= 0 ? '&' : '?') + 'search=@search',
+                    columns: cols.join(','), colcaptions: caps.join(','), 'hidden-input': 'false',
+                    'control-styles': '#container{display:none !important;}'
+                };
+                if (o.title) at['box-title-text'] = o.title;
+                if (o.placeholder) at['box-placeholder-text'] = o.placeholder;
+                if (o.nodata) at['box-nodata-text'] = o.nodata;
+                if (o.initial === '%') at['empty-search'] = '%';
+                Object.keys(at).forEach(function (k) { ik.setAttribute(k, at[k]); });
+                document.body.appendChild(ik);
+                var fin = function (r) { setTimeout(function () { ik.remove(); }, 0); return r || null; };
+                return ik.pick(o.initial || '', { autoselect: false }).then(fin, function () { return fin(null); });
+            }
             var box = document.createElement('div');
             box.className = 'mv-elegir';
             var inp = document.createElement('input');
@@ -888,10 +934,38 @@
                 if (ex) return { error: 'El descuento más la promoción excede el subtotal de ' + (V12Capture.get(ex.r, cap._c.o.descField) || V12Capture.get(ex.r, cap._c.o.codeField)) + '.' };
                 return { filas: fs };
             };
+            // preview(filas | null): la vista previa de la captura de antes (venta.js: subtotal, descuento, promociones,
+            // impuestos, total actual y nuevo total, y cuántas partidas ya tienen descuento). Devuelve {note, rows: [[texto,
+            // valor, clase]]}; con null (sin valor o con error) el módulo pone «—» en lo que cambia.
+            if (typeof o.preview === 'function') {
+                var nt = box.querySelector('.text-muted'), tb = document.createElement('table');
+                // aspecto de la ventana de antes: la cantidad a lo ancho, sin etiqueta, y el aviso en amarillo
+                var fila = box.firstElementChild, lbl = box.querySelector('label');
+                if (lbl) lbl.remove();
+                if (fila && fila.firstElementChild) fila.firstElementChild.style.flex = '1 1 auto';
+                val.classList.add('text-end'); val.placeholder = '0';
+                if (nt) { nt.className = 'small mt-2 px-2 py-1'; nt.style.background = 'var(--bs-warning-bg-subtle,#fff3cd)'; nt.style.color = 'var(--bs-body-color,#000)'; }
+                tb.className = 'table table-sm table-borderless mb-0 mt-2 mv-dg-prev';
+                box.insertBefore(tb, err);
+                var pinta = function () {
+                    var p = val.value === '' ? null : plan();
+                    err.textContent = p && p.error ? p.error : '';
+                    var v = o.preview(p && !p.error ? p.filas : null) || {};
+                    if (v.note && nt) nt.textContent = v.note;
+                    tb.innerHTML = '';
+                    (v.rows || []).forEach(function (x) {
+                        var tr = document.createElement('tr'); if (x[2]) tr.className = x[2];
+                        var a = document.createElement('td'); a.textContent = x[0]; var c = document.createElement('td'); c.className = 'text-end'; c.textContent = x[1];
+                        tr.appendChild(a); tr.appendChild(c); tb.appendChild(tr);
+                    });
+                };
+                val.addEventListener('input', pinta); modo.addEventListener('change', pinta);
+                pinta();
+            }
             var handle = null;
             val.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); var p = plan(); if (p.error) err.textContent = p.error; else handle.close('ok'); } });
             var r = await D.dialog({
-                title: 'Descuento global', element: box, size: 'sm',
+                title: 'Descuento global', element: box, size: typeof o.preview === 'function' ? undefined : 'sm',
                 buttons: [{ text: 'Cancelar', value: null }, { text: 'Aplicar', value: 'ok', primary: true }],
                 onOpen: function (h) {
                     handle = h; val.focus();
