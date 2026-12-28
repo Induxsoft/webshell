@@ -71,3 +71,4 @@
 | A19 | Herramienta con `when` y `locked: true` (órdenes de `dprod`, requisición) | Fuera de sus estados el botón se ve en gris y no responde; sin `locked`, se oculta |
 | A20 | `lines.tab_below: 768` (órdenes de `dprod`) | La pestaña «Productos» sale bajo 768 px; sin la clave, bajo 576 px |
 | A21 | Documento con `totals_bar` | La franja de totales lleva la clase `bg-light` (el gris de antes) |
+| OP1 | Pagar un documento por pagar abriendo la operación directo (sin pasar por la lista) y luego desde la lista | Directo: queda en el documento (`then: "{id}/"`); desde la lista: vuelve a la lista (webshell 1.6.17) |

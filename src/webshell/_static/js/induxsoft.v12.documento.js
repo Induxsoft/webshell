@@ -1326,7 +1326,7 @@
             if (!c) return;
             var m = global.location.pathname.match(/^(.*\/)([^/]+)\/([^/]+)\/?$/);
             OP.base = m ? m[1] : baseOf(global.location.pathname, true);
-            OP.then = c.getAttribute('data-mv-then') || '';
+            OP.then = (c.getAttribute('data-mv-then') || '').replace('{id}', m ? m[2] : '');      // {id}: el registro de la operación
             // Plegables: una abierta a la vez, también donde los <details> con el mismo name no se cierran solos
             var secs = document.querySelectorAll('#mv_op_opciones > details.mv-op-seccion');
             secs.forEach(function (sec) {
