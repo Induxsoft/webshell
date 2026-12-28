@@ -73,3 +73,4 @@
 | A21 | Documento con `totals_bar` | La franja de totales lleva la clase `bg-light` (el gris de antes) |
 | OP1 | Pagar un documento por pagar abriendo la operación directo (sin pasar por la lista) y luego desde la lista | Directo: queda en el documento (`then: "{id}/"`); desde la lista: vuelve a la lista (webshell 1.6.17) |
 | A22 | Tabla de partidas dentro de una caja flexible (En proceso de `cmpreq`, receta de `alibeb`) | Ocupa todo el ancho de la caja (webshell 1.6.18) |
+| A23 | Venta o compra nueva (`lines.min_rows` 10): clic en el encabezado «Descripción» de la tabla vacía; después capturar una partida, ordenar otra vez y Remover la partida | Siempre quedan al menos 10 renglones donde capturar, como antes; la partida capturada no se pierde al ordenar (webshell 1.6.19, bandeja 2107) |

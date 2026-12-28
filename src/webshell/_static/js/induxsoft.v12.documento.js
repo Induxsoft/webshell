@@ -148,13 +148,27 @@
         }
         var n = Number(t.getAttribute('data-mv-min-rows') || 0);
         if (n > 0 && typeof t.InsertRow === 'function') {      // también en un documento cerrado, como antes
-            var cerrada = t.ReadOnly; t.ReadOnly = false;
             // InsertRow(…, true): renglón vacío sin foco ni selección; DataArray no crece hasta que se usa: se cuentan los tr
-            var foco = document.activeElement;
             var cuenta = function () { return t._shadow.querySelectorAll('tbody tr:not(.et-spacer)').length; };
-            for (var i = 0; i < n && cuenta() < n; i++) { var a = cuenta(); try { t.InsertRow(undefined, true); } catch (e) { break; } if (cuenta() <= a) break; }
-            t.ReadOnly = cerrada;
-            if (foco && foco !== document.activeElement && typeof foco.focus === 'function') { try { foco.focus(); } catch (e) { } }
+            var llenando = false, porLlenar = false;
+            var rellena = function () {
+                porLlenar = false;
+                if (llenando || cuenta() >= n) return;
+                llenando = true;
+                var cerrada = t.ReadOnly; t.ReadOnly = false;
+                var foco = document.activeElement;
+                for (var i = 0; i < n && cuenta() < n; i++) { var a = cuenta(); try { t.InsertRow(undefined, true); } catch (e) { break; } if (cuenta() <= a) break; }
+                t.ReadOnly = cerrada;
+                if (foco && foco !== document.activeElement && typeof foco.focus === 'function') { try { foco.focus(); } catch (e) { } }
+                llenando = false;
+            };
+            rellena();
+            // Al ordenar por una columna (o quitar renglones) la tabla se vuelve a pintar desde DataArray y los renglones
+            // vacíos se pierden: se reponen, como AutoFillRows de antes (bandeja 2107: clic en «Descripción» de una venta
+            // nueva la dejaba sin renglones donde capturar)
+            new MutationObserver(function () {
+                if (!llenando && !porLlenar && cuenta() < n) { porLlenar = true; requestAnimationFrame(rellena); }
+            }).observe(t._shadow, { childList: true, subtree: true });
         }
         var ocultas = lista('data-mv-hidden');
         if (ocultas.length && typeof t.hideColumn === 'function') {
