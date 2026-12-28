@@ -1067,7 +1067,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 					#!
 				}
 				#$
-				"input-key"(name="#<rn>.#<clave>" id="#<ikid>" "#<ik_req>"="true" "data-key"="#<clave>" "data-search"="#<tecleo>" "data-text"="#<texto>" "data-source"="#<fuente>" "data-value"="#<to.json(actual)>" autoselect="exact" columns="#<mview.opt(c,'columns',clave+','+texto)>" colcaptions="#<mview.opt(c,'colcaptions','Código,Nombre')>" "box-title-text"="#<mview.opt(c,'box_title',cap)>" "#<ifstr(mview.flag(c,'readonly_edit',@false) && not(nuevo),'disabled','')>"="true" "box-nodata-text"="Sin resultados" "empty-search"="true" "control-styles"="#<ik_st>"){$""}
+				"input-key"(name="#<rn>.#<clave>" id="#<ikid>" "#<ik_req>"="true" "data-key"="#<clave>" "data-search"="#<tecleo>" "data-text"="#<texto>" "data-source"="#<fuente>" "data-value"="#<to.json(actual)>" autoselect="exact" columns="#<mview.opt(c,'columns',clave+','+texto)>" colcaptions="#<mview.opt(c,'colcaptions','Código,Nombre')>" "#<ifstr(lk&&not(mview.has(c,'box_title')),'','box-title-text')>"="#<mview.opt(c,'box_title',cap)>" "#<ifstr(mview.flag(c,'readonly_edit',@false) && not(nuevo),'disabled','')>"="true" "#<ifstr(lk,'','box-nodata-text')>"="Sin resultados" "empty-search"="true" "control-styles"="#<ik_st>"){$""}
 			}
 			#!
 			return 1
