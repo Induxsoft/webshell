@@ -328,6 +328,20 @@
             D._decsCurrency();
             D._money();
             iniciaAlto();
+            // Casillas e interruptores protegidos por estado (protected … when del DDM): el motor (element.client.js) les
+            // pone readOnly, que en una casilla no hace nada. Se deshabilitan, como en la pantalla de antes («No realizar
+            // salida del inventario» de la venta procesada), y también su oculto de valor 0 para que no se envíe en su lugar.
+            var casillas = function () {
+                f.querySelectorAll('input[type=checkbox],input[type=radio]').forEach(function (c) {
+                    var ro = c.hasAttribute('data-el-readonly');
+                    if (ro && !c.disabled) { c.disabled = true; c.__mvRo = true; }
+                    else if (!ro && c.__mvRo) { c.disabled = false; c.__mvRo = false; }
+                    else return;
+                    if (c.name) f.querySelectorAll('input[type=hidden][name="' + CSS.escape(c.name) + '"]').forEach(function (h) { h.disabled = c.disabled; });
+                });
+            };
+            f.addEventListener('el-recalc', casillas);
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', casillas); else casillas();
             var ready = function () {
                 if (typeof D.hooks.ready === 'function') D.hooks.ready(D);
                 if (o.rules && o.rules.length) D.rules.init(o.rules);   // vista.json rules: después del módulo de la entidad
