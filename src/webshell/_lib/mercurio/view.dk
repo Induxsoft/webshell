@@ -27,7 +27,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 	@MV_VER = "?v=" + @WS_RES_VER
 	@MV_BTN = "btn btn-sm border-secondary induxsoft-corners btn-main-action no-print"
 	@MV_IK_SM = "#input_search_container, #input_description_container, #button_search_container, #button_clear_container { height: calc(1.5em + .5rem + 2px) !important; padding: .25rem .5rem !important; font-size: .875rem !important; }"
-	@MV_ET_SM = "tr th { font-size:.9rem; font-weight:var(--et-header-weight, var(--et-t-header-weight, 500)) !important; white-space:nowrap; } tr td { font-size:.8rem; } #__table_input { font-size:unset !important; }"
+	@MV_ET_SM = "tr th { font-size:.9rem; font-weight:var(--et-header-weight, var(--et-t-header-weight, 500)) !important; outline:none !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } tr td { font-size:.8rem; } #__table_input { font-size:unset !important; }"
 
 	// ---------------------------------------------------------------- utilerías
 
@@ -1333,7 +1333,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		if linea
 		{
 			#$
-			style{$".mv-herramientas.mv-barra-linea{border:1px solid var(--bs-border-color,#dee2e6);border-bottom:0;margin:0!important;padding:.15rem .5rem;align-items:center;justify-content:flex-end;gap:.15rem!important;font-size:.875rem}.mv-barra-linea .mv-barra-aviso{margin-right:auto;color:var(--bs-secondary-color,#6c757d);font-size:.8rem}.mv-barra-linea>.btn,.mv-barra-linea .mv-menu>.btn{border:0!important;background:transparent!important;border-radius:0}.mv-barra-linea .btn:hover{background:var(--bs-tertiary-bg,#eee)!important}.mv-partidas .v12cap-msg:empty{min-height:0!important}.mv-barra-aviso-ancho{display:none}@media (min-width:992px){.mv-barra-aviso-ancho{display:inline}}"}
+			style{$".mv-herramientas.mv-barra-linea{border:1px solid var(--bs-border-color,#dee2e6);border-bottom:0;margin:0!important;padding:.15rem .5rem;align-items:center;justify-content:flex-end;gap:.15rem!important;font-size:.875rem}.mv-barra-linea .mv-barra-aviso{flex:1 1 7rem;margin-right:auto;color:var(--bs-secondary-color,#6c757d);font-size:.8rem}.mv-barra-linea>.btn,.mv-barra-linea .mv-menu>.btn{border:0!important;background:transparent!important;border-radius:0}.mv-barra-linea .btn:hover{background:var(--bs-tertiary-bg,#eee)!important}.mv-partidas .v12cap-msg:empty{min-height:0!important}.mv-barra-aviso-ancho{display:none}@media (min-width:992px){.mv-barra-aviso-ancho{display:inline}}"}
 			#!
 		}
 		#$
