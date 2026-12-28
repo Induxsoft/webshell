@@ -1506,7 +1506,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 		}
 		#$
 		// el contenedor lo usa V12Document para que en un documento con totals_bar solo se desplace la tabla
-		div(class="mv-partidas-alto")
+		div(class="mv-partidas-alto" style="flex:1 1 100%;min-width:0;")
 		{
 		"edit-table"(id="et_#<nombre>" name="#<nombre>" data="#<to.json(filas)>" "html-encode"="true" "auto-confirm"="true"
 			"#<ifstr(compacta||mview.has(def,'box_style'),'style','')>"="width:100%;"
