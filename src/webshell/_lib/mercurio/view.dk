@@ -1544,7 +1544,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 			if mview.flag(c0, "hidden", @false) { apagadas = apagadas + ifstr(apagadas != "", ",", "") + @@(c0, "$field") }
 		}
 		#$
-		// el contenedor lo usa V12Document para que en un documento con totals_bar solo se desplace la tabla
+		// el contenedor lo usa V12Document para que solo se desplace la tabla (y no sus títulos)
 		div(class="mv-partidas-alto" style="flex:1 1 100%;min-width:0;")
 		{
 		"edit-table"(id="et_#<nombre>" name="#<nombre>" data="#<to.json(filas)>" "html-encode"="true" "auto-confirm"="true"

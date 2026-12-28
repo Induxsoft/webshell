@@ -217,9 +217,10 @@
         }
     }
 
-    // Totales en barra (totals_bar): como en las capturas de antes, en pantalla ancha solo se desplaza la tabla de partidas;
-    // encabezado, barra de partidas y totales quedan a la vista (mismo cálculo que el alto de las listas en
-    // webshell.views.js). En angosta, los totales se quedan pegados al pie (sticky).
+    // Totales en barra (totals_bar): como en las capturas de antes, solo se desplaza la tabla de partidas; encabezado, barra
+    // de partidas, títulos de las columnas y totales quedan a la vista (mismo cálculo que el alto de las listas en
+    // webshell.views.js), también en el teléfono. El que se desplaza es el contenedor propio de la EdiTable (la caja es flex,
+    // como la de antes): con el desplazamiento en la caja, los títulos se iban con los renglones.
     var ALTO_MIN = 120;     // encabezado y dos renglones: con más, en una ventana baja la tabla quedaba debajo de los totales
     function ajustaAlto() {
         var f = D.form, tot = f && document.querySelector('.mv-totales-barra');
@@ -227,9 +228,9 @@
         if (!D.table || (!tot && !D.table.getAttribute('data-mv-min-rows'))) return;
         var c = D.table.closest('.mv-partidas-alto');   // view.dk lo pone alrededor de la tabla
         if (!c) return;
-        c.style.overflowY = 'auto';
+        c.style.display = 'flex';
         var ancho = global.matchMedia('(min-width: 992px)').matches;
-        if (!ancho || c.offsetParent === null) { c.style.maxHeight = ''; return; }
+        if (c.offsetParent === null) { c.style.maxHeight = ''; return; }
         // por posiciones (la página puede desplazarse en un elemento interno): lo que queda debajo de la tabla (totales,
         // pie) se descuenta; los totales se miden en su lugar (sin sticky)
         var vista = document.getElementById('view') || f, lim = global.innerHeight;
@@ -241,6 +242,12 @@
         var bv = vista.getBoundingClientRect().bottom;
         if (f.getBoundingClientRect().bottom > bv + 1) lim = Math.min(lim, bv);
         var top = c.getBoundingClientRect().top;
+        // angosta y sin lugar para la tabla (teléfono acostado): se desplaza la pantalla, como antes
+        var pie = tot ? tot.getBoundingClientRect().height : 0;
+        if (!ancho && lim - top - pie < ALTO_MIN) { c.style.maxHeight = ''; return; }
+        // sin pestaña propia (requisición), debajo de los campos: al menos 55 % de la pantalla, como antes, y la pantalla se desplaza
+        var medio = Math.round(global.innerHeight * .55);
+        if (!ancho && !$('tab_lines') && lim - top - pie < medio) { c.style.maxHeight = medio + 'px'; return; }
         var alto = Math.max(ALTO_MIN, Math.floor(lim - top - 4));
         c.style.maxHeight = alto + 'px';
         if (tot) tot.style.position = 'static';
@@ -249,6 +256,9 @@
         var sobra = Math.ceil(fondo + 1 - lim);
         // desde el alto que la tabla ocupa: si no llena el máximo, bajarlo no la encogía y los totales tapaban un renglón
         if (sobra > 0) c.style.maxHeight = Math.max(ALTO_MIN, Math.floor(Math.min(alto, c.getBoundingClientRect().height)) - sobra) + 'px';
+        // angosta: que los totales pegados al pie no pisen el borde de la tabla
+        var pisa = tot && !ancho ? Math.ceil(c.getBoundingClientRect().bottom - tot.getBoundingClientRect().top) : 0;
+        if (pisa > 0) c.style.maxHeight = Math.max(ALTO_MIN, Math.floor(c.getBoundingClientRect().height) - pisa) + 'px';
     }
     // La tabla trae a la vista el renglón elegido sin contar los totales pegados al pie: al bajar con el teclado quedaba detrás
     function sobreTotales() {
@@ -265,11 +275,11 @@
         var pend = 0, prog = function () { if (!pend) pend = requestAnimationFrame(function () { pend = 0; ajustaAlto(); }); };
         ajustaAlto();
         global.addEventListener('resize', prog);
-        try { var ro = new ResizeObserver(prog); ro.observe(D.form); } catch (e) { }
+        try { var ro = new ResizeObserver(prog); ro.observe(D.form); var tb = document.querySelector('.mv-totales-barra'); if (tb) ro.observe(tb); } catch (e) { }
         setTimeout(ajustaAlto, 300);
         setTimeout(ajustaAlto, 1200);
         D.fit = ajustaAlto;
-        if (D.table) D.form.addEventListener('keydown', function (ev) { if (ev.target === D.table) setTimeout(sobreTotales, 0); }, true);
+        if (D.table) D.form.addEventListener('keydown', function (ev) { if (ev.target === D.table) { setTimeout(sobreTotales, 0); setTimeout(sobreTotales, 80); } }, true);   // la segunda, cuando la tabla ya se desplazó
     }
 
     // ------------------------------------------------------------------ documento

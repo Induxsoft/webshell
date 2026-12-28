@@ -163,3 +163,14 @@ Venta, compra, entrada y traspaso (`capture.tab: "cells"`). Lector simulado con 
 | IP1 | Informes con totales de 10 o más cifras y cantidades con 4 decimales (`V12-0A-002` = 4): imprimir y comparar las cifras del PDF con las de la pantalla | Todas completas: las columnas crecen con sus cifras y, si hace falta, baja la letra (hasta 7 pt) y después la hoja va horizontal |
 | IP2 | Un informe cuyas cifras ya caben: imprimir | La hoja de siempre: mismos anchos, letra y orientación |
 | IP3 | Después de imprimir | La pantalla queda como estaba |
+
+## Partidas en el teléfono: se desplaza la tabla, no la pantalla (1.6.45)
+
+| Caso | Qué hacer | Resultado esperado |
+|---|---|---|
+| PT1 | Venta, compra y órdenes con 60 partidas, pestaña Productos en 360×740 y 390×844: bajar hasta el final | Los títulos de las columnas, la barra Agregar/Remover y los totales no se mueven; el último renglón queda completo arriba de los totales. Renglón de 30 px |
+| PT2 | Lo mismo en 768×1024, 1024×600 y 1366×768 | Igual: los títulos quedan a la vista (antes de 1.6.45 se iban con los renglones también en pantalla ancha) |
+| PT3 | Bajar con las flechas hasta el último renglón y regresar | El renglón elegido queda a la vista |
+| PT4 | Girar el teléfono (844×390) | Sin lugar para la tabla, se desplaza la pantalla; al volver a girar, la tabla otra vez |
+| PT5 | Requisición en el teléfono (sin pestaña Productos) | La tabla ocupa al menos 55 % del alto y la pantalla se desplaza hasta los totales |
+| PT6 | Imprimir (Ctrl+P) un documento de 60 partidas | Sin cambio: todas las partidas y los totales al final |
