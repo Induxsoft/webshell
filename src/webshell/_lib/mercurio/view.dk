@@ -847,7 +847,10 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 	mview.looks::
 	{
 		if not(isset("@mv_look")) { return @false }
-		return not(isnull(@mv_look))
+		if isnull(@mv_look) { return @false }
+		// save_type solo dice cómo guarda el botón: no enciende el aspecto de look
+		if field.exist(@mv_look, "save_type") && list.count(list.create_from_fields(@mv_look)) == 1 { return @false }
+		return @true
 	}
 
 	// attrs de un campo: {"maxlength": "5", "step": "0.01"}; nombre o valor del atributo i ("" si no hay)
@@ -1351,7 +1354,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 							ref o = list.obj(tools, i)
 							if mview.flag(o, "menu", @false) { do mview.__tool(o, E, @true) }
 						}
-						#$
+						#$ $""		// sin opciones, <div … /> se tragaría la cuadrícula
 					}
 				}
 				#!

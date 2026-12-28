@@ -490,7 +490,7 @@ module "V12 Mercurio, vista común de operación (vista.json → operations.<ope
 						#!
 					}
 				}
-				#$
+				#$ $""		// sin opciones, <div … /> se tragaría lo que sigue
 			}
 			#!
 		}

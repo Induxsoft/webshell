@@ -744,7 +744,7 @@ module "Vista común de reportes para imprimir (webshell):"
                                         option("#<ifstr(field.dstr(obj,'sys_pk',vacio)==fval,'selected',vacio)>"="true" value="#<field.dstr(obj,'sys_pk',vacio)>")
                                         {"#<field.dstr(obj,'descripcion',vacio)>"}
                                     }
-                                    #$
+                                    #$ $""
                                 }
                             }
                         }

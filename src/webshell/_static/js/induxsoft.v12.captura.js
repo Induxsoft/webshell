@@ -251,7 +251,6 @@
       ik.setAttribute('columns', L.columns);
       if (L.captions) ik.setAttribute('colcaptions', L.captions);   // input-key lee colcaptions (con captions salían los nombres de los campos)
       ik.setAttribute('autoselect', 'exact');
-      ik.setAttribute('empty-search', 'true');
       ik.setAttribute('hidden-input', 'false');
       ik.setAttribute('box-title-text', L.title || 'Buscar producto');
       if (L.nodata) ik.setAttribute('box-nodata-text', L.nodata);   // opcional: el texto de «sin resultados» de la pantalla de antes
