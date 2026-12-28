@@ -1126,7 +1126,7 @@ module "V12 Mercurio, piezas comunes de las vistas (lista, formulario, documento
 				}
 				// el cuadro de notas de antes: form-control rounded-0, sin el tamaño chico de los demás campos (punto 26)
 				#$
-				textarea(class="#<replace(cls_in,' form-control-sm','')>" "#<ifstr(nota!='','placeholder','')>"="#<nota>" "#<mview.attr(c,0,@false)>"="#<mview.attr(c,0,@true)>" "#<mview.attr(c,1,@false)>"="#<mview.attr(c,1,@true)>" name="#<n>" id="#<id>" rows="#<mview.opt(c,'rows','2')>" "#<ifstr(max!='','maxlength','')>"="#<max>" "#<req>"="" "#<ro>"=""){"#<v>"}
+				textarea(class="#<ifstr(mview.has(c,'input'),cls_in,replace(cls_in,' form-control-sm',''))>" "#<ifstr(nota!='','placeholder','')>"="#<nota>" "#<mview.attr(c,0,@false)>"="#<mview.attr(c,0,@true)>" "#<mview.attr(c,1,@false)>"="#<mview.attr(c,1,@true)>" name="#<n>" id="#<id>" rows="#<mview.opt(c,'rows','2')>" "#<ifstr(max!='','maxlength','')>"="#<max>" "#<req>"="" "#<ro>"=""){"#<v>"}
 			}
 			#!
 			return 1
