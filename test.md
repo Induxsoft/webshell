@@ -155,3 +155,11 @@ Venta, compra, entrada y traspaso (`capture.tab: "cells"`). Lector simulado con 
 | PA1 | Captura con cuadrícula compacta, 40 partidas y nombres de más de 80 letras: imprimir en carta vertical | El renglón crece con el texto y no se encima; salen todas las partidas y los totales van al final. En pantalla el alto del renglón no cambia |
 | PA2 | Paquete que usa `V12Document.printAs` (ventas, compras): imprimir | Sale la hoja que arma el paquete, no la pantalla; al terminar, la página queda como estaba |
 | PA3 | `printAs` con una función que falla (sin red) | Sale la pantalla, como si no se usara |
+
+## Informes en papel: ninguna cifra se corta (1.6.44)
+
+| Caso | Qué hacer | Resultado esperado |
+|---|---|---|
+| IP1 | Informes con totales de 10 o más cifras y cantidades con 4 decimales (`V12-0A-002` = 4): imprimir y comparar las cifras del PDF con las de la pantalla | Todas completas: las columnas crecen con sus cifras y, si hace falta, baja la letra (hasta 7 pt) y después la hoja va horizontal |
+| IP2 | Un informe cuyas cifras ya caben: imprimir | La hoja de siempre: mismos anchos, letra y orientación |
+| IP3 | Después de imprimir | La pantalla queda como estaba |

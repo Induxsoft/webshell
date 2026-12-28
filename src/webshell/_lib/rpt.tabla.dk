@@ -613,6 +613,7 @@ module "Vista común de reportes para imprimir (webshell):"
                     .rpt-nopr, .no-print { display:none !important; }
                     html, body { background:#fff !important; height:auto !important; overflow:visible !important; }
                     .rpt-papel { max-width:none; margin:0; padding:0; box-shadow:none; }
+                    table.rpt td.rpt-r { overflow:visible; }
                     * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
                 }
             '}
@@ -1030,6 +1031,37 @@ module "Vista común de reportes para imprimir (webshell):"
                         if (/[",;]/.test(v) || v.indexOf(String.fromCharCode(10)) >= 0 || v.indexOf(String.fromCharCode(13)) >= 0) { const dq = String.fromCharCode(34); return dq + v.replace(/"/g, dq + dq) + dq; }
                         return v;
                     }
+                    // En papel una cifra nunca se corta: si alguna no cabe en su columna, las columnas crecen con sus cifras; si aun
+                    // así falta lugar (o los textos quedan muy angostos), baja la letra y, al final, la hoja va horizontal
+                    let ajuste = null;
+                    const quitaAjuste = function () { if (ajuste) ajuste.remove(); ajuste = null; };
+                    window.addEventListener("beforeprint", function () {
+                        quitaAjuste();
+                        const t = document.getElementById("rpt_tabla"), hoja = document.getElementById("section-to-print");
+                        if (!t || !hoja) return;
+                        const cifras = Array.from(t.querySelectorAll("td.rpt-r")), titulos = Array.from(t.querySelectorAll("thead tr:last-child th"));
+                        const anchos = Array.from(t.querySelectorAll("colgroup col")).map(function (c) { return parseFloat(c.style.width) || 0; });
+                        const corta = function () { return cifras.some(function (c) { return c.scrollWidth > c.clientWidth + 1; }); };
+                        ajuste = document.body.appendChild(document.createElement("style"));
+                        const papel = function (mm) { return "#section-to-print{width:" + mm + "mm !important;max-width:none !important;margin:0 !important;padding:0 !important;overflow:visible !important}table.rpt{min-width:0 !important}"; };
+                        const regla = function (pt) { return "table.rpt{table-layout:auto !important}table.rpt th{overflow-wrap:normal !important}" + (pt < 8.5 ? "table.rpt td:not(.rpt-cab),table.rpt th,table.rpt .rpt-s{font-size:" + pt + "pt !important}" : ""); };
+                        const horizontal = "#<orientacion>" === "landscape", base = horizontal ? 259 : 195.9;
+                        ajuste.textContent = papel(base);
+                        if (!corta()) { quitaAjuste(); return; }
+                        const cabe = function (mm, pt, minimo) {
+                            ajuste.textContent = papel(mm) + regla(pt);
+                            const a = t.getBoundingClientRect().width;
+                            if (a > hoja.getBoundingClientRect().width + 1 || corta()) return false;
+                            return titulos.every(function (h, i) { return h.classList.contains("rpt-r") || h.getBoundingClientRect().width >= a * anchos[i] / 100 * minimo; });
+                        };
+                        const pruebas = [];
+                        [8.5, 8, 7.5, 7].forEach(function (pt) { pruebas.push([base, pt, .8]); });
+                        if (!horizontal) [8.5, 8, 7.5, 7].forEach(function (pt) { pruebas.push([259, pt, .8]); });
+                        [7, 6.5, 6, 5.5, 5].forEach(function (pt) { pruebas.push([259, pt, .5]); });
+                        const va = pruebas.find(function (x) { return cabe(x[0], x[1], x[2]); }) || [259, 5, 0];
+                        ajuste.textContent = "@media print{" + regla(va[1]) + "}" + (va[0] !== base ? "@page{size:letter landscape}" : "");
+                    });
+                    window.addEventListener("afterprint", quitaAjuste);
                     document.addEventListener("DOMContentLoaded", function () {
                         const p = document.getElementById("rpt_imprimir");
                         if (p) p.addEventListener("click", function () { window.print(); });
