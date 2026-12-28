@@ -74,6 +74,8 @@
 | OP1 | Pagar un documento por pagar abriendo la operación directo (sin pasar por la lista) y luego desde la lista | Directo: queda en el documento (`then: "{id}/"`); desde la lista: vuelve a la lista (webshell 1.6.17) |
 | A22 | Tabla de partidas dentro de una caja flexible (En proceso de `cmpreq`, receta de `alibeb`) | Ocupa todo el ancho de la caja (webshell 1.6.18) |
 | A23 | Venta o compra nueva (`lines.min_rows` 10): clic en el encabezado «Descripción» de la tabla vacía; después capturar una partida, ordenar otra vez y Remover la partida | Siempre quedan al menos 10 renglones donde capturar, como antes; la partida capturada no se pierde al ordenar (webshell 1.6.19, bandeja 2107) |
+| A24 | Ficha con `look.save_type: "button"` (Repartidor, Agente), registro guardado: Enter, F6 y Ctrl+S en una caja; después clic en Guardar | Con las teclas no guarda ni sale, como antes; el clic revisa lo obligatorio y guarda (webshell 1.6.22) |
+| A25 | Buscador de una ficha o de un filtro: lupa o F4 con la caja vacía | La ventana abre con «Escribe para buscar» y el cursor en la caja, como antes; con `empty_search: true` lista los registros (webshell 1.6.22) |
 
 # Casos de prueba: cierre de venta y compra (webshell 1.6.20, bandeja 20261225-2109)
 

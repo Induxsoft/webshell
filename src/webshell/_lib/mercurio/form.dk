@@ -92,14 +92,14 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 				b = list.str(@mv_botones, i)
 				if b == "save" && @puede_guardar && isanyword(mview.look("bar", "v12"), "v12,loose") && mview.look("save", "") == "icon"
 				{
-					#$ button(type="submit" form="mv_form" class="#<@MV_BTN>" title="Guardar" "data-mv-save"=""){$"#<@MV_ICON_SAVE>"}
+					#$ button(type="#<mview.look('save_type','submit')>" form="mv_form" class="#<@MV_BTN>" title="Guardar" "data-mv-save"=""){$"#<@MV_ICON_SAVE>"}
 					#!
 				}
 				if b == "save" && @puede_guardar && isanyword(mview.look("bar", "v12"), "v12,loose") && mview.look("save", "") != "icon"
 				{
 					// save_caption (D126): el contenido del botón como en la pantalla de antes; {icon} = el icono de guardar
 					cap_g = replace(mview.opt(@mv_F, "save_caption", ifstr(@mv_kind=='document', "{icon} Guardar", "Guardar")), "{icon}", @MV_ICON_SAVE)
-					#$ button(type="submit" form="mv_form" class="#<@MV_BTN>" title="Guardar" "data-mv-save"=""){$"#<cap_g>"}
+					#$ button(type="#<mview.look('save_type','submit')>" form="mv_form" class="#<@MV_BTN>" title="Guardar" "data-mv-save"=""){$"#<cap_g>"}
 					#!
 				}
 				if b == "delete" && @puede_eliminar
@@ -253,7 +253,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 					#!
 					if @puede_guardar
 					{
-						#$ button(type="submit" form="mv_form" class="#<mcls>" title="Guardar" "data-mv-save"=""){$"#<@MV_ICON_SAVE> #<mview.look('save_text','')>"}
+						#$ button(type="#<mview.look('save_type','submit')>" form="mv_form" class="#<mcls>" title="Guardar" "data-mv-save"=""){$"#<@MV_ICON_SAVE> #<mview.look('save_text','')>"}
 						#!
 					}
 					#$
@@ -597,7 +597,7 @@ module "V12 Mercurio, vista común de formulario y de documento con partidas (vi
 					#!
 					if @puede_guardar
 					{
-						#$ button(type="submit" form="mv_form" class="#<mview.opt(lfoot,'save_class','btn btn-primary m-1')>" "data-mv-save"=""){$"#<replace(mview.opt(lfoot,'save','Guardar'),'{icon}',@MV_ICON_SAVE)>"}
+						#$ button(type="#<mview.look('save_type','submit')>" form="mv_form" class="#<mview.opt(lfoot,'save_class','btn btn-primary m-1')>" "data-mv-save"=""){$"#<replace(mview.opt(lfoot,'save','Guardar'),'{icon}',@MV_ICON_SAVE)>"}
 						#!
 					}
 					if @puede_eliminar && mview.has(lfoot, "delete")

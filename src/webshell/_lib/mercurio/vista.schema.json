@@ -373,6 +373,11 @@
           "type": "string",
           "description": "Lookup: title of the search box (default: caption)."
         },
+        "empty_search": {
+          "type": "boolean",
+          "default": false,
+          "description": "The search window lists the records when it is opened without text. Default: it asks to type, like the screens of before."
+        },
         "box_placeholder": {
           "type": "string",
           "default": "Buscar datos..."
@@ -973,6 +978,11 @@
         "box_title": {
           "type": "string",
           "description": "Lookup: title of the search box (default: caption)."
+        },
+        "empty_search": {
+          "type": "boolean",
+          "default": false,
+          "description": "The search window lists the records when it is opened without text. Default: it asks to type, like the screens of before."
         },
         "box_placeholder": {
           "type": "string",
@@ -1583,6 +1593,12 @@
               "type": "string",
               "default": "h5",
               "description": "bar icons: tag of the title."
+            },
+            "save_type": {
+              "type": "string",
+              "enum": ["submit", "button"],
+              "default": "submit",
+              "description": "button: Guardar is not a submit button, as in the screens whose button called validate() or Submit(); Enter in a box does not save (unless it is the only one) and the shortcuts of catbas do not apply."
             },
             "save_text": {
               "type": "string",

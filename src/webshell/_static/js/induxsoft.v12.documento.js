@@ -263,6 +263,8 @@
             if (n) { sessionStorage.removeItem(NOTICE_KEY); setTimeout(function () { toast(n); }, 50); }
 
             f.addEventListener('submit', function (ev) { ev.preventDefault(); D.save(); });
+            // look.save_type «button»: Guardar no es un botón de envío (Enter en una caja no guarda, como antes); el clic revisa y envía igual
+            document.querySelectorAll('button[type="button"][data-mv-save][form="mv_form"]').forEach(function (b) { b.addEventListener('click', function () { f.requestSubmit(); }); });
             // Cambios: controles, tablas (EdiTable dispara input/change en el host y sus eventos propios)
             // Lo que escriben las reglas al abrir (eventos sintéticos) no es un cambio de la persona: una captura que no se
             // tocó no pregunta al salir (como hoy). D.touched: hubo un evento de la persona.
