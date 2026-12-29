@@ -725,7 +725,9 @@
       if (k.length === 1 && k !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if (!b || ts - b.last > 80) {
           const c = this.cur(), inp = this.et.EdiTable.GetInput();
-          b = this._burst = { text: '', t0: ts, cell: c, pre: inp && 'value' in inp && inp.tagName !== 'SELECT' ? inp.value : null };
+          // con una lectura anterior todavía por acomodar, lo que hay en el editor es de ella, no escrito a mano (#443)
+          const prev = this._readQ && this._readQ.length;
+          b = this._burst = { text: '', t0: ts, cell: c, pre: !prev && inp && 'value' in inp && inp.tagName !== 'SELECT' ? inp.value : null };
         }
         if (e.repeat) b.held = true;                                    // tecla sostenida
         b.text += k; b.last = ts;
@@ -767,21 +769,36 @@
       return !(cd && cd.type === 'Memo');
     }
     _afterPend(fn) { if (this.et._f8Pend) setTimeout(() => this._afterPend(fn), 2); else fn(); }
+    // Las lecturas se acomodan en el orden en que llegaron: con el equipo lento, una que esperaba el editor de EdiTable
+    // (_f8Pend) quedaba detrás de la siguiente y cambiaba el orden de las partidas (#443).
     _readIn(b, k) {
+      const q = this._readQ || (this._readQ = []);
+      q.push([b, k]);
+      if (q.length === 1) this._readNext();
+    }
+    _readNext() {
+      const q = this._readQ;
+      if (!q.length) return;
+      if (this.detached) { q.length = 0; return; }
       this._afterPend(() => {
-        const inp = this.et.EdiTable.GetInput();
-        if (inp) {
-          if (b.pre != null && b.pre !== '') { inp.value = b.pre; this.confirmOpen(); }      // lo que ya había escrito a mano se queda
-          else this.et.CancelEdit(inp.closest('td'));
-        }
-        const i = this._firstEmpty();
-        if (i < 0) { this.say('No hay renglón libre para «' + b.text + '».', 'warn'); return; }
-        const row = this.ensureRow(i), o = this.o;
-        this._readText = b.text;
-        this._lookup(row, o.codeField, b.text, {});
-        if (this.reader) this._nextCode(i);
-        else this.focusCell(row, (k === 'Tab' && o.tabAfterCode) || o.qtyField);
+        const [b, k] = q[0];
+        try { this._readPut(b, k); }
+        finally { q.shift(); this._readNext(); }
       });
+    }
+    _readPut(b, k) {
+      const inp = this.et.EdiTable.GetInput();
+      if (inp) {
+        if (b.pre != null && b.pre !== '') { inp.value = b.pre; this.confirmOpen(); }      // lo que ya había escrito a mano se queda
+        else this.et.CancelEdit(inp.closest('td'));
+      }
+      const i = this._firstEmpty();
+      if (i < 0) { this.say('No hay renglón libre para «' + b.text + '».', 'warn'); return; }
+      const row = this.ensureRow(i), o = this.o;
+      this._readText = b.text;
+      this._lookup(row, o.codeField, b.text, {});
+      if (this.reader) this._nextCode(i);
+      else this.focusCell(row, (k === 'Tab' && o.tabAfterCode) || o.qtyField);
     }
     _enterCode(c) {
       const o = this.o;

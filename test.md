@@ -186,3 +186,14 @@ Venta, compra, entrada y traspaso (`capture.tab: "cells"`). Lector simulado con 
 | PI2 | Destino «Acceso directo» sin elegir: Guardar | «Es necesario indicar el acceso» |
 | PI3 | Editar: pasar de URL a Acceso directo, y de Acceso directo a URL, y guardar | Queda el destino nuevo |
 | PI4 | Editar una página ya guardada (URL o acceso directo) | Abre con su usuario y su destino (en 1.6.46 abría en blanco y Guardar no hacía nada) |
+
+## Lecturas muy seguidas y renglón tapado por las sumas (1.6.48, global_issues#443)
+
+Arnés local: `v12_qa/propuestas/mercurio/vistas/pruebas-captura` (EdiTable y módulo reales, servidor simulado) con lector simulado por CDP; scripts de la prueba en `v12_qa/herramientas/mercurio/lector/` (`ls-rafaga.py`, `ls-visible.py`).
+
+| Caso | Qué hacer | Resultado esperado |
+|---|---|---|
+| LR1 | Lector apagado, cursor en Código: 12 a 20 lecturas de EAN-13 con Enter, 3 a 8 ms por tecla, 10 a 50 ms entre lecturas, CPU normal y 6 veces más lenta | Cada lectura en su renglón y en orden; ninguna Cantidad con un código. En 1.6.47, con 3 ms y CPU ×6, 4 de 4 corridas dejaban códigos en Cantidad (la lectura siguiente tomaba como «escrito a mano» los dígitos de la anterior, que esperaba el editor) y partidas fuera de orden |
+| LR2 | Lo mismo con el modo Lector | Igual a 8 ms por tecla. A 3 ms por tecla con CPU ×6 todavía puede partir un código (1 de 3): es del tecleo rápido de EdiTable (`_f8Tecleo`), ver v12_qa |
+| LR3 | Tabla con renglón de sumas (`summary`) a 1366, 1024 y 390: leer 30 productos, con y sin modo Lector; bajar con las flechas | El renglón elegido queda completo sobre las sumas. En 1.6.47, 10 u 11 de 30 lecturas dejaban ver 0 a 3 px de 30 |
+| LR4 | Con texto escrito a mano en Cantidad, leer un código | La cantidad escrita se queda y la lectura entra en el primer renglón libre (como LS1) |

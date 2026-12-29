@@ -4932,6 +4932,14 @@ class EditTable extends HTMLElement
             const h = thead.getBoundingClientRect();
             if (h.bottom > viewTop && h.top < viewTop + 2) viewTop = h.bottom; // el encabezado está pegado arriba
         }
+        // Lo mismo con el pie de sumas (F2), pegado abajo: sin descontarlo, el renglón quedaba detrás (global_issues#443)
+        const tfoot = this._f2Pie?.isConnected ? this._f2Pie : null;
+        const footCss = tfoot ? getComputedStyle(tfoot) : null;
+        if (footCss && footCss.display != 'none' && footCss.position == 'sticky')
+        {
+            const f = tfoot.getBoundingClientRect();
+            if (f.top < viewBottom && f.bottom > viewBottom - 2 && f.top > viewTop) viewBottom = f.top;
+        }
 
         const r = target.getBoundingClientRect();
         let delta = 0;
@@ -11006,6 +11014,21 @@ class EditTable extends HTMLElement
         }
         this._f8TrUlt = tr ?? null;
         this._f8VerCelda(td);   // (4) columnas fijas
+        this._f8SobrePie(td);
+    }
+    // El foco del selector trae la celda a la vista sin contar el pie de sumas pegado abajo: el renglón quedaba detrás
+    // (con el lector, cerca de la mitad de las lecturas; global_issues#443). Se desplaza el contenedor lo que falte.
+    _f8SobrePie(td)
+    {
+        const ft = this._f2Pie;
+        if (!td || !td.isConnected || !ft || !ft.isConnected) return;
+        const cs = getComputedStyle(ft);
+        if (cs.display == 'none' || cs.position != 'sticky') return;
+        const box = this._getScrollContainer(td);
+        if (!box) return;
+        const f = ft.getBoundingClientRect(), r = td.getBoundingClientRect(), b = box.getBoundingClientRect();
+        const falta = Math.ceil(r.bottom - f.top);
+        if (falta > 0 && f.top > b.top && r.top < f.bottom) box.scrollTop += falta;
     }
 
     // ---------- secuencia de captura ----------
