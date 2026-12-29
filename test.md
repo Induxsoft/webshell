@@ -177,3 +177,12 @@ Venta, compra, entrada y traspaso (`capture.tab: "cells"`). Lector simulado con 
 | PT7 | Leer 30 productos seguidos en compra, venta, entrada y órdenes a 390, 360 y 1366 px (1.6.46) | El renglón que se captura queda a la vista; la tabla no regresa al primero cuando cambia el alto de los totales |
 | PT8 | Desplazar la tabla a mano y cambiar el alto de los totales o girar el teléfono | La tabla se queda donde estaba |
 | PT9 | Compra nueva en el teléfono, pestaña Productos | La tabla crece con los renglones hasta los totales |
+
+## Página de inicio con destino URL (1.6.47)
+
+| Caso | Qué hacer | Resultado esperado |
+|---|---|---|
+| PI1 | Agregar página de inicio de un usuario, Destino «URL», escribir la dirección y Guardar | Se guarda (1.6.46 no hacía nada ni avisaba) |
+| PI2 | Destino «Acceso directo» sin elegir: Guardar | «Es necesario indicar el acceso» |
+| PI3 | Editar: pasar de URL a Acceso directo, y de Acceso directo a URL, y guardar | Queda el destino nuevo |
+| PI4 | Editar una página ya guardada (URL o acceso directo) | Abre con su usuario y su destino (en 1.6.46 abría en blanco y Guardar no hacía nada) |

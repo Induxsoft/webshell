@@ -23,7 +23,8 @@
     const type = field('type'), id = field('id'), target = field('shortcut_type'), shortcut = field('shortcut');
     const href = field('href'), relevance = field('relevance');
     const block = (c) => c.closest('div');
-    let painting = false;       // al abrir se pinta lo guardado: no es un cambio del usuario
+    let painting = true;        // al abrir se pinta lo guardado: no es un cambio del usuario (el buscador, al crearse, avisa que está
+                                // vacío, y eso borraba el usuario y la dirección de la página que se edita)
 
     // Buscador después del select que lo gobierna; el valor elegido lo recibe onPick
     function lookup(select, ikId, text, captions, onPick) {
@@ -62,6 +63,8 @@
     function refresh() {
         block(relevance).hidden = !isGroup();
         block(where).hidden = !isShortcut();
+        // oculto no es obligatorio: con URL detenía el guardado sin que se viera el aviso
+        if (isShortcut()) where.setAttribute('required', 'true'); else where.removeAttribute('required');
         block(href).hidden = isShortcut();
         const rule = D.requires.find((r) => r.fields.includes('href'));
         if (rule) rule.message = isShortcut() ? 'Es necesario indicar el acceso' : 'Indique la dirección de la página de inicio.';
@@ -84,6 +87,7 @@
     };
     D.extend({
         ready() {
+            painting = false;
             refresh();
             show(who, whoView(), id.value);
             if (isShortcut()) show(where, 'search-shortcuts', shortcut.value);
