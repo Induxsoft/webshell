@@ -223,17 +223,25 @@ module ":log"
     {
         do getDetParams(params)
 
+        // detid, guid e id forman la ruta: ninguno puede traer separadores ni subir de nivel
+        partes=@@(params,"$detid")+@@(params,"$guid")+@@(params,"$id")
+        if contains(partes,"/") || contains(partes,"\\") || contains(partes,"..") {do rise_error(400,"Parámetros no válidos")}
+
         ref det=webshell.wsdet.get(@@(params,"$_entity_id"))
+        if isnull(det){do rise_error(404,"No se encontró el DET")}
+        ref sitem=getSitem(db,@@(det,"#rpriv"))
+        do dbr.apps.action.grant(@@(sitem,"$itemid"))
         if @@(det,"$var_files")==""{using det{@"var_files":@var_files_log}}
-        
+
         filepath=dbr.vars.get(db,@@(det,"$var_files"))
         if trim(filepath)==""{do rise_error(500,"No hay una ruta fisica para guardar los adjuntos")}
-        filepath=replace(filepath,"@det",@@(params,"$detid"))                
+        filepath=replace(filepath,"@det",@@(params,"$detid"))
         filepath=replace(filepath,"@guid",@@(params,"$guid"))
         filepath=replace(filepath,"@qname",@@(@http_context,"$session/idp/qname"))
 
         ref detfile=webshell.detlog.file.get(@@(params,"$id"))
         if isnull(detfile){do rise_error(500,"No se encontró datos del archivo indicado")}
+        if tolower(@@(detfile,"$guid"))!=tolower(@@(params,"$guid")){do rise_error(404,"No se encontró datos del archivo indicado")}
         id=@@(params,"$id")+file.extension(@@(detfile,"$nombre"))
         filepath=path.concat(filepath,id)
         

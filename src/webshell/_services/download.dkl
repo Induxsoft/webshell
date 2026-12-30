@@ -9,11 +9,35 @@ module ""
     #include "webshell/config.dk"
     #include "webshell.dkh"
     #include "dbr.vars.dkl"
-    
+    #include "dbr.apps.dkl"
+    #include "dbr.security.dkl"
+
+    if @@(@http_context,"$session/user/ids")=="" || @@(@http_context,"$session/user/uid")==""
+    {
+        @http_context<"response/headers/status">:401
+        @http_context<"response/headers/content-type">:"text/html;charset=utf-8"
+        @http_context<"response/output">:"text"
+        @http_context<"response/text">:"<!DOCTYPE html><html lang='es'><head><meta charset='utf-8'><title>Inicia sesión</title></head><body><h1>Inicia sesión</h1><p>Necesitas iniciar sesión para descargar este archivo.</p><p><a href='/'>Ir al inicio de sesión</a></p></body></html>"
+        return @null
+    }
+
     ref params = @@(@http_context,"&request/get")
     ref db=@@(@http_context,"&session/idp/database")
 
+    // detid, guid e id forman la ruta: ninguno puede traer separadores ni subir de nivel
+    partes=@@(params,"$detid")+@@(params,"$guid")+@@(params,"$id")
+    if contains(partes,"/") || contains(partes,"\\") || contains(partes,"..") {do rise_error(400,"Parámetros no válidos")}
+
     ref det=webshell.wsdet.get(@@(params,"$detid"))
+    if isnull(det){do rise_error(404,"No se encontró el DET")}
+
+    // El mismo privilegio de lectura que pide la bitácora (log/model.dk, read)
+    new psitem
+    {
+        @"pk":@@(det,"#rpriv")
+    }
+    do dbr.apps.action.grant(dbr.str(db,"select itemid from sitem where sys_pk=@pk",psitem))
+
     if @@(det,"$var_files")==""{using det{@"var_files":@var_files_log}}
     
     filepath=dbr.vars.get(db,@@(det,"$var_files"))
@@ -24,6 +48,7 @@ module ""
 
     ref detfile=webshell.detlog.file.get(@@(params,"$id"))
     if isnull(detfile){do rise_error(500,"No se encontró datos del archivo indicado")}
+    if tolower(@@(detfile,"$guid"))!=tolower(@@(params,"$guid")){do rise_error(404,"No se encontró datos del archivo indicado")}
     id=@@(params,"$id")+file.extension(@@(detfile,"$nombre"))
     filepath=path.concat(filepath,id)
     
