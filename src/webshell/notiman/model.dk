@@ -479,6 +479,9 @@ module "Administración de notificaciones:notiman"
             ref file = @item(files,i)
             if file.exists(@@(file,"$temp_file")) && @@(file,"$filename")!="" && @@(file,"#size")>0
             {
+                notifid = @@(params,"$notifid")
+                if notifid == "" || contains(notifid,"/") || contains(notifid,"\\") || contains(notifid,"..") { do rise_error(400,"Notificación no válida.") }
+                if isanyword(tolower(trim(file.extension(trim(@@(file,"$filename"))))),".dkl,.dk,.dkh,.dkt,.htt,.php,.phtml,.phar,.map,._p_,._m_") { do rise_error(400,"Tipo de archivo no permitido.") }
                 filename = @@(params,"$notifid")+file.extension(@@(file,"$filename")) //limpiarTexto(@@(file,"$filename"))
                 filepath = path.concat(attachment_path,filename)
                 

@@ -20,6 +20,19 @@ module "save-view"
     }
     
     do http_cors()
+
+    // Guardar una vista exige sesion; abrir la vista ya guardada (print-view) sigue siendo por enlace
+    if @@(@http_context,"$session/user/ids")=="" || @@(@http_context,"$session/user/uid")==""
+    {
+        @http_context<"response/headers/status"> : 401
+        new sin_sesion
+        {
+            @"success": @false
+            @"message": "Inicia sesión para continuar."
+        }
+        do set_response(sin_sesion)
+        return @null
+    }
     new response { @"success": @true }
 
     ref getData = ifnull(@@(@http_context,"&request/get"),record.create())

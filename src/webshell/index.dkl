@@ -30,7 +30,41 @@ module "index"
         exception { @url_go = "" }
     }
 
-    @isPrintView = contains(@url_go,"/!/webshell/print-view/")
+    // Validación de ?go= (2026-12-30): solo rutas internas de este sitio y sin caracteres que rompan el HTML o el script.
+    // Sin sesión se admite únicamente una impresión compartida: /!/webshell/print-view/<uuid de 32 dígitos>/
+    @isPrintView = @false
+    codeblock
+    {
+        if @url_go != ""
+        {
+            go_ruta = @url_go
+            go_sitio = "https://"+@@(@http_context,"$request/headers/HTTP_HOST")
+            if findstr(go_ruta,go_sitio+"/") == 0 { go_ruta = replace(go_ruta,go_sitio,"") }
+
+            go_valida = @true
+            if findstr(go_ruta,"/") != 0 { go_valida = @false }
+            if findstr(go_ruta,"//") == 0 { go_valida = @false }
+            if contains(go_ruta,'"') || contains(go_ruta,"<") || contains(go_ruta,">") || contains(go_ruta,"\\") { go_valida = @false }
+            if contains(go_ruta,"\r") || contains(go_ruta,"\n") || contains(go_ruta,"\t") { go_valida = @false }
+
+            if go_valida
+            {
+                ref go_partes = split(go_ruta,"?")
+                go_camino = list.str(go_partes,0)
+                if findstr(go_camino,"/!/webshell/print-view/") == 0
+                {
+                    go_id = replace(replace(go_camino,"/!/webshell/print-view/",""),"/","")
+                    if length(go_id) == 32 { @isPrintView = (ranydiffchars(go_id,"0123456789abcdef","") == go_id) }
+                }
+            }
+            else { @url_go = "" }
+        }
+        exception
+        {
+            @url_go = ""
+            @isPrintView = @false
+        }
+    }
     @hasSession = (@@(@_USER,"$ids") != "")
 
     #$

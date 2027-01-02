@@ -82,6 +82,7 @@ module ":webshell"
         attachment_path=replace(attachment_path,"@det",detid)
         attachment_path=replace(attachment_path,"@guid",guid)
         attachment_path=tolower(attachment_path)
+        if contains("/"+replace(attachment_path,"\\","/")+"/","/../") { do rise_error(400,"Ruta de archivo no válida.") }
         do dir.ensure(attachment_path)
 
         for i = 0; i < @count(files)
@@ -93,6 +94,7 @@ module ":webshell"
                 fileid = uuid()
                 filename = trim(replace(ranychars(@@(file,"$filename"),'\\/:*?"<>|(-)[+]#$%&=,'," ")," ","_"))
                 ext=file.extension(filename)
+                if isanyword(tolower(trim(file.extension(trim(filename)))),".dkl,.dk,.dkh,.dkt,.htt,.php,.phtml,.phar,.map,._p_,._m_") { do rise_error(400,"Tipo de archivo no permitido.") }
                 filepath = path.concat(attachment_path,fileid+ext)
 
                 do webshell.detlog.add(@@(det,"#sys_pk"),guid,userid,"",filename,fileid)
@@ -365,11 +367,13 @@ module ":webshell"
         {
             qname = @@(@http_context,"$session/idp/qname")
             path = replace(@webshell.temp.path,"@qname",qname)
+            if trim(guid)=="" || trim(guid)=="." || contains(guid,"..") || contains(guid,"/") || contains(guid,"\\") { do rise_error(400,"Ruta de archivo no válida.") }
             path = replace(path,"@guid",guid)
             do dir.ensure(path)
 
             tempfile = @@(file,"$temp_file")
             filename = trim(replace(ranychars(@@(file,"$filename"),'\\/:*?"<>|(-)[+]#$%&=,'," ")," ","_"))
+            if filename=="" || filename==".." || isanyword(tolower(trim(file.extension(trim(filename)))),".dkl,.dk,.dkh,.dkt,.htt,.php,.phtml,.phar,.map,._p_,._m_") { do rise_error(400,"Tipo de archivo no permitido.") }
             filepath = path.concat(path,filename)
             do file.copy(tempfile,filepath)
 
@@ -380,6 +384,7 @@ module ":webshell"
         {
             qname = @@(@http_context,"$session/idp/qname")
             path = replace(@webshell.temp.path,"@qname",qname)
+            if trim(guid)=="" || trim(guid)=="." || contains(guid,"..") || contains(guid,"/") || contains(guid,"\\") { do rise_error(400,"Ruta de archivo no válida.") }
             path = replace(path,"@guid",guid)
             do dir.ensure(path)
 

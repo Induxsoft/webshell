@@ -238,6 +238,8 @@ module "webShell"
                 home_url = "/"
                 if not(@isPrintView) { home_url = get_home_page() }
                 url = ifstr(@url_go=="", home_url, @url_go)
+                // Valor para el script de la página (WebShell.urlGo): escapado para cadena de JavaScript
+                js_url_go = replace(replace(replace(@url_go,"\\","\\\\"),'"',"\\u0022"),"<","\\u003c")
                 ref split=split(url,"?")
                 url_path=""
                 params_url=""
@@ -427,7 +429,7 @@ module "webShell"
 
         // Página de inicio del usuario y vínculo directo (?go=), para las pestañas (webshell.tabs.js)
         WebShell.homeUrl = "#<home_url>";
-        WebShell.urlGo = "#<@url_go>";
+        WebShell.urlGo = "#<js_url_go>";
 
         //notificaciones
         api_notif.icon="#<webshell_logo>";

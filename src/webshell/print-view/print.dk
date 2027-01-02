@@ -19,6 +19,8 @@ module "print-view"
     codeblock ""
     {
         if @_entity_id == "" { do rise_error(511,"No se proporcionó un identificador.") }
+        // El identificador es siempre un uuid(): 32 digitos hexadecimales
+        if length(@_entity_id) != 32 || ranydiffchars(@_entity_id,"0123456789abcdef","") != @_entity_id { do rise_error(400,"Identificador no válido.") }
         fpath = path.concat("data/print-view-files/",@_entity_id+".html")
         if not(file.exists(fpath)) { do rise_error(404,"El recurso solicitado no existe.\r\nLos enlaces cuentan con una vigencia de 15 días.") }
         content = file.rtext(fpath)
@@ -32,6 +34,9 @@ module "print-view"
             do clear_exceptions()
         }
     }
+
+    // El contenido viaja como texto (escapado): ni aqui ni en el navegador se interpreta tal cual; ver el script de abajo
+    content = replace(replace(replace(content,"&","&amp;"),"<","&lt;"),">","&gt;")
 
     print_buttons::
     {
@@ -75,7 +80,8 @@ module "print-view"
                 }
                 div(class="container-lg bg-light w-100 p-2" style="overflow-y:auto;") {
                     div(class="" style="box-shadow: inset 0 -3em 3em rgba(0,0,0,0.1), 0.3em 0.3em 1em rgba(0, 0, 0, 0.3);") {
-                        section(class="bg-white p-1" id="section-to-print"){$"#<content>"}
+                        section(class="bg-white p-1" id="section-to-print"){$""}
+                        textarea(id="print-src" hidden="hidden" readonly="readonly" autocomplete="off" style="display:none"){$"#<content>"}
                     }
                 }
                 section(class="container-fluid" id="bottom_area"){$""}
@@ -85,6 +91,38 @@ module "print-view"
             {
                 script(type="text/javascript")
                 {$'
+                    (function () {
+                        // El documento guardado se trata como texto: aqui se arma solo con etiquetas de formato, sin nada ejecutable
+                        const src = document.getElementById("print-src"), dst = document.getElementById("section-to-print");
+                        const ok = new Set(("a abbr address article aside b bdi bdo big blockquote br button caption center cite code col colgroup dd del details dfn div dl dt em fieldset figcaption figure font footer h1 h2 h3 h4 h5 h6 header hr i img input ins kbd label legend li main mark nav ol optgroup option output p pre progress q s samp section select small span strike strong style sub summary sup table tbody td textarea tfoot th thead time tr tt u ul var wbr svg g path rect circle ellipse line polyline polygon text tspan defs desc").split(" "));
+                        const fuera = new Set(("script iframe frame frameset object embed applet base meta link noscript template title animate set animatemotion animatetransform foreignobject use image math audio video source track portal").split(" "));
+                        const quitar = new Set(["srcdoc", "action", "formaction", "ping", "srcset", "is", "name", "background", "poster", "target"]);
+                        const direccion = (el, v) => {
+                            const t = v.replace(/[\\u0000-\\u0020]/g, "").toLowerCase();
+                            if (el === "img" && /^data:image\\/(png|jpe?g|gif|webp|bmp|svg\\+xml)[;,]/.test(t)) return true;
+                            try { const p = new URL(v, document.baseURI).protocol; return p === "https:" || p === "http:" || (el === "a" && (p === "mailto:" || p === "tel:")); }
+                            catch (e) { return false; }
+                        };
+                        const limpiar = (nodo) => {
+                            Array.from(nodo.childNodes).forEach((n) => {
+                                if (n.nodeType === 3) return;
+                                if (n.nodeType !== 1) { n.remove(); return; }
+                                const t = n.localName.toLowerCase();
+                                if (fuera.has(t)) { n.remove(); return; }
+                                limpiar(n);
+                                if (!ok.has(t)) { n.replaceWith(...Array.from(n.childNodes)); return; }
+                                Array.from(n.attributes).forEach((a) => {
+                                    const k = a.name.toLowerCase();
+                                    if (k.startsWith("on") || quitar.has(k)) n.removeAttribute(a.name);
+                                    else if ((k === "href" || k === "src" || k === "xlink:href") && !direccion(t, a.value)) n.removeAttribute(a.name);
+                                });
+                            });
+                        };
+                        const doc = new DOMParser().parseFromString("<!DOCTYPE html><html><head></head><body>" + src.value, "text/html");
+                        limpiar(doc.body);
+                        dst.replaceChildren(...Array.from(doc.body.childNodes).map((n) => document.adoptNode(n)));
+                        src.remove();
+                    })();
                     document.addEventListener("DOMContentLoaded", () => {
                         const btn_share = document.getElementById("btn-share");
                         btn_share.addEventListener("click", () => {

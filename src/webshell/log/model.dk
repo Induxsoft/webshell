@@ -28,6 +28,8 @@ module ":log"
                 filepath=replace(filepath,"@guid",@@(params,"$guid"))
                 filepath=replace(filepath,"@qname",@@(@http_context,"$session/idp/qname"))
                 
+                if contains("/"+replace(filepath,"\\","/")+"/","/../") { do rise_error(400,"Ruta de archivo no válida.") }
+                if isanyword(tolower(trim(file.extension(trim(@@(file,"$filename"))))),".dkl,.dk,.dkh,.dkt,.htt,.php,.phtml,.phar,.map,._p_,._m_") { do rise_error(400,"Tipo de archivo no permitido.") }
                 do dir.ensure(filepath)
                 if not(dir.exists(filepath)){do rise_error(500,"El directorio para guardar el adjunto no existe")}
                 
